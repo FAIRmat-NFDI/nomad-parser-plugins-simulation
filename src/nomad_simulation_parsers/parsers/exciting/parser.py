@@ -1080,3 +1080,9 @@ class ExcitingParser(MatchingParser):
         self.archive_writer.write(
             mainfile, archive, as_structured_logger(logger), child_archives
         )
+
+        # run the old parser
+        # TODO remove
+        from electronicparsers.exciting.parser import ExcitingParser
+
+        ExcitingParser().parse(mainfile, archive, logger)
