@@ -820,3 +820,9 @@ class FHIAimsParser(MatchingParser):
         self.archive_writer.write(
             mainfile, archive, as_structured_logger(logger), child_archives
         )
+
+        # run the old parser
+        # TODO remove
+        from electronicparsers.fhiaims.parser import FHIAimsParser
+
+        FHIAimsParser().parse(mainfile, archive, logger)
