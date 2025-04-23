@@ -397,3 +397,9 @@ class CrystalParser(MatchingParser):
         self.archive_writer.write(
             mainfile, archive, as_structured_logger(logger), child_arhives
         )
+
+        # run the old parser
+        # TODO remove
+        from electronicparsers.crystal.parser import CrystalParser
+
+        CrystalParser().parse(mainfile, archive, logger)
