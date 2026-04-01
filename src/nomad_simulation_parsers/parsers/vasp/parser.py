@@ -16,12 +16,6 @@ class VASPParser(MatchingParser):
         logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
-        # run the old parser
-        # TODO remove
-        from electronicparsers.vasp.parser import VASPParser  # noqa
-
-        VASPParser().parse(mainfile, archive, logger)
-
         archive_writer: OutcarArchiveWriter | XMLArchiveWriter
         if 'outcar' in mainfile.lower():
             archive_writer = OutcarArchiveWriter()
@@ -30,3 +24,9 @@ class VASPParser(MatchingParser):
         archive_writer.write(
             mainfile, archive, as_structured_logger(logger), child_archives
         )
+
+        # run the old parser
+        # TODO remove
+        from electronicparsers.vasp.parser import VASPParser  # noqa
+
+        VASPParser().parse(mainfile, archive, logger)
