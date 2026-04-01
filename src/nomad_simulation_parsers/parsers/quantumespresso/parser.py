@@ -600,10 +600,6 @@ class QuantumEspressoParser(MatchingParser):
         if child_archives is None:
             child_archives = {}
         self.level = len(child_archives)
-        archive_writer = QuantumEspressoArchiveWriter()
-        archive_writer.write(
-            mainfile, archive, as_structured_logger(logger), child_archives
-        )
 
         # TODO add this in the archive writer
         if archive.data and archive.data.outputs:
@@ -632,3 +628,8 @@ class QuantumEspressoParser(MatchingParser):
 
         if parser is not None:
             parser().parse(mainfile, archive, logger)
+
+        archive_writer = QuantumEspressoArchiveWriter()
+        archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )

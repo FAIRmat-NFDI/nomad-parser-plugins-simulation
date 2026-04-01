@@ -561,12 +561,13 @@ class OctopusParser(MatchingParser):
         logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
-        self.archive_writer.write(
-            mainfile, archive, as_structured_logger(logger), child_archives
-        )
 
         # run the old parser
         # TODO remove
         from electronicparsers.octopus.parser import OctopusParser  # noqa
 
         OctopusParser().parse(mainfile, archive, logger)
+
+        self.archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )
