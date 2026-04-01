@@ -394,12 +394,12 @@ class CrystalParser(MatchingParser):
         logger: BoundLogger | None = None,
         child_arhives: dict[str, EntryArchive] | None = None,
     ):
-        self.archive_writer.write(
-            mainfile, archive, as_structured_logger(logger), child_arhives
-        )
 
         # run the old parser
         # TODO remove
         from electronicparsers.crystal.parser import CrystalParser  # noqa
 
         CrystalParser().parse(mainfile, archive, logger)
+        self.archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_arhives
+        )

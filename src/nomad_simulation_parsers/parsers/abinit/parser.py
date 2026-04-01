@@ -863,13 +863,13 @@ class AbinitParser(MatchingParser):
         logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] | None = None,
     ):
-        archive_writer = AbinitArchiveWriter()
-        archive_writer.write(
-            mainfile, archive, as_structured_logger(logger), child_archives
-        )
-     
         # run the old parser
         # TODO remove
         from electronicparsers.abinit.parser import AbinitParser  # noqa
 
         AbinitParser().parse(mainfile, archive, logger)
+
+        archive_writer = AbinitArchiveWriter()
+        archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )

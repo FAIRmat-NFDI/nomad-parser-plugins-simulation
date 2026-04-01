@@ -617,10 +617,10 @@ class Wannier90Parser(MatchingParser):
         logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
-        self.archive_writer.write(mainfile, archive, logger, child_archives)
-
         # run the old parser
         # TODO remove
         from electronicparsers.wannier90.parser import Wannier90Parser  # noqa
 
         Wannier90Parser().parse(mainfile, archive, logger)
+
+        self.archive_writer.write(mainfile, archive, logger, child_archives)
