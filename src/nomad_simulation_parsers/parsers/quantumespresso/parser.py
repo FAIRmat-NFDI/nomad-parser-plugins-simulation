@@ -600,10 +600,6 @@ class QuantumEspressoParser(MatchingParser):
         if child_archives is None:
             child_archives = {}
         self.level = len(child_archives)
-
-        # TODO add this in the archive writer
-        if archive.data and archive.data.outputs:
-            link_outputs_to_model_systems(archive.data)
         # run the old parser
         # TODO remove
         from electronicparsers.quantumespresso.parser import QuantumEspressoParser  # noqa
@@ -633,3 +629,7 @@ class QuantumEspressoParser(MatchingParser):
         archive_writer.write(
             mainfile, archive, as_structured_logger(logger), child_archives
         )
+
+        # TODO add this in the archive writer
+        if archive.data and archive.data.outputs:
+            link_outputs_to_model_systems(archive.data)
