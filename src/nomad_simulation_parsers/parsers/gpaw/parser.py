@@ -220,6 +220,12 @@ class GPAWParser(MatchingParser):
         logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] | None = None,
     ):
+        # run the old parser
+        # TODO remove
+        from electronicparsers.gpaw.parser import GPAWParser  # noqa
+
+        GPAWParser().parse(mainfile, archive, logger)
+
         self.archive_writer.write(
             mainfile, archive, as_structured_logger(logger), child_archives
         )

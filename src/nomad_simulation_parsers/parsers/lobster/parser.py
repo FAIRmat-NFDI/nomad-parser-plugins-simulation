@@ -388,6 +388,12 @@ class LobsterParser(MatchingParser):
         logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
+        # run the old parser
+        # TODO remove
+        from workflowparsers.lobster.parser import LobsterParser  # noqa
+
+        LobsterParser().parse(mainfile, archive, logger)
+
         archive_writer = LobsterArchiveWriter()
         archive_writer.write(
             mainfile, archive, as_structured_logger(logger), child_archives
