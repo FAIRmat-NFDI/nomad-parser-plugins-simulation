@@ -19,6 +19,7 @@ from nomad_simulations.schema_packages.workflow.dmft import DFTTBDMFTWorkflow
 from structlog.stdlib import BoundLogger
 
 from nomad_simulation_parsers.parsers import Wannier90ParserEntryPoint
+from nomad_simulation_parsers.parsers.legacy import LegacyParserRunner
 from nomad_simulation_parsers.parsers.utils.archive import (
     require_archive,
     require_archive_inputs,
@@ -617,10 +618,8 @@ class Wannier90Parser(MatchingParser):
         logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
-        # run the old parser
-        # TODO remove
-        from electronicparsers.wannier90.parser import Wannier90Parser  # noqa
-
-        Wannier90Parser().parse(mainfile, archive, logger)
+        LegacyParserRunner('electronicparsers.wannier90.parser.Wannier90Parser').run(
+            mainfile, archive, logger
+        )
 
         self.archive_writer.write(mainfile, archive, logger, child_archives)
