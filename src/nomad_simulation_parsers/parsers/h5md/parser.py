@@ -10,6 +10,7 @@ from nomad.utils import get_logger
 from nomad_file_parser.mapping_parser import HDF5Parser, MetainfoParser, Path
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.legacy import LegacyParserRunner
 from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
 from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.parsers.utils.mdparserutils import MDParser
@@ -553,11 +554,9 @@ class H5MDParser(MatchingParser):
         logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
-        # run the old parser
-        # TODO remove
-        from atomisticparsers.h5md.parser import H5MDParser  # noqa
-
-        H5MDParser().parse(mainfile, archive, logger)
+        LegacyParserRunner('atomisticparsers.h5md.parser.H5MDParser').run(
+            mainfile, archive, logger
+        )
 
         self.archive_writer.write(
             mainfile, archive, as_structured_logger(logger), child_archives or {}

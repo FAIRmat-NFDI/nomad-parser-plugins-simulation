@@ -17,6 +17,7 @@ from nomad_file_parser.mapping_parser import (
 from nomad_simulations.schema_packages.general import Program, Simulation
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.legacy import LegacyParserRunner
 from nomad_simulation_parsers.parsers.utils.general import (
     search_files,
     write_parsed_blocks,
@@ -388,11 +389,9 @@ class LobsterParser(MatchingParser):
         logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
-        # run the old parser
-        # TODO remove
-        from workflowparsers.lobster.parser import LobsterParser  # noqa
-
-        LobsterParser().parse(mainfile, archive, logger)
+        LegacyParserRunner('workflowparsers.lobster.parser.LobsterParser').run(
+            mainfile, archive, logger
+        )
 
         archive_writer = LobsterArchiveWriter()
         archive_writer.write(
