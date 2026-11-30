@@ -25,6 +25,7 @@ from nomad_simulations.schema_packages.workflow.single_point import (
 from structlog.stdlib import BoundLogger
 
 from nomad_simulation_parsers.parsers.utils.general import write_parsed_blocks
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import crystal
 
 from .file_parser import F25Parser, OutputParser
@@ -387,7 +388,9 @@ class CrystalParser(MatchingParser):
         self,
         mainfile: str,
         archive: EntryArchive,
-        logger: BoundLogger,
-        child_arhives: dict[str, EntryArchive] = {},
+        logger: BoundLogger | None = None,
+        child_arhives: dict[str, EntryArchive] | None = None,
     ):
-        self.archive_writer.write(mainfile, archive, logger, child_arhives)
+        self.archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_arhives
+        )

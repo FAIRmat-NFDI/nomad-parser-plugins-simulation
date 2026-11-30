@@ -34,6 +34,7 @@ from nomad_simulation_parsers.parsers.utils.general import (
     search_files,
     write_parsed_blocks,
 )
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages.quantumespresso import common
 
 from .file_parser import QuantumEspressoFileParser
@@ -572,12 +573,16 @@ class QuantumEspressoParser(MatchingParser):
         self,
         mainfile: str,
         archive: EntryArchive,
-        logger: BoundLogger,
-        child_archives: dict[str, EntryArchive] = {},
+        logger: BoundLogger | None = None,
+        child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
+        if child_archives is None:
+            child_archives = {}
         self.level = len(child_archives)
         archive_writer = QuantumEspressoArchiveWriter()
-        archive_writer.write(mainfile, archive, logger, child_archives)
+        archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )
 
         # TODO add this in the archive writer
         if archive.data and archive.data.outputs:

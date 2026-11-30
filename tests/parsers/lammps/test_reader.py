@@ -705,6 +705,13 @@ class StubTrajectoryParser:
 
 @pytest.mark.unit
 class TestTrajParsers:
+    @pytest.mark.parametrize('configured', [False, True], ids=['empty', 'no-logger'])
+    def test_missing_trajectory_uses_fallback_logger(self, configured):
+        parsers = TrajParsers([StubTrajectoryParser()] if configured else [])
+
+        assert parsers[1] is None
+        assert parsers.eval('missing_quantity') is None
+
     @pytest.mark.parametrize(
         ('description', 'content', 'expected_pbc', 'expected_cell'),
         [

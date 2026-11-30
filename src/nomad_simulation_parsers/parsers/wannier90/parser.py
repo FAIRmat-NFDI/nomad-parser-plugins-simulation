@@ -1,7 +1,7 @@
 import os
 import re
 from collections.abc import Iterable
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 from nomad.config import config
@@ -383,7 +383,8 @@ class WannierArchiveWriter(ArchiveWriter):
         Write to archive workflow2 section.
         """
         workflow = SinglePoint()
-        workflow.normalize(archive=self.archive, logger=self.logger)
+        # SinglePoint normalizes with structured logging calls.
+        workflow.normalize(archive=self.archive, logger=cast(BoundLogger, self.logger))
         self.archive.workflow2 = workflow
 
         # dft+tb workflow
@@ -590,8 +591,8 @@ class Wannier90Parser(MatchingParser):
     def parse(
         self,
         mainfile: str,
-        archive: 'EntryArchive',
-        logger: 'BoundLogger',
-        child_archives: dict[str, 'EntryArchive'] = {},
+        archive: EntryArchive,
+        logger: BoundLogger | None = None,
+        child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
         self.archive_writer.write(mainfile, archive, logger, child_archives)

@@ -21,6 +21,7 @@ from nomad_simulation_parsers.parsers.utils.general import (
     search_files,
     write_parsed_blocks,
 )
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.parsers.vasp.doscar_parser import (
     DOSCARFileParser,
     DOSCARParser,
@@ -368,6 +369,14 @@ class LobsterArchiveWriter(ArchiveWriter):
 
 
 class LobsterParser(MatchingParser):
-    def parse(self, mainfile: str, archive: EntryArchive, logger: BoundLogger) -> None:
+    def parse(
+        self,
+        mainfile: str,
+        archive: EntryArchive,
+        logger: BoundLogger | None = None,
+        child_archives: dict[str, EntryArchive] | None = None,
+    ) -> None:
         archive_writer = LobsterArchiveWriter()
-        archive_writer.write(mainfile, archive, logger)
+        archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )

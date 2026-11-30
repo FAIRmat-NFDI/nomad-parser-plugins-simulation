@@ -2,6 +2,7 @@ from typing import Any
 
 import numpy as np
 from nomad_file_parser import Quantity, TextParser
+from nomad_file_parser.logging import normalize_logger
 
 from nomad_simulation_parsers.parsers.utils.constants import (
     CHEMICAL_SYMBOLS,
@@ -304,7 +305,7 @@ class TrajParsers:
         self, parsers: list[TrajParser | XYZTrajParser | MDAnalysisParser]
     ) -> None:
         self._parsers = parsers
-        self.logger = parsers[0].logger if parsers else None
+        self.logger = normalize_logger(parsers[0].logger if parsers else None)
         for parser in parsers:
             parser.parse()
 

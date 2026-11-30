@@ -643,7 +643,7 @@ class LammpsParser(MatchingParser):
         self,
         mainfile: str,
         archive: EntryArchive,
-        logger: BoundLogger = None,
+        logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] = {},
     ) -> None:
         self.archive_writer.write(mainfile, archive, logger, child_archives)

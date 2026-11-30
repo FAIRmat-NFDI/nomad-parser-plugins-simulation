@@ -8,6 +8,7 @@ from nomad.parsing import MatchingParser
 from nomad.units import ureg
 from nomad.utils import get_logger
 from nomad_file_parser import ArchiveWriter
+from nomad_file_parser.logging import StructuredLogger
 from nomad_simulations.schema_packages.general import Program, Simulation
 from nomad_simulations.schema_packages.model_system import (
     AlternativeRepresentation,
@@ -17,6 +18,8 @@ from nomad_simulations.schema_packages.model_system import (
 from nomad_simulations.schema_packages.outputs import Outputs
 from phonopy.physical_units import get_physical_units
 from structlog.stdlib import BoundLogger
+
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 
 from .calculator import PhononProperties
 
@@ -100,7 +103,7 @@ def create_system(
 def phonopy_obj_to_archive(
     phonopy_obj: phonopy.Phonopy,
     archive: EntryArchive = None,
-    logger: BoundLogger = None,
+    logger: BoundLogger | StructuredLogger | None = None,
     **kwargs,
 ):
     """
@@ -158,7 +161,7 @@ def phonopy_obj_to_archive(
 
 
 def phonopy_obj_to_dict(
-    phonopy_obj: phonopy.Phonopy, logger: BoundLogger = None, **kwargs
+    phonopy_obj: phonopy.Phonopy, logger: BoundLogger | None = None, **kwargs
 ) -> dict[str, Any]:
     logger = logger if logger is not None else get_logger(__name__)
 
@@ -222,5 +225,13 @@ class PhonopyArchiveWriter(ArchiveWriter):
 class PhonopyParser(MatchingParser):
     archive_writer = PhonopyArchiveWriter()
 
-    def parse(self, mainfile: str, archive: EntryArchive, logger: BoundLogger):
-        self.archive_writer.write(mainfile, archive, logger)
+    def parse(
+        self,
+        mainfile: str,
+        archive: EntryArchive,
+        logger: BoundLogger | None = None,
+        child_archives: dict[str, EntryArchive] | None = None,
+    ) -> None:
+        self.archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )

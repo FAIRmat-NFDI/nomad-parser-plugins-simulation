@@ -10,6 +10,7 @@ from nomad.utils import get_logger
 from nomad_file_parser.mapping_parser import HDF5Parser, MetainfoParser, Path
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.parsers.utils.mdparserutils import MDParser
 from nomad_simulation_parsers.schema_packages import h5md
 
@@ -544,4 +545,6 @@ class H5MDParser(MatchingParser):
         logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
-        self.archive_writer.write(mainfile, archive, logger, child_archives or {})
+        self.archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives or {}
+        )

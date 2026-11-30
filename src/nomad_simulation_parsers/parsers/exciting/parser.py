@@ -41,6 +41,7 @@ from nomad_simulation_parsers.parsers.utils.general import (
     search_files,
     write_parsed_blocks,
 )
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import exciting
 
 from .eigval_parser import EigvalFileParser
@@ -1001,7 +1002,9 @@ class ExcitingParser(MatchingParser):
         self,
         mainfile: str,
         archive: EntryArchive,
-        logger: BoundLogger = None,
+        logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] = None,
     ):
-        self.archive_writer.write(mainfile, archive, logger, child_archives)
+        self.archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )

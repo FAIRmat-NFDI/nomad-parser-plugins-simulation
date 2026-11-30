@@ -31,6 +31,7 @@ from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     write_parsed_blocks,
 )
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import abinit
 
 from .file_parser import AbinitOutParser
@@ -856,8 +857,10 @@ class AbinitParser(MatchingParser):
         self,
         mainfile: str,
         archive: EntryArchive,
-        logger: BoundLogger = None,
+        logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] = {},
     ):
         archive_writer = AbinitArchiveWriter()
-        archive_writer.write(mainfile, archive, logger, child_archives)
+        archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )

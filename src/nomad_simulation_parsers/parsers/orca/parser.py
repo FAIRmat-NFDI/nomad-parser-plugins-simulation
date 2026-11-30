@@ -1,13 +1,15 @@
 import re
 from importlib import reload
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import numpy as np
+from nomad.datamodel.datamodel import EntryArchive
 from nomad.datamodel.metainfo.workflow import Link, Task
 from nomad.parsing import MatchingParser
 from nomad.units import ureg
 from nomad.utils import get_logger
-from nomad_file_parser import ArchiveWriter
+from nomad_file_parser import ArchiveWriter, TextParser
+from nomad_file_parser.logging import StructuredLogger
 from nomad_file_parser.mapping_parser import MetainfoParser
 from nomad_file_parser.mapping_parser import TextParser as MappingTextParser
 from nomad_simulations.schema_packages.general import Program, Simulation
@@ -26,16 +28,12 @@ from nomad_simulations.schema_packages.workflow.general import (
     EnergyConvergenceTarget,
     ForceConvergenceTarget,
 )
+from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import orca
 
 from .text_parser import OutReader
-
-if TYPE_CHECKING:
-    from nomad.datamodel.datamodel import EntryArchive
-    from nomad_file_parser import TextParser
-    from nomad_file_parser.logging import StructuredLogger
-    from structlog.stdlib import BoundLogger
 
 CARTESIAN_COORDINATE_LENGTH = 3
 CARTESIAN_COORDINATE_STRIDE = 4
@@ -220,7 +218,7 @@ class OutParser(MappingTextParser):
         return value._results if hasattr(value, '_results') else value or {}
 
     def _navigate(
-        self, source: 'dict[str, Any] | TextParser', key: str, *keys: str
+        self, source: dict[str, Any] | TextParser, key: str, *keys: str
     ) -> dict[str, Any]:
         current = self._parser_results(source.get(key))
         for key_ in keys:
@@ -782,7 +780,7 @@ class OutParser(MappingTextParser):
         return [molecular_orbitals]
 
     def _get_single_points(
-        self, src: 'dict[str, Any] | TextParser'
+        self, src: dict[str, Any] | TextParser
     ) -> list[dict[str, Any]]:
         if self._is_geometry_optimization:
             geometry_optimization = self._navigate(src, 'geometry_optimization')
@@ -939,8 +937,8 @@ class OutParser(MappingTextParser):
 
     def build_workflow(
         self,
-        archive: 'EntryArchive',
-        logger: 'StructuredLogger',
+        archive: EntryArchive,
+        logger: StructuredLogger,
         metainfo_parser: MetainfoParser,
     ) -> SimulationWorkflow | None:
 
@@ -1011,10 +1009,10 @@ class OrcaParser(MatchingParser):
     def parse(
         self,
         mainfile: str,
-        archive: 'EntryArchive',
-        logger: 'StructuredLogger | BoundLogger | None' = None,
-        child_archives: dict[str, 'EntryArchive'] | None = None,
+        archive: EntryArchive,
+        logger: StructuredLogger | BoundLogger | None = None,
+        child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
-        # ArchiveWriter supports structlog at runtime. Its protocol allows
-        # object messages, while BoundLogger declares string messages.
-        self.archive_writer.write(mainfile, archive, logger, child_archives)  # type: ignore[arg-type]
+        self.archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )
