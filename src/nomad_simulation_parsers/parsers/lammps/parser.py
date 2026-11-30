@@ -15,6 +15,10 @@ from nomad_simulation_parsers.parsers.lammps.trajectory_parsers import (
     TrajParsers,
     XYZTrajParser,
 )
+from nomad_simulation_parsers.parsers.utils.archive import (
+    require_archive,
+    require_archive_inputs,
+)
 from nomad_simulation_parsers.parsers.utils.mdanalysisparser import MDAnalysisParser
 from nomad_simulation_parsers.parsers.utils.mdparserutils import MDParser
 
@@ -597,8 +601,9 @@ class LammpsArchiveWriter(MDParser):
         return parsers
 
     def _parse_content_sections(self) -> None:
-        self.parse_method(self.archive.data)
-        self.parse_system(self.archive.data)
+        archive = require_archive(self, 'Parsing LAMMPS content')
+        self.parse_method(archive.data)
+        self.parse_system(archive.data)
 
         # TODO: uncomment when implemented
         # self.parse_input(self.archive.data)
@@ -606,10 +611,12 @@ class LammpsArchiveWriter(MDParser):
         # self.parse_workflow(self.archive.data)
 
     def write_to_archive(self) -> None:
-        self.archive.data = Simulation(program=Program(name='LAMMPS'))
+        mainfile, archive = require_archive_inputs(self, 'LAMMPS archive writing')
+
+        archive.data = Simulation(program=Program(name='LAMMPS'))
         # LAMMPS mainfile is the main log file
-        self.basename = os.path.basename(self.mainfile)
-        self.basedir = os.path.dirname(self.mainfile)
+        self.basename = os.path.basename(mainfile)
+        self.basedir = os.path.dirname(mainfile)
 
         # Configure all parsers (loggers, units, etc.)
         self._configure_parsers()

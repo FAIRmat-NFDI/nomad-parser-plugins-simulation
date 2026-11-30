@@ -151,7 +151,7 @@ class GIPAWArchiveWriter(QuantumEspressoArchiveWriter):
     def mainfile_parser(self) -> MainfileTextParser | MainfileXMLParser | None:
         if self._mainfile_parser is None:
             self._mainfile_parser = super().mainfile_parser
-            if self._mainfile_parser is None:
+            if self._mainfile_parser is None or self.mainfile is None:
                 return None
             basename = self.mainfile.rsplit('.', 1)[0]
             program = self._mainfile_parser.data.get('header', {}).get(

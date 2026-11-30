@@ -30,6 +30,7 @@ from nomad_simulations.schema_packages.workflow.general import (
 )
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
 from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import orca
 
@@ -981,23 +982,20 @@ class OutParser(MappingTextParser):
 
 class OrcaArchiveWriter(ArchiveWriter):
     def write_to_archive(self) -> None:
-        if self.mainfile is None or self.archive is None:
-            raise RuntimeError('ORCA archive writing requires a mainfile and archive')
+        mainfile, archive = require_archive_inputs(self, 'ORCA archive writing')
 
         reload(orca)
 
         reader = OutParser(logger=self.logger)
-        reader.filepath = self.mainfile
-        self.archive.data = Simulation(program=Program(name='ORCA'))
-        metainfo_parser = MetainfoParser(
-            logger=self.logger, data_object=self.archive.data
-        )
+        reader.filepath = mainfile
+        archive.data = Simulation(program=Program(name='ORCA'))
+        metainfo_parser = MetainfoParser(logger=self.logger, data_object=archive.data)
         metainfo_parser.annotation_key = orca.OUT_KEY
         metainfo_parser.max_nested_level = 3
 
         try:
             reader.convert(metainfo_parser)
-            reader.build_workflow(self.archive, self.logger, metainfo_parser)
+            reader.build_workflow(archive, self.logger, metainfo_parser)
         finally:
             metainfo_parser.close()
             reader.close()

@@ -17,6 +17,10 @@ from nomad_simulations.schema_packages.workflow import SinglePoint
 from nomad_simulations.schema_packages.workflow.dmft import DFTTBDMFTWorkflow
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.archive import (
+    require_archive,
+    require_archive_inputs,
+)
 from nomad_simulation_parsers.parsers.utils.general import (
     search_files,
     write_parsed_blocks,
@@ -382,10 +386,11 @@ class WannierArchiveWriter(ArchiveWriter):
         """
         Write to archive workflow2 section.
         """
+        archive = require_archive(self, 'Parsing the Wannier90 workflow')
         workflow = SinglePoint()
         # SinglePoint normalizes with structured logging calls.
-        workflow.normalize(archive=self.archive, logger=cast(BoundLogger, self.logger))
-        self.archive.workflow2 = workflow
+        workflow.normalize(archive=archive, logger=cast(BoundLogger, self.logger))
+        archive.workflow2 = workflow
 
         # dft+tb workflow
         if self.child_archives:
@@ -394,20 +399,16 @@ class WannierArchiveWriter(ArchiveWriter):
             if not match:
                 self.logger.error('DFT calculation not found.')
                 return
-            dft_archive: EntryArchive = self.archive.m_context.resolve_archive(
+            dft_archive: EntryArchive = archive.m_context.resolve_archive(
                 f'../upload/archive/mainfile/{match.group(1)}'
             )
 
             workflow_archive = self.child_archives[dft_file]
-            if (
-                dft_archive is not None
-                and dft_archive.workflow2
-                and self.archive.workflow2
-            ):
+            if dft_archive is not None and dft_archive.workflow2 and archive.workflow2:
                 workflow_archive.workflow2 = DFTTBDMFTWorkflow(
                     tasks=[
                         TaskReference(task=dft_archive.workflow2),
-                        TaskReference(task=self.archive.workflow2),
+                        TaskReference(task=archive.workflow2),
                     ]
                 )
 
@@ -420,6 +421,7 @@ class WannierArchiveWriter(ArchiveWriter):
         )
         if not win_files:
             return
+        archive = require_archive(self, 'Parsing Wannier90 input')
         if len(win_files) > 1:
             self.logger.warning('Multiple `*.win` files found, parsing only first.')
 
@@ -429,7 +431,7 @@ class WannierArchiveWriter(ArchiveWriter):
         for key in ['structure', 'lattice_vectors']:
             win_parser.data[key] = self.wout_parser.data.get(key)
         self.data_parser.annotation_key = wannier90.WIN_KEY
-        self.data_parser.data_object = self.archive.data
+        self.data_parser.data_object = archive.data
         self._parsed_text_parsers.append(win_parser.data_object)
         win_parser.convert(self.data_parser)
 
@@ -450,11 +452,12 @@ class WannierArchiveWriter(ArchiveWriter):
         if len(hr_files) > 1:
             self.logger.info('Multiple `*hr.dat` files found.')
         for hr_file in hr_files:
+            archive = require_archive(self, 'Parsing Wannier90 hopping data')
             whr_parser.filepath = hr_file
             # need data from out
             whr_parser.data['n_orbitals'] = self.wout_parser.data.get('Nwannier')
             self.data_parser.annotation_key = wannier90.WHR_KEY
-            self.data_parser.data_object = self.archive.data
+            self.data_parser.data_object = archive.data
             whr_parser.convert(self.data_parser)
             self._parsed_text_parsers.append(whr_parser.data_object)
         whr_parser.close()
@@ -470,11 +473,12 @@ class WannierArchiveWriter(ArchiveWriter):
         if len(dos_files) > 1:
             self.logger.info('Multiple `*dos.dat` files found.')
         for dos_file in dos_files:
+            archive = require_archive(self, 'Parsing Wannier90 density of states')
             wdos_parser.filepath = dos_file
             wdos_parser.data_object.parse('data')
             wdos_parser._energies_origin = self.reference_energy
             self.data_parser.annotation_key = wannier90.DOS_KEY
-            self.data_parser.data_object = self.archive.data
+            self.data_parser.data_object = archive.data
             self._parsed_text_parsers.append(wdos_parser.data_object)
             wdos_parser.convert(self.data_parser)
         wdos_parser.close()
@@ -492,29 +496,32 @@ class WannierArchiveWriter(ArchiveWriter):
             pattern='*band.dat', basedir=self.basedir, re_pattern=self.basename
         )
         for band_file in band_files:
+            archive = require_archive(self, 'Parsing Wannier90 band data')
             wband_parser.filepath = band_file
             wband_parser.data_object.parse('data')
             wband_parser._k_path = k_path
             wband_parser._highest_occupied = self.reference_energy
             self.data_parser.annotation_key = wannier90.BAND_KEY
-            self.data_parser.data_object = self.archive.data
+            self.data_parser.data_object = archive.data
             self._parsed_text_parsers.append(wband_parser.data_object)
             wband_parser.convert(self.data_parser)
         wband_parser.close()
 
     def write_to_archive(self) -> None:
-        self.basename = os.path.basename(self.mainfile)
-        self.basedir = os.path.dirname(self.mainfile)
+        mainfile, archive = require_archive_inputs(self, 'Wannier90 archive writing')
+
+        self.basename = os.path.basename(mainfile)
+        self.basedir = os.path.dirname(mainfile)
         # define mapping parser interface to OutParser
         self.wout_parser = WOutTextParser(logger=self.logger, text_parser=WOutParser())
-        self.wout_parser.filepath = self.mainfile
+        self.wout_parser.filepath = mainfile
 
         # construct metainfo parser
         data = Simulation(program=Program(name='Wannier90'))
         self.data_parser = Wannier90MetainfoParser(logger=self.logger)
         self.data_parser.annotation_key = wannier90.WOUT_KEY
         self.data_parser.data_object = data
-        self.archive.data = data
+        archive.data = data
         # The .wout mapping supplies the version, but the source format does
         # not contain a separate metainfo field for the program name.
         self.reference_energy = None
@@ -537,7 +544,7 @@ class WannierArchiveWriter(ArchiveWriter):
 
         self.parse_workflow()
 
-        write_parsed_blocks(self.archive, self._parsed_text_parsers)
+        write_parsed_blocks(archive, self._parsed_text_parsers)
 
         # close parser contexts
         self.wout_parser.close()

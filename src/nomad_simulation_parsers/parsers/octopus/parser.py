@@ -11,6 +11,7 @@ from nomad_file_parser.mapping_parser import MetainfoParser, TextParser
 from nomad_simulations.schema_packages.general import Program, Simulation
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     write_parsed_blocks,
@@ -491,21 +492,23 @@ class OctopusArchiveWriter(ArchiveWriter):
     eigenvalues_parser = OctopusEigenvalueParser(text_parser=EigenvalueParser())
 
     def write_to_archive(self) -> None:
+        mainfile, archive = require_archive_inputs(self, 'Octopus archive writing')
+
         self.mainfile_parser.logger = self.logger
         self.archive_parser.logger = self.logger
         self.info_parser.logger = self.logger
         self.eigenvalues_parser.logger = self.logger
-        self.mainfile_parser.filepath = self.mainfile
+        self.mainfile_parser.filepath = mainfile
         # initialize auxiliary file parsers
         self.mainfile_parser.init_parser()
-        self.archive.data = Simulation(program=Program(name='Octopus'))
+        archive.data = Simulation(program=Program(name='Octopus'))
 
-        self.archive_parser.data_object = self.archive.data
+        self.archive_parser.data_object = archive.data
         self.archive_parser.annotation_key = octopus.OUT_KEY
 
         self.mainfile_parser.convert(self.archive_parser)
 
-        maindir = os.path.dirname(self.mainfile)
+        maindir = os.path.dirname(mainfile)
 
         # read quantities from info file
         self.info_parser.filepath = os.path.join(maindir, 'static/info')
@@ -525,7 +528,7 @@ class OctopusArchiveWriter(ArchiveWriter):
         self.eigenvalues_parser.convert(self.archive_parser, update_mode='merge@-1')
 
         write_parsed_blocks(
-            self.archive,
+            archive,
             [
                 self.mainfile_parser.data_object,
                 self.info_parser.data_object,

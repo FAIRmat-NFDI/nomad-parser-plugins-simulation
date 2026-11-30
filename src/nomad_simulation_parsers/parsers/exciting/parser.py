@@ -36,6 +36,7 @@ from structlog.stdlib import (
     BoundLogger,
 )
 
+from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     search_files,
@@ -766,13 +767,15 @@ class SpeciesXMLParser(XMLParser):
 
 class ExcitingArchiveWriter(ArchiveWriter):
     def write_to_archive(self) -> None:  # noqa: PLR0912, PLR0915
-        maindir = os.path.dirname(self.mainfile)
-        mainbase = os.path.basename(self.mainfile)
+        mainfile, archive = require_archive_inputs(self, 'exciting archive writing')
+
+        maindir = os.path.dirname(mainfile)
+        mainbase = os.path.basename(mainfile)
         text_parsers = []
 
         # mainfile INFO.OUT parser
         info_parser = InfoParser(logger=self.logger, text_parser=InfoFileParser())
-        info_parser.filepath = self.mainfile
+        info_parser.filepath = mainfile
 
         data_parser = ExcitingMetainfoParser(
             logger=self.logger, data_object=Simulation(program=Program(name='exciting'))
@@ -786,7 +789,7 @@ class ExcitingArchiveWriter(ArchiveWriter):
 
             if os.path.isfile(info_out) and os.path.abspath(
                 info_out
-            ) != os.path.abspath(self.mainfile):
+            ) != os.path.abspath(mainfile):
                 info_parser.filepath = info_out
                 info_parser.convert(
                     data_parser,
@@ -861,7 +864,7 @@ class ExcitingArchiveWriter(ArchiveWriter):
         # populate them
         input_xml_files = (
             search_files('input.xml', maindir, re_pattern=mainbase)
-            if not self.archive.m_xpath('data.model_method[0].xc.components')
+            if not archive.m_xpath('data.model_method[0].xc.components')
             else []
         )
         if input_xml_files:
@@ -907,12 +910,12 @@ class ExcitingArchiveWriter(ArchiveWriter):
             dos_parser.convert(data_parser, update_mode='merge')
             dos_parser.close()
 
-        self.archive.data = data_parser.data_object
+        archive.data = data_parser.data_object
 
         # Apply legacy-equivalent Fermi reference shift to electronic spectra.
         fermi_energy = info_parser.get_fermi_energy(info_parser.data)
         if fermi_energy is not None:
-            for output in self.archive.data.outputs or []:
+            for output in archive.data.outputs or []:
                 for band_structure in output.electronic_band_structures or []:
                     if band_structure.value is not None:
                         band_structure.value = band_structure.value + fermi_energy
@@ -963,7 +966,7 @@ class ExcitingArchiveWriter(ArchiveWriter):
 
             # Set the workflow with populated method
             workflow.method = data_parser.data_object
-            self.archive.workflow2 = workflow
+            archive.workflow2 = workflow
         else:  # here should come more standard workflows - for now only single point
             workflow = SinglePoint()
             workflow.method = SinglePointMethod()
@@ -982,9 +985,9 @@ class ExcitingArchiveWriter(ArchiveWriter):
 
             # Set the workflow with populated method
             workflow.method = data_parser.data_object
-            self.archive.workflow2 = workflow
+            archive.workflow2 = workflow
 
-        write_parsed_blocks(self.archive, text_parsers)
+        write_parsed_blocks(archive, text_parsers)
 
         # close parsers
         info_parser.close()

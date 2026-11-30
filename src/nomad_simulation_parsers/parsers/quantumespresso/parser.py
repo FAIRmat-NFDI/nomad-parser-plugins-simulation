@@ -321,6 +321,8 @@ class QuantumEspressoArchiveWriter(ArchiveWriter):
         """
         Link archives created from multiple modules in one mainfile.
         """
+        if self.child_archives is None or self.archive is None:
+            return
 
         workflow_archive = self.child_archives.get('workflow_modules')
         if not workflow_archive:
@@ -340,6 +342,9 @@ class QuantumEspressoArchiveWriter(ArchiveWriter):
         """
         Link archives created from separate mainfiles in the same upload.
         """
+        if self.child_archives is None or self.archive is None or self.mainfile is None:
+            return
+
         workflow_archive = self.child_archives.get('workflow_generic')
         if workflow_archive is None or self.archive.metadata.main_author is None:
             return
@@ -414,6 +419,8 @@ class QuantumEspressoArchiveWriter(ArchiveWriter):
     @property
     def mainfile_parser(self) -> MainfileTextParser | MainfileXMLParser | None:
         if self._mainfile_parser is None:
+            if self.mainfile is None:
+                return None
             ext = self.mainfile.rsplit('.', 1)[-1].lower()
             self._mainfile_parser = dict(
                 out=self._text_parser, log=self._text_parser, xml=self._xml_parser
@@ -442,7 +449,7 @@ class QuantumEspressoArchiveWriter(ArchiveWriter):
             archive = (
                 self.archive
                 if n == 0
-                else self.child_archives.get(
+                else (self.child_archives or {}).get(
                     f'{n} {writer.mainfile_parser.program_name.lower()}'
                 )
             )

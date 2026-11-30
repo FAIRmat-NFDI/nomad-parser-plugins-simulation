@@ -10,6 +10,7 @@ from nomad.utils import get_logger
 from nomad_file_parser.mapping_parser import HDF5Parser, MetainfoParser, Path
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
 from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.parsers.utils.mdparserutils import MDParser
 from nomad_simulation_parsers.schema_packages import h5md
@@ -493,11 +494,13 @@ class H5MDArchiveWriter(MDParser):
         super().__init__(**kwargs)
 
     def write_to_archive(self) -> None:
+        mainfile, archive = require_archive_inputs(self, 'H5MD archive writing')
+
         self.h5_parser.logger = self.logger
         self.simulation_parser.logger = self.logger
         self.workflow_parser.logger = self.logger
         # create h5 parser
-        self.h5_parser.filepath = self.mainfile
+        self.h5_parser.filepath = mainfile
 
         trajectory_steps_data = Path(path='particles.all.position.step').get_data(
             self.h5_parser.data, default=[]
@@ -522,8 +525,8 @@ class H5MDArchiveWriter(MDParser):
             self.h5_parser.convert(self.workflow_parser)
 
             # assign simulation to archive data
-            self.archive.data = self.simulation_parser.data_object
-            self.archive.workflow2 = self.workflow_parser.data_object
+            archive.data = self.simulation_parser.data_object
+            archive.workflow2 = self.workflow_parser.data_object
         finally:
             # the h5 archive handle is shared across transformer calls; close
             # it exactly once, also when conversion fails
