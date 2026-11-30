@@ -100,7 +100,7 @@ class TrajParser(TextParser):
         return len(self.get('atoms_info', []))
 
     @property
-    def masses(self) -> np.ndarray:
+    def masses(self) -> np.ndarray | None:
         return self._masses
 
     # TODO: handle non-atomistic representations

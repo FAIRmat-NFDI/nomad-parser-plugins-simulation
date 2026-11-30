@@ -284,7 +284,7 @@ class OctopusMainfileParser(TextParser):
         return xc_functionals
 
     @property
-    def initial_system(self) -> dict[str, Any]:  # noqa: PLR0912
+    def initial_system(self) -> dict[str, Any] | None:  # noqa: PLR0912
         if self._initial_system is not None:
             return self._initial_system
 
@@ -328,7 +328,7 @@ class OctopusMainfileParser(TextParser):
 
         if len(coordinates) == 0:
             self.logger.error('Error parsing atom positions and labels.')
-            return
+            return None
 
         cell = self.data.get('grid', {}).get('cell')
         if cell is not None:

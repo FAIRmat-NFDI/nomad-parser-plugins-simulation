@@ -22,7 +22,7 @@ class EigenvalueParser(TextParser):
                 else [float(v.rstrip(',')) for v in val[0]]
             )
             if len(val) == 1:
-                return
+                return None
 
             eigenvalues = np.array([[v[0], v[2], v[3]] for v in val[1:]], dtype=float)
             eigenvalues = np.transpose(eigenvalues)

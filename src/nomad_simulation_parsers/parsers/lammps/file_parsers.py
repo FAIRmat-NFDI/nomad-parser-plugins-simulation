@@ -540,7 +540,7 @@ class LogParser(TextParser):
         thermo_data = self.get('thermo_data')
 
         if thermo_data is None:
-            return
+            return None
 
         data = {}
         for key, val in thermo_data.items():

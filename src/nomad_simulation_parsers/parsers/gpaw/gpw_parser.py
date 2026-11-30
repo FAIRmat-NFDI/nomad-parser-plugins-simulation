@@ -25,7 +25,7 @@ class GPWTarParser(TarParser):
 
     def reset(self) -> None:
         super().reset()
-        self._info = None
+        self._info: dict[str, Any] | None = None
 
     @property
     def info(self) -> dict[str, Any]:
@@ -33,7 +33,7 @@ class GPWTarParser(TarParser):
             self._info = dict()
             xml_file = self.get('info.xml', None)
             if xml_file is None:
-                return
+                return None
             self.xml_file = xml_file
             xml_parser = XMLParser(xml_file, logger=self.logger)
 
@@ -92,11 +92,11 @@ class GPWTarParser(TarParser):
         key = self._info_map.get(key, key)
         return self.info['parameter'].get(key.lower(), None)
 
-    def get_array(self, key: str, unit=None) -> np.ndarray:
+    def get_array(self, key: str, unit=None) -> np.ndarray | None:
         key = self._info_map.get(key, key)
         file_object = self.get(key)
         if file_object is None:
-            return
+            return None
 
         key = key.lower()
         shape = self.info['array'].get(key, {}).get('shape', None)
@@ -109,7 +109,7 @@ class GPWTarParser(TarParser):
             mainfile_contents=file_object.read(size), logger=self.logger, dtype=dtype
         )
         if parser.data is None:
-            return
+            return None
 
         array = parser.data
         if self._info['bytesswap']:
@@ -245,9 +245,9 @@ class GPW2FileParser(FileParser):
             paths = paths.get('band_paths', [paths])
         return [path.asdict() if hasattr(path, 'asdict') else path for path in paths]
 
-    def get_array(self, key: str) -> np.ndarray:
+    def get_array(self, key: str) -> np.ndarray | None:
         if self.ulm is None:
-            return
+            return None
         values = {
             'unitcell': lambda: self.ulm.atoms.cell,
             'atomicnumbers': lambda: self.ulm.atoms.numbers,
@@ -310,9 +310,11 @@ class GPWFileParser(FileParser):
     }
     parser = GPWTarParser()
 
-    def apply_unit(self, val: np.ndarray | float, unit: str) -> pint.Quantity:
+    def apply_unit(
+        self, val: np.ndarray | float | None, unit: str
+    ) -> pint.Quantity | None:
         if val is None:
-            return
+            return None
 
         p_unit = self.parser.info['parameter'].get(unit, '').lower()
         unit = self._units_map.get(p_unit, p_unit) if p_unit else unit

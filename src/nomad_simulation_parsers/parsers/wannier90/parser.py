@@ -302,7 +302,7 @@ class WInTextParser(TextParser):
 
         return dict(label=''.join(symbols), indices=indices)
 
-    def get_orbitals_state(self, orbital: Any) -> list[dict[str, Any]]:
+    def get_orbitals_state(self, orbital: Any) -> list[dict[str, Any]] | None:
         """
         Parse orbital projections from Wannier90 input and create
         ElectronicState dictionary specifications.

@@ -97,7 +97,7 @@ class GIPAWMainfileXMLParser(MainfileXMLParser):
 
     def get_magnetic_shieldings(self, atom: dict[str, Any]) -> pint.Quantity | None:
         if self.job != 'nmr':
-            return
+            return None
         value = np.reshape(atom.get('__value'), (3, 3))
         FACTOR = 1e-6
         return value * FACTOR * ureg('dimensionless')
@@ -106,7 +106,7 @@ class GIPAWMainfileXMLParser(MainfileXMLParser):
         self, source: dict[str, Any], **kwargs
     ) -> None | np.ndarray:
         if self.job != 'nmr':
-            return
+            return None
         name = kwargs.get('name')
         if name != 'value':
             value = source.get(name, None)
@@ -121,22 +121,22 @@ class GIPAWMainfileXMLParser(MainfileXMLParser):
 
     def get_efg(self, atom: dict[str, Any]) -> None | np.ndarray:
         if self.job != 'efg':
-            return
+            return None
         return np.reshape(atom.get('__value'), (3, 3))
 
     def get_hyperfine_dipolar(self, atom: dict[str, Any]) -> None | np.ndarray:
         if self.job != 'hyperfine':
-            return
+            return None
         return np.reshape(atom.get('__value'), (3, 3))
 
     def get_hyperfine_fermi_contact(self, atom: dict[str, Any]) -> float | None:
         if self.job != 'hyperfine':
-            return
+            return None
         return atom.get('__value')
 
     def get_delta_g(self, source: dict[str, Any]) -> None | np.ndarray:
         if self.job != 'g-tensor':
-            return
+            return None
         return np.reshape(source.get('__value'), (3, 3))
 
 
@@ -148,9 +148,11 @@ class GIPAWArchiveWriter(QuantumEspressoArchiveWriter):
     _xml_parser = GIPAWMainfileXMLParser()
 
     @property
-    def mainfile_parser(self) -> MainfileTextParser | MainfileXMLParser:
+    def mainfile_parser(self) -> MainfileTextParser | MainfileXMLParser | None:
         if self._mainfile_parser is None:
-            super().mainfile_parser
+            self._mainfile_parser = super().mainfile_parser
+            if self._mainfile_parser is None:
+                return None
             basename = self.mainfile.rsplit('.', 1)[0]
             program = self._mainfile_parser.data.get('header', {}).get(
                 'program_name_version'

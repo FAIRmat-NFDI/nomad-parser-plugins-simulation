@@ -76,7 +76,7 @@ class CrystalOutputParser(TextParser):
             lattice_vectors = atomutils.cellpar_to_cell(lattice_vectors, degrees=True)
         return lattice_vectors * ureg.angstrom
 
-    def get_positions(self, source: dict[str, Any]) -> pint.Quantity:
+    def get_positions(self, source: dict[str, Any]) -> pint.Quantity | None:
         labels_positions = source.get(
             'labels_positions_nanotube', source.get('labels_positions')
         )
@@ -85,7 +85,7 @@ class CrystalOutputParser(TextParser):
             labels_positions = self.data.get('labels_positions_restart')
 
         if labels_positions is None:
-            return labels_positions
+            return None
 
         positions = labels_positions[:, 4:7].astype(np.float64)
 
@@ -117,7 +117,7 @@ class CrystalOutputParser(TextParser):
                 labels = labels_positions[:, 2]
                 numbers = labels_positions[:, 1]
 
-        def normalize_label(label: str) -> str:
+        def normalize_label(label: str) -> str | None:
             norm = self.re_label.match(label.lower())
             # unknown specie
             # TODO not possible to define ghost atom
