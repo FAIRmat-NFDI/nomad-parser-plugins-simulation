@@ -56,7 +56,7 @@ md = [
     "nomad-simulations[md] @ git+https://github.com/FAIRmat-NFDI/nomad-simulations.git@develop",
     "MDAnalysis>=2.4.0",
 ]
-dev = ["ruff", "pytest", "structlog"]
+dev = ["ruff", "pytest", "structlog", "mypy>=2.3.1", "types-PyYAML"]
 
 [tool.ruff]
 # Exclude a variety of commonly ignored directories.
@@ -195,9 +195,11 @@ yambo_schema_package = "nomad_simulation_parsers.schema_packages:yambo_schema_pa
 skip = [".github/*"]
 
 
-# run with `MYPYPATH=../nomad-FAIR uv run mypy src`
+# run `uv run --extra dev mypy`.
 [tool.mypy]
+files = ["src/nomad_simulation_parsers"]
 plugins = ["pydantic.mypy"]
+mypy_path = "$MYPY_CONFIG_FILE_DIR/../nomad-FAIR"
 
 [[tool.mypy.overrides]]
 module = ["nomad", "nomad.*"]
