@@ -54,6 +54,8 @@ class TestGromacsWaterArchive(GromacsParserIntegrationSuite):
 
         assert len(numerical_settings) == 2
         assert isinstance(numerical_settings[0], ForceCalculations)
+        cutoff = numerical_settings[0].vdw_cutoff.to('nanometer')
+        assert cutoff.magnitude == pytest.approx(0.8)
         assert isinstance(numerical_settings[1], ParticleParametersContainer)
         assert [
             parameter.particle_type
