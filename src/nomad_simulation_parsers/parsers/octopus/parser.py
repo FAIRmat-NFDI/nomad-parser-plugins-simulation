@@ -2,6 +2,7 @@ import os
 from typing import Any
 
 import numpy as np
+from ase import Atoms
 from ase.io import read
 from nomad.datamodel import EntryArchive
 from nomad.parsing.parser import MatchingParser
@@ -290,7 +291,7 @@ class OctopusMainfileParser(TextParser):
             return self._initial_system
 
         self._initial_system = {}
-        atoms = None  # Initialize atoms to None for all paths
+        atoms: Atoms | None = None
         symbols, coordinates = self.log_parser.get_coordinates()
         if len(coordinates) == 0:
             # get if from inp
@@ -313,10 +314,11 @@ class OctopusMainfileParser(TextParser):
                     continue
                 for fformat in fformats:
                     try:
-                        atoms = read(filepath, format=fformat)
+                        _atoms = read(filepath, format=fformat)
                     except Exception:
                         continue
-                    if atoms is not None:
+                    if isinstance(_atoms, Atoms):
+                        atoms = _atoms
                         break
                 if atoms is not None:
                     symbols = atoms.get_chemical_symbols()
@@ -392,6 +394,8 @@ class OctopusMainfileParser(TextParser):
             try:
                 atoms = read(path, format='xyz')
             except Exception:
+                atoms = None
+            if not isinstance(atoms, Atoms):
                 unreadable_paths.append(path)
                 continue
             systems.append(

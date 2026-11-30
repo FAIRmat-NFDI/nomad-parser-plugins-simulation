@@ -245,7 +245,7 @@ class GromacsMDAnalysisParser(MDAnalysisParser):
                 elif name == 'R':
                     p = self.data.unpack_real()
                 elif name == 'RVEC':
-                    p = tpr_utils.ndo_rvec(self.data)
+                    p = tpr_utils.do_rvec(self.data)
                 elif name == 'RFL':
                     p = self.data.unpack_reafilel()
                 elif m := re.match(r'(\d+)R', name):
@@ -439,7 +439,9 @@ class GromacsMDAnalysisParser(MDAnalysisParser):
             )
         return result
 
-    def _get_particles_info_from_universe(self) -> dict[str, Any]:
+    def _get_particles_info_from_universe(self) -> dict[str, Any] | None:
+        if self.universe is None:
+            return None
         _atoms = self.universe.atoms
         particles_elements = np.array(
             [self._parse_element_from_name(atom.name) for atom in _atoms]

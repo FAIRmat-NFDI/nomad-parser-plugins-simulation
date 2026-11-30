@@ -203,8 +203,13 @@ mypy_path = "$MYPY_CONFIG_FILE_DIR/../nomad-FAIR"
 
 [[tool.mypy.overrides]]
 module = ["nomad", "nomad.*"]
-follow_imports = "silent"
+follow_imports = "skip"
 
 [[tool.mypy.overrides]]
 module = ["nomad_file_parser", "nomad_file_parser.*", "nomad_simulations", "nomad_simulations.*", "nomad_nmr_schema", "nomad_nmr_schema.*"]
 follow_untyped_imports = true
+
+[[tool.mypy.overrides]]
+module = ["MDAnalysis.*", "panedr.*", "scipy.*"]
+follow_untyped_imports = true
+follow_imports = "silent"

@@ -85,7 +85,11 @@ class LobsterStructureParser(MappingParser):
         if not files:
             raise self.logger.error('No Lobster structure file found.')
 
-        return ase.io.read(files[0], format=structure_format)
+        atoms = ase.io.read(files[0], format=structure_format)
+        if not isinstance(atoms, ase.Atoms):
+            msg = f'Expected a single structure from {files[0]}'
+            raise ValueError(msg)
+        return atoms
 
     def to_dict(self):
         if self.data_object is not None:
