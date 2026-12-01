@@ -215,7 +215,7 @@ class InfoParser(TextParser):
             positions = positions * lattice_vectors.units
         atoms = self._get_species_atoms(initial.get('species', []))
         if not atoms:
-            atoms = [dict(symbol=s) for s in source.get('symbols')]
+            atoms = [dict(symbol=s) for s in source.get('symbols', [])]
 
         return dict(
             positions=(
@@ -511,6 +511,8 @@ class DosXMLParser(XMLParser):
 class EigvalParser(TextParser):
     def get_eigenvalues(self, source: dict[str, Any]):
         eigs_occs = source.get('eigenvalues_occupancies')
+        if not eigs_occs:
+            return []
         eigs = np.array([v.get('eigenvalues') for v in eigs_occs])
         occs = np.array([v.get('occupancies') for v in eigs_occs])
 

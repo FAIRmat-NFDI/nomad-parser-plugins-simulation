@@ -40,10 +40,19 @@ class Wannier90MetainfoParser(MetainfoParser):
 
 class WHrTextParser(TextParser):
     def get_hoppings(self, source: dict[str, Any], **kwargs) -> dict[str, Any]:
-        degeneracy_factors = source.get('degeneracy_factors')[2:]
-        full_hoppings = np.asarray(source.get('hoppings', []), dtype=float)
-        n_wigner_seitz_points = source.get('degeneracy_factors')[1]
+        degeneracy_data = source.get('degeneracy_factors')
         n_orbitals = source.get('n_orbitals')
+        header_size = 2
+        if (
+            degeneracy_data is None
+            or len(degeneracy_data) < header_size
+            or n_orbitals is None
+        ):
+            return {}
+
+        degeneracy_factors = degeneracy_data[header_size:]
+        full_hoppings = np.asarray(source.get('hoppings', []), dtype=float)
+        n_wigner_seitz_points = degeneracy_data[1]
 
         expected_size = n_wigner_seitz_points * n_orbitals * n_orbitals * 7
         if full_hoppings.size > expected_size:
@@ -93,14 +102,14 @@ class WDosTextParser(TextParser):
 
 class WBandTextParser(TextParser):
     # aux data set by the archive writer; kept out of the parsed `data` payload
-    _k_path = None
+    _k_path: dict[str, Any] | None = None
     _highest_occupied = None
 
     def get_band_values(self, data: np.ndarray) -> np.ndarray:
         return np.transpose(data)[1:].transpose()
 
     def get_band_structure(self, data: np.ndarray) -> dict[str, Any]:
-        result = dict(value=self.get_band_values(data))
+        result: dict[str, Any] = dict(value=self.get_band_values(data))
         if self._k_path:
             result['k_path'] = self._k_path
         if self._highest_occupied is not None:
@@ -122,11 +131,16 @@ class WOutTextParser(TextParser):
     def get_kpoints(self, points: np.ndarray) -> np.ndarray:
         return np.asarray(points[::2], dtype=np.float64)
 
-    def get_k_line_path(self, k_line_path: dict[str, Any]):
+    def get_k_line_path(self, k_line_path: dict[str, Any] | None) -> dict[str, Any]:
+        if k_line_path is None:
+            return {}
+
         high_symm_names = k_line_path.get('high_symm_name')
-        high_symm_values = [
-            np.reshape(val, (2, 3)) for val in k_line_path.get('high_symm_value')
-        ]
+        path_values = k_line_path.get('high_symm_value')
+        if not high_symm_names or not path_values:
+            return {}
+
+        high_symm_values = [np.reshape(val, (2, 3)) for val in path_values]
         # Start with the first element of the first pair
         names = [high_symm_names[0][0]]
         values = [high_symm_values[0][0]]

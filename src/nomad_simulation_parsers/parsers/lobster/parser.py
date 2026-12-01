@@ -276,9 +276,15 @@ class LobsterCHARGEParser(LobsterTextParser):
             contributions.append(contribution)
         return contributions
 
-    def get_charges(self, source: dict[str, Any]) -> list[dict[str, Any]]:
-        charges = []
+    def get_charges(self, source: dict[str, Any] | None) -> list[dict[str, Any]]:
+        if source is None:
+            return []
+
         total = source.get('total')
+        if total is None:
+            return []
+
+        charges = []
         for n, kind in enumerate(self.text_parser.kinds):
             charge = dict(kind=kind, value=total[n])
             contributions = self.get_contributions(source.get('charges', {}), kind)

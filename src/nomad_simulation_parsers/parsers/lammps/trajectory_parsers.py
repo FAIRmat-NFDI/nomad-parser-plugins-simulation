@@ -1,4 +1,4 @@
-from typing import Any, Literal, overload
+from typing import Any, Final, Literal, overload
 
 import numpy as np
 from nomad_file_parser import Quantity, TextParser
@@ -146,10 +146,10 @@ class TrajParser(TextParser):
         if atoms_type is None:
             return default
         # Access property to trigger lazy computation from masses
-        if self.chemical_symbols is None:
+        if (chemical_symbols := self.chemical_symbols) is None:
             return default
 
-        atom_labels = [self._chemical_symbols[atype] for atype in atoms_type]
+        atom_labels = [chemical_symbols[atype] for atype in atoms_type]
 
         return [label for label in atom_labels if label is not None]
 
@@ -245,11 +245,11 @@ class TrajParser(TextParser):
             return None
 
     def get_lattice_vectors(self, idx: int) -> np.ndarray | None:
-        _LATTICE_VECTORS_IDX = 1
+        _LATTICE_VECTORS_IDX: Final = 1
         return self._get_cell_component(idx, _LATTICE_VECTORS_IDX)
 
     def get_pbc(self, idx: int) -> list[bool] | None:
-        _PBC_FLAGS_IDX = 0
+        _PBC_FLAGS_IDX: Final = 0
         return self._get_cell_component(idx, _PBC_FLAGS_IDX)
 
     def _get_trajectory_info(self, idx: int, key: str) -> int | None:

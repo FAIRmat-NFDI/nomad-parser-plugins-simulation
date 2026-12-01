@@ -557,6 +557,10 @@ class FHIAimsArchiveWriter(ArchiveWriter):
         )
         phonopy_obj.generate_displacements(distance=displacement)
         supercells = phonopy_obj.supercells_with_displacements
+        if not supercells:
+            raise RuntimeError(
+                'Phonopy did not generate any FHI-aims displacement cells.'
+            )
 
         force_sets = []
         n_pad = int(np.ceil(np.log10(len(supercells) + 1))) + 1
