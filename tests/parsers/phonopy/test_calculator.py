@@ -1,7 +1,8 @@
-from types import SimpleNamespace
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
+from phonopy.phonon.mesh import Mesh
 
 from nomad_simulation_parsers.parsers.phonopy import calculator
 from nomad_simulation_parsers.parsers.phonopy.calculator import (
@@ -124,7 +125,7 @@ class FakeResultsObject(FakePropertiesObject):
 
     def run_mesh(self, mesh, is_gamma_center):
         self.mesh_calls.append((mesh, is_gamma_center))
-        self.mesh = SimpleNamespace(frequencies=np.array([-1.0, 0.0, 1.0]))
+        self.mesh = Mock(spec=Mesh, frequencies=np.array([-1.0, 0.0, 1.0]))
 
     def run_total_dos(self, freq_min, freq_max, use_tetrahedron_method):
         self.dos_calls.append((freq_min, freq_max, use_tetrahedron_method))

@@ -27,9 +27,10 @@ THzToEv = get_physical_units().THzToEv
 
 
 def get_bandstructures(properties: PhononProperties) -> list[dict[str, Any]]:
-    freqs, bands, bands_labels = properties.get_bandstructure()
-    if freqs is None:
+    result = properties.get_bandstructure()
+    if result is None:
         return []
+    freqs, bands, bands_labels = result
 
     # convert THz to eV
     freqs = freqs * THzToEv
@@ -43,7 +44,10 @@ def get_bandstructures(properties: PhononProperties) -> list[dict[str, Any]]:
 
 
 def get_dos(properties: PhononProperties) -> list[dict[str, Any]]:
-    freq, dos = properties.get_dos()
+    result = properties.get_dos()
+    if result is None:
+        return []
+    freq, dos = result
 
     # convert THz to eV to Joules
     freq = freq * THzToEv
@@ -52,9 +56,10 @@ def get_dos(properties: PhononProperties) -> list[dict[str, Any]]:
 
 
 def get_thermodynamic_properties(properties: PhononProperties) -> list[dict[str, Any]]:
-    temperatures, free_energies, _, heat_capacties = (
-        properties.get_thermodynamical_properties()
-    )
+    result = properties.get_thermodynamical_properties()
+    if result is None:
+        return []
+    temperatures, free_energies, _, heat_capacties = result
     n_atoms = len(properties.phonopy_obj.unitcell)
     n_atoms_supercell = len(properties.phonopy_obj.supercell)
 
@@ -84,7 +89,7 @@ def create_system(
     cell: np.ndarray,
     symbols: list[str],
     positions: np.ndarray,
-    supercell: np.ndarray = None,
+    supercell: np.ndarray | None = None,
 ) -> ModelSystem:
     sec_system = ModelSystem()
     sec_representation = AlternativeRepresentation()
@@ -102,7 +107,7 @@ def create_system(
 
 def phonopy_obj_to_archive(
     phonopy_obj: phonopy.Phonopy,
-    archive: EntryArchive = None,
+    archive: EntryArchive | None = None,
     logger: BoundLogger | StructuredLogger | None = None,
     **kwargs,
 ):
@@ -165,9 +170,12 @@ def phonopy_obj_to_dict(
 ) -> dict[str, Any]:
     logger = logger if logger is not None else get_logger(__name__)
 
-    results = dict(program=dict(name='Phonopy', version=phonopy.__version__))
+    system: list[dict[str, Any]] = []
+    results: dict[str, Any] = dict(
+        program=dict(name='Phonopy', version=phonopy.__version__),
+        model_system=system,
+    )
 
-    system = results.setdefault('model_system', [])
     for atoms in [phonopy_obj.unitcell, phonopy_obj.supercell]:
         system.append(
             dict(
