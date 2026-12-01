@@ -21,12 +21,15 @@ def str_to_array(val_in: str) -> np.ndarray:
 def str_to_atom_properties_dict(val_in: str) -> dict[str, Any]:
     """
     Reads the atom properties from a string block.
+
+    NB: Returns empty dictionary if the string block does not contain units.
     """
-    unit = None
     if 'charge' in val_in:
         unit = ureg.elementary_charge
     elif 'moment' in val_in:
         unit = ureg.elementary_charge * ureg.bohr
+    else:
+        return {}
 
     val = val_in.strip().split('\n')
 
@@ -44,12 +47,11 @@ def str_to_atom_properties_dict(val_in: str) -> dict[str, Any]:
             species = match.group(1) if match is not None else None
 
         elif v[0].startswith('atom'):
-            v[0] = v[0].split()
-            v[1] = [float(vi) for vi in v[1].split()]
-            v[1] = v[1][0] if len(v[1]) == 1 else v[1]
+            atom_values = [float(vi) for vi in v[1].split()]
+            atom_value = atom_values[0] if len(atom_values) == 1 else atom_values
             if species is None:
-                species = v[0][2]
-            atom_resolved.append((species, v[1] * unit))
+                species = v[0].split()[2]
+            atom_resolved.append((species, atom_value * unit))
 
         else:
             vi = [float(vii) for vii in v[1].split()]

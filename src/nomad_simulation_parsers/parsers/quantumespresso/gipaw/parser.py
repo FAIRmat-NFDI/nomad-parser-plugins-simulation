@@ -96,11 +96,10 @@ class GIPAWMainfileXMLParser(MainfileXMLParser):
         return self._job
 
     def get_magnetic_shieldings(self, atom: dict[str, Any]) -> pint.Quantity | None:
-        if self.job != 'nmr':
+        if self.job != 'nmr' or (value := atom.get('__value')) is None:
             return None
-        value = np.reshape(atom.get('__value'), (3, 3))
         FACTOR = 1e-6
-        return value * FACTOR * ureg('dimensionless')
+        return np.reshape(value, (3, 3)) * FACTOR * ureg('dimensionless')
 
     def get_magnetic_susceptibilities(
         self, source: dict[str, Any], **kwargs
@@ -124,14 +123,14 @@ class GIPAWMainfileXMLParser(MainfileXMLParser):
         return sus
 
     def get_efg(self, atom: dict[str, Any]) -> None | np.ndarray:
-        if self.job != 'efg':
+        if self.job != 'efg' or (value := atom.get('__value')) is None:
             return None
-        return np.reshape(atom.get('__value'), (3, 3))
+        return np.reshape(value, (3, 3))
 
     def get_hyperfine_dipolar(self, atom: dict[str, Any]) -> None | np.ndarray:
-        if self.job != 'hyperfine':
+        if self.job != 'hyperfine' or (value := atom.get('__value')) is None:
             return None
-        return np.reshape(atom.get('__value'), (3, 3))
+        return np.reshape(value, (3, 3))
 
     def get_hyperfine_fermi_contact(self, atom: dict[str, Any]) -> float | None:
         if self.job != 'hyperfine':
@@ -139,9 +138,9 @@ class GIPAWMainfileXMLParser(MainfileXMLParser):
         return atom.get('__value')
 
     def get_delta_g(self, source: dict[str, Any]) -> None | np.ndarray:
-        if self.job != 'g-tensor':
+        if self.job != 'g-tensor' or (value := source.get('__value')) is None:
             return None
-        return np.reshape(source.get('__value'), (3, 3))
+        return np.reshape(value, (3, 3))
 
 
 class GIPAWArchiveWriter(QuantumEspressoArchiveWriter):

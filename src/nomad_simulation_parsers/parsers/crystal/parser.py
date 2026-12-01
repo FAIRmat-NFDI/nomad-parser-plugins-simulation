@@ -162,7 +162,7 @@ class CrystalOutputParser(TextParser):
         names = (
             xc
             for key in ('exchange', 'correlation', 'exchange_correlation')
-            for xc in self.libxc_map.get(source.get(key), [])
+            for xc in self.libxc_map.get(source.get(key, ''), [])
         )
         return [dict(name=xc) for xc in dict.fromkeys(names)]
 

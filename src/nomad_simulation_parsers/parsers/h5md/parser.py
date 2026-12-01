@@ -131,7 +131,8 @@ class H5MDH5Parser(HDF5Parser):
         return step_data
 
     def get_cell_data(self, source: dict[str, Any]) -> dict[str, Any]:
-        if not source.get('step'):
+        step = source.get('step')
+        if not step:
             return {}
         particles = self.data.get('particles', {}).get('all')
         if particles is None:
@@ -145,7 +146,7 @@ class H5MDH5Parser(HDF5Parser):
             data = self.get_source(particles, path)
             if not data:
                 continue
-            step_data = self.get_step_data(data, source.get('step'))
+            step_data = self.get_step_data(data, step)
             if not step_data:
                 continue
             system_data.setdefault('time', step_data['time'])
@@ -365,7 +366,11 @@ class H5MDH5Parser(HDF5Parser):
         return results
 
     def _process_observable_data(
-        self, result_dict: dict, data_dict: dict, data_type: str, type_filter: list
+        self,
+        result_dict: dict,
+        data_dict: dict,
+        data_type: str | None,
+        type_filter: list,
     ) -> None:
         """Helper method to consistently process observable data."""
         for key in data_dict.keys():

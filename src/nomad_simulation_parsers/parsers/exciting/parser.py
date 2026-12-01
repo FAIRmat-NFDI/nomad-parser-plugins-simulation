@@ -370,6 +370,8 @@ class InfoParser(TextParser):
         return None
 
     def get_is_spin_polarized(self, spin_treatment: str | None) -> bool | None:
+        if spin_treatment is None:
+            return None
         return {
             'spin-unpolarised': False,
             'spin-polarised': True,
@@ -705,6 +707,8 @@ class SpeciesXMLParser(XMLParser):
             return [item.get(key) for item in wf]
 
         orbital_type = orbital.get('@type')
+        if orbital_type is None:
+            return None
 
         n_terms = {
             'apw': 1,
@@ -760,11 +764,13 @@ class SpeciesXMLParser(XMLParser):
             orders = self._get_orbital_values(orbital, '@matchingOrder')
         else:
             orbital_type = orbital.get('@type')
+            if orbital_type is None:
+                return None
             orders = {
                 'apw': [0],
                 'lapw': [0, 1],
             }.get(orbital_type)
-            if orders is None and orbital_type is not None:
+            if orders is None:
                 self.logger.warning(
                     'Unknown exciting orbital type: %s',
                     orbital_type,

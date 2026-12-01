@@ -230,9 +230,13 @@ class MainfileXMLParser(XMLParser):
     def get_datetime(self, date: str, time: str) -> datetime:
         return datetime.strptime(f'{date}{time}'.replace(' ', ''), '%d%b%Y%H:%M:%S')
 
-    def apply_unit(self, value: np.ndarray | float, **kwargs) -> Any:
-        unit = self._units_map.get(self.data.get('@Units'), {}).get(kwargs.get('name'))
-        if not unit or value is None:
+    def apply_unit(self, value: np.ndarray | float | None, **kwargs) -> Any:
+        units = self.data.get('@Units')
+        name = kwargs.get('name')
+        if units is None or name is None or value is None:
+            return value
+        unit = self._units_map.get(units, {}).get(name)
+        if not unit:
             return value
         return value * ureg(unit)
 

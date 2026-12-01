@@ -99,7 +99,9 @@ def str_to_step_info(block: str) -> dict[str, float]:
     val = block.strip().splitlines()
     keys = val[0].split()
     values = [to_float(v) for v in val[1].split()]
-    return {key: values[n] for n, key in enumerate(keys) if values[n] is not None}
+    return {
+        key: value for n, key in enumerate(keys) if (value := values[n]) is not None
+    }
 
 
 class GromacsLogParser(TextParser):

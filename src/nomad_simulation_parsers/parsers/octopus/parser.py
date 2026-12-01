@@ -264,11 +264,12 @@ class OctopusMainfileParser(TextParser):
         else:
             # we try to resolve from output string
             for key in ['exchange', 'correlation']:
-                val = theory_level.get(key, None)
-                name, number = self._xc_functionals.get(val, (None, 0))
-                if name is not None:
-                    xc_functionals.append(name.upper())
-                    xc_int_sum += number
+                val = theory_level.get(key)
+                if val is None or (functional := self._xc_functionals.get(val)) is None:
+                    continue
+                name, number = functional
+                xc_functionals.append(name.upper())
+                xc_int_sum += number
             # get it from log
             diff = xc_functional - xc_int_sum
             if diff > 0:
