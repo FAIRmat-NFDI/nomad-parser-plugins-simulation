@@ -133,9 +133,9 @@ class FHIAimsOutMappingParser(TextMappingParser):
 
     def get_dos(
         self,
-        total_dos_files: list[list[str]],
-        atom_dos_files: list[list[str]],
-        species_dos_files: list[list[str]],
+        total_dos_files: tuple[list[str], list[str]],
+        atom_dos_files: tuple[list[str], list[str]],
+        species_dos_files: tuple[list[str], list[str]],
     ) -> list[dict[str, Any]]:
         # TODO implement separate dos parser
         def load_dos(dos_file: str) -> list[dict[str, Any]]:
@@ -157,7 +157,7 @@ class FHIAimsOutMappingParser(TextMappingParser):
                 for value in data[1:]
             ]
 
-        def get_pdos(dos_files: list[str], dos_labels: list[str], type=str):
+        def get_pdos(dos_files: list[str], dos_labels: list[str], *, dos_type=str):
             dos = []
             for dos_file in dos_files:
                 labels = [label for label in dos_labels if label in dos_file]
@@ -166,7 +166,7 @@ class FHIAimsOutMappingParser(TextMappingParser):
                     continue
                 for n, data in enumerate(pdos):
                     # TODO use these to link pdos to system
-                    data['type'] = type
+                    data['type'] = dos_type
                     data['label'] = labels[n % len(labels)]
                     data['spin'] = 1 if 'spin_dn' in dos_file else 0
                     data['orbital'] = n - 1 if n else None
@@ -176,11 +176,11 @@ class FHIAimsOutMappingParser(TextMappingParser):
         projected_dos = []
         # atom-projected dos
         if atom_dos_files:
-            projected_dos.extend(get_pdos(*atom_dos_files, type='atom'))
+            projected_dos.extend(get_pdos(*atom_dos_files, dos_type='atom'))
 
         # species-projected dos
         if species_dos_files:
-            projected_dos.extend(get_pdos(*species_dos_files, type='species'))
+            projected_dos.extend(get_pdos(*species_dos_files, dos_type='species'))
 
         # total dos
         total_dos = []
@@ -550,7 +550,13 @@ class FHIAimsArchiveWriter(ArchiveWriter):
         sym = self.control_parser.get('symmetry_thresh', 1e-6)
 
         self.geometry_parser.mainfile = os.path.join(maindir, 'geometry.in')
-        unit_atoms = PhonopyAtoms(atoms=self.geometry_parser.get_atoms())
+        geometry = self.geometry_parser.get_atoms()
+        unit_atoms = PhonopyAtoms(
+            symbols=geometry.get_chemical_symbols(),
+            cell=geometry.cell.array,
+            scaled_positions=geometry.get_scaled_positions(),
+            masses=geometry.get_masses(),
+        )
 
         phonopy_obj = Phonopy(
             unit_atoms, supercell_matrix, symprec=sym, calculator='fhi-aims'
