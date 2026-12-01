@@ -79,7 +79,9 @@ def load_writer(header: str) -> QuantumEspressoArchiveWriter | None:
 
 
 class MainfileTextParser(TextParser):
-    def get_configurations(self, source: dict[str, Any]) -> dict[str, Any]:
+    def get_configurations(
+        self, source: dict[str, Any]
+    ) -> dict[str, Any] | list[dict[str, Any]]:
         return source
 
     def get_version(self, name_version: list[str]) -> str:

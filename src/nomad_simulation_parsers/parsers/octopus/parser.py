@@ -287,7 +287,7 @@ class OctopusMainfileParser(TextParser):
         return xc_functionals
 
     @property
-    def initial_system(self) -> dict[str, Any] | None:  # noqa: PLR0912
+    def initial_system(self) -> dict[str, Any] | None:  # noqa: PLR0912, PLR0915
         if self._initial_system is not None:
             return self._initial_system
 
@@ -413,7 +413,7 @@ class OctopusMainfileParser(TextParser):
             )
         return systems
 
-    def get_outputs(self, sources: list[dict[str]]) -> list[dict[str, Any]]:
+    def get_outputs(self, sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
         outputs = []
         # for source in [s for ss in sources for s in ss]:
         for source in sources:

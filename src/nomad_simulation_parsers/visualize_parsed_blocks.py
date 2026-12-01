@@ -5,11 +5,12 @@ from __future__ import annotations
 import argparse
 import importlib
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 
-def _load_parser_class(import_path: str) -> type[Any]:
+def _load_parser_class(import_path: str) -> Callable[..., Any]:
     """Load a parser class from a full path or an unqualified class name."""
     module_name, separator, class_name = import_path.rpartition('.')
     if separator:
@@ -42,7 +43,7 @@ def _load_parser_class(import_path: str) -> type[Any]:
             continue
         if callable(parser_class):
             matches.append((module_name, parser_class))
-    unique_matches = []
+    unique_matches: list[tuple[str, Callable[..., Any]]] = []
     for match in matches:
         if not any(match[1] is existing[1] for existing in unique_matches):
             unique_matches.append(match)
@@ -58,7 +59,7 @@ def _load_parser_class(import_path: str) -> type[Any]:
     return matches[0][1]
 
 
-def _instantiate_parser(parser_class: type[Any], mainfile: Path) -> Any:
+def _instantiate_parser(parser_class: Callable[..., Any], mainfile: Path) -> Any:
     """Instantiate parsers supporting either mainfile= or no arguments."""
     try:
         return parser_class(mainfile=str(mainfile))

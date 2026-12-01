@@ -478,7 +478,7 @@ class FHIAimsArchiveWriter(ArchiveWriter):
     geometry_parser = GeometryParser()
     control_parser = ControlParser()
 
-    def build_phonopy_object(
+    def build_phonopy_object(  # noqa: PLR0915
         self, tolerance=1e-6
     ) -> tuple[Phonopy, dict[str, EntryArchive]]:
         """

@@ -67,7 +67,7 @@ def str_to_profiling(
     return caller, category, function, cpu_time, wall_time, calls
 
 
-def str_to_dispersion(val_in: str) -> dict[dict[str, float]]:
+def str_to_dispersion(val_in: str) -> dict[str, dict[str, float]]:
     val = [v.split() for v in val_in]
     return {v[0].strip(): {'vdw_radius': float(v[1]), 'C_6': float(v[2])} for v in val}
 

@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-from typing import Any, TypedDict
+from typing import Any, NotRequired, TypedDict
 
 import numpy as np
 import pint
@@ -23,6 +23,7 @@ from nomad_simulations.schema_packages.workflow.general import (
     EnergyConvergenceTarget,
     ForceConvergenceTarget,
     PotentialConvergenceTarget,
+    WorkflowConvergenceTarget,
 )
 from nomad_simulations.schema_packages.workflow.geometry_optimization import (
     GeometryOptimization,
@@ -49,7 +50,16 @@ from nomad_simulation_parsers.schema_packages import exciting
 from .eigval_parser import EigvalFileParser
 from .info_parser import InfoFileParser
 
-convergence_threshold_mapping = {
+ConvergenceThresholdMapping = TypedDict(
+    'ConvergenceThresholdMapping',
+    {
+        'class': type[WorkflowConvergenceTarget],
+        'threshold_type': str,
+        'type': NotRequired[str],
+    },
+)
+
+convergence_threshold_mapping: dict[str, ConvergenceThresholdMapping] = {
     'x_exciting_effective_potential_convergence': {
         'class': PotentialConvergenceTarget,
         'threshold_type': 'absolute',
@@ -568,6 +578,8 @@ class EigvalParser(TextParser):
 
 
 class SpeciesXMLParser(XMLParser):
+    lmaxapw: int | None
+
     @staticmethod
     def _expand_apw_plus_lo(apw: dict, l_value: int) -> list[dict]:
         """

@@ -12,11 +12,13 @@ from nomad.units import ureg
 from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.mapping_parser import MetainfoParser, TextParser
 from nomad_file_parser.text_parser import DataTextParser
+from nomad_file_parser.text_parser import TextParser as FileTextParser
 from nomad_simulations.schema_packages.general import Program, Simulation
 from nomad_simulations.schema_packages.workflow import SinglePoint
 from nomad_simulations.schema_packages.workflow.dmft import DFTTBDMFTWorkflow
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers import Wannier90ParserEntryPoint
 from nomad_simulation_parsers.parsers.utils.archive import (
     require_archive,
     require_archive_inputs,
@@ -304,6 +306,8 @@ class WInTextParser(TextParser):
 
             # Use global config for tolerance (instance-level tolerance would require
             # refactoring the mapping system to pass parser context)
+            if not isinstance(configuration, Wannier90ParserEntryPoint):
+                raise TypeError('Expected a Wannier90 parser entry point.')
             tolerance = configuration.equal_cell_positions_tolerance
 
             for n, pos in enumerate(positions):
@@ -538,7 +542,7 @@ class WannierArchiveWriter(ArchiveWriter):
         self.reference_energy = None
 
         self.wout_parser.convert(self.data_parser)
-        self._parsed_text_parsers = [self.wout_parser.data_object]
+        self._parsed_text_parsers: list[FileTextParser] = [self.wout_parser.data_object]
 
         # parse input file
         if data.model_system:

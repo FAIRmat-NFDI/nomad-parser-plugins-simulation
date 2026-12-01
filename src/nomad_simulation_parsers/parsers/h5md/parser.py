@@ -491,7 +491,7 @@ class H5MDH5Parser(HDF5Parser):
 
 
 class H5MDArchiveWriter(MDParser):
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         self.h5_parser: H5MDH5Parser = H5MDH5Parser()
         self.simulation_parser = H5MDMetainfoParser()
         self.simulation_parser.max_nested_level = 10
