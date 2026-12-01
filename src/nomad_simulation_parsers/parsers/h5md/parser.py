@@ -116,7 +116,7 @@ class H5MDH5Parser(HDF5Parser):
         return traj_data
 
     def get_step_data(self, data: dict[str, Any], step: int) -> dict[str, Any]:
-        step_data = {}
+        step_data: dict[str, Any] = {}
         value = self.get_value('value', data)
         steps = self.get_value('step', data)
         if value is None or steps is None:
@@ -137,7 +137,7 @@ class H5MDH5Parser(HDF5Parser):
         source_paths = [
             ('lattice_vectors', 'box.edges'),
         ]
-        system_data = {}
+        system_data: dict[str, Any] = {}
         for name, path in source_paths:
             data = self.get_source(particles, path)
             if not data:
@@ -195,9 +195,9 @@ class H5MDH5Parser(HDF5Parser):
         return source_data
 
     def get_output_steps(self, source: dict[str, Any]) -> list[dict[str, Any]]:
-        output_steps = {}
+        output_steps: dict[int, Any] = {}
 
-        def get_steps(dct: dict[str, Any]) -> dict[str, Any]:
+        def get_steps(dct: dict[str, Any]) -> dict[int, Any]:
             steps = self.get_value('step', dct)
             if steps is None:
                 return {}
@@ -210,7 +210,7 @@ class H5MDH5Parser(HDF5Parser):
             return {step: times[n] for n, step in enumerate(steps)}
 
         def get_observable_steps(
-            source: dict[str, Any], output_steps: dict[str, Any]
+            source: dict[str, Any], output_steps: dict[int, Any]
         ) -> list[dict[str, Any]]:
             for __, val in source.items():
                 observable_type = val.get('@type')

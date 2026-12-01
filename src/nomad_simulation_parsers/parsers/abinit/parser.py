@@ -36,7 +36,7 @@ from nomad_simulation_parsers.schema_packages import abinit
 
 from .file_parser import AbinitOutParser
 
-ABINIT_NATIVE_IXC = {
+ABINIT_NATIVE_IXC: dict[int, list[dict[str, str]]] = {
     0: [{}],
     1: [{'XC_functional_name': 'LDA_XC_TETER93'}],
     2: [{'XC_functional_name': 'LDA_X'}, {'XC_functional_name': 'LDA_C_PZ'}],
@@ -658,7 +658,7 @@ class MainfileParser(TextParser):
 
         energies_total = []
         delta_energies_total = []
-        extra_columns = {}
+        extra_columns: dict[str, list[float]] = {}
 
         for step in iterations:
             row = np.array(step, dtype=float).reshape(-1)

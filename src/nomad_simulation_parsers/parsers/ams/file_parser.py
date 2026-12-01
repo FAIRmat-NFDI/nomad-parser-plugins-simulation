@@ -1,5 +1,6 @@
 import os
 from datetime import datetime
+from typing import Any
 
 import numpy as np
 from ase.data import chemical_symbols
@@ -1251,7 +1252,7 @@ class RKFParser(FileParser):
                     .magnitude
                 )
 
-        calc_results = {}
+        calc_results: dict[str, list[Any]] = {}
 
         self._parse_geometry_optimization(calc_results)
 

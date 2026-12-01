@@ -107,11 +107,11 @@ class LobsterStructureParser(MappingParser):
 
 
 class LobsterTextParser(TextParser):
-    _sources = []
+    _sources: list[str] = []
     source_data_objects: list[FileParser] = []
 
     def to_dict(self) -> dict[str, Any]:
-        dct = {}
+        dct: dict[str, Any] = {}
         if self.data_object is None:
             return dct
 
@@ -135,7 +135,7 @@ class LobsterTextParser(TextParser):
 class LobsterICOXPLISTParser(LobsterTextParser):
     text_parser = ICOXPLISTParser()
     _sources = ['ICOHPLIST', 'ICOOPLIST', 'ICOBILIST']
-    _atom_indices = []
+    _atom_indices: list[int] = []
 
     def to_dict(self):
         self._atom_indices = []

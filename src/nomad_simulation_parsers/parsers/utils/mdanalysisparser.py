@@ -372,7 +372,7 @@ class MDAnalysisParser(FileParser):
         max_rdf_dist = rdf_pair_params.max_rdf_dist
         exclusion_block = rdf_pair_params.exclusion_block
 
-        rdf_results_tmp = {
+        rdf_results_tmp: dict[str, list[Any]] = {
             'types': [],
             'variables_name': [],
             'bins': [],

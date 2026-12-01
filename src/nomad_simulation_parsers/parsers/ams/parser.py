@@ -2,6 +2,7 @@ import os
 from typing import Any
 
 import numpy as np
+import pint
 from nomad.datamodel import EntryArchive
 from nomad.parsing.parser import MatchingParser
 from nomad.units import ureg
@@ -110,7 +111,7 @@ class MainfileParser(TextParser):
 
     def get_eigenvalues(
         self, source: dict[str, Any] | list[np.ndarray]
-    ) -> list[dict[str, np.ndarray]]:
+    ) -> list[dict[str, np.ndarray | pint.Quantity]]:
         if source is None:
             return []
 
@@ -131,7 +132,9 @@ class MainfileParser(TextParser):
             occupations = source[2]
 
         nspin = max(len(energies), len(occupations))
-        eigenvalues = [dict() for _ in range(nspin)]
+        eigenvalues: list[dict[str, np.ndarray | pint.Quantity]] = [
+            {} for _ in range(nspin)
+        ]
         for n, energy in enumerate(energies):
             eigenvalues[n]['eigenvalues'] = energy
         for n, occupations in enumerate(occupations):

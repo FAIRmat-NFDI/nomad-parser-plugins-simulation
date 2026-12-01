@@ -505,7 +505,7 @@ class OutcarParser(MappingTextParser):
             species = species.tolist()
         if len(ions) != len(species):
             return []
-        atoms = []
+        atoms: list[dict[str, str]] = []
         for n_ions, species_info in zip(ions, species):
             if (
                 not isinstance(species_info, str)

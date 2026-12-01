@@ -3,6 +3,7 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
+import pint
 from nomad.datamodel.datamodel import EntryArchive
 from nomad.parsing import MatchingParser
 from nomad.units import ureg
@@ -296,10 +297,10 @@ class InfoParser(TextParser):
         scf_steps = source.get('groundstate', {}).get('scf_iteration', [])
         energies = []
         wall_times = []
-        delta_energies = []
-        delta_potential = []
-        delta_charge = []
-        delta_force = []
+        delta_energies: list[pint.Quantity] = []
+        delta_potential: list[pint.Quantity] = []
+        delta_charge: list[pint.Quantity] = []
+        delta_force: list[pint.Quantity] = []
 
         def safe_append(source, value_name, unit_conversion, out):
             # Append values only if they exist for the current step
@@ -494,7 +495,7 @@ class DosXMLParser(XMLParser):
     def to_float(self, source: list[str]) -> np.ndarray:
         return np.array(source, dtype=float)
 
-    def get_dos(self, source: list[dict[str, Any]]) -> dict[str, Any]:
+    def get_dos(self, source: dict[str, Any]) -> dict[str, Any]:
         return dict(
             dos=np.array([p['@dos'] for p in source.get('point', [])], dtype=float),
             energy=np.array([p['@e'] for p in source.get('point', [])], dtype=float),
@@ -649,7 +650,7 @@ class SpeciesXMLParser(XMLParser):
             if item is not None and item.get('@l') is not None
         }
 
-        local_orbitals = {}
+        local_orbitals: dict[int, list[dict[str, Any]]] = {}
         for lo in as_list(basis.get('lo')):
             if lo is None or lo.get('@l') is None:
                 self.logger.warning(

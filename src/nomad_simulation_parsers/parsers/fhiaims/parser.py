@@ -273,7 +273,7 @@ class FHIAimsOutMappingParser(TextMappingParser):
 
     def get_energies(self, source: dict[str, Any]) -> dict[str, Any]:
         total_keys = ['Total energy uncorrected', 'Total energy']
-        energies = {}
+        energies: dict[str, Any] = {}
         components = []
         if source is None:
             return energies

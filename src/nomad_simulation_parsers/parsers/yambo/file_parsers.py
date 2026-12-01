@@ -29,7 +29,7 @@ class InputParser(TextParser):
 
 class NetCDFParser(FileParser):
     def init_parameters(self) -> None:
-        self._keys = []
+        self._keys: list[str] = []
 
     @property
     def netcdf_file(self):

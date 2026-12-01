@@ -21,9 +21,9 @@ def str_to_input_parameters(block: str) -> dict[str, Any]:
         r'\s*([\w\-]+)\[\d+,\.\.\.,\d+\]\s*=\s*\{(\d+),\.\.\.,(\d+)\}'
     )
 
-    parameters = dict()
+    parameters: dict[str, Any] = {}
     stack = [parameters]  # Stack to track the current context
-    indent_levels = []  # To track the indentation levels
+    indent_levels: list[int] = []  # To track the indentation levels
 
     for line in block.strip().splitlines():
         val_n = line.rstrip()  # Remove trailing spaces

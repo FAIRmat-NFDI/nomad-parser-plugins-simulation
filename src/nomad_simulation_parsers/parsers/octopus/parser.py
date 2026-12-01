@@ -252,7 +252,7 @@ class OctopusMainfileParser(TextParser):
         self._info.update(dict(energyunit=energyunit, lengthunit=lengthunit))
         return self._info
 
-    def get_header(self, header: list[list[str]]) -> dict[str, str]:
+    def get_header(self, header: dict[str, list[list[str]]]) -> dict[str, str]:
         return {key: val for key, val in header.get('options', [])}
 
     def get_xc_functionals(self, theory_level: dict[str, Any]) -> list[str]:
