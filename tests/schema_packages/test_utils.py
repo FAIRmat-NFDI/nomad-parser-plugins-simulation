@@ -9,6 +9,8 @@ package was imported).
 """
 
 import importlib
+import subprocess
+import sys
 
 import pytest
 from nomad_file_parser.mapping_parser import MAPPING_ANNOTATION_KEY
@@ -18,6 +20,57 @@ from nomad_simulation_parsers import schema_packages
 from nomad_simulation_parsers.schema_packages.utils import add_mapping_annotation
 
 TEST_KEY = '_test_mdef'
+
+
+@pytest.mark.parametrize(
+    'modules', [('gromacs', 'h5md', 'fhiaims'), ('fhiaims', 'h5md', 'gromacs')]
+)
+def test_trajectory_mapping_annotations_survive_import_order(modules, tmp_path):
+    code = """
+import importlib
+import json
+import sys
+from pathlib import Path
+from nomad.datamodel import EntryArchive
+from nomad_file_parser.mapping_parser import MAPPING_ANNOTATION_KEY
+from nomad_simulations.schema_packages.general import Simulation
+from nomad_simulations.schema_packages.outputs import TrajectoryOutputs
+
+for name in sys.argv[3:]:
+    importlib.import_module('nomad_simulation_parsers.schema_packages.' + name)
+from nomad_simulation_parsers.schema_packages import gromacs, h5md
+
+for quantity, mapper in [
+    (TrajectoryOutputs.step, '.step'), (TrajectoryOutputs.time, '.time'),
+]:
+    annotations = quantity.m_annotations[MAPPING_ANNOTATION_KEY]
+    for key in [gromacs.LOG_KEY, gromacs.EDR_KEY, h5md.HDF5_KEY]:
+        assert annotations[key].mapper == mapper
+
+archive_path = Path(sys.argv[1])
+if sys.argv[2] == 'write':
+    archive = EntryArchive(data=Simulation(outputs=[
+        gromacs.Outputs(step=0), h5md.TrajectoryOutputs(step=10, time=2.5),
+    ]))
+    archive_path.write_text(json.dumps(archive.m_to_dict(with_def_id=True)))
+    sys.exit(0)
+restored = EntryArchive.m_from_dict(json.loads(archive_path.read_text()))
+assert type(restored.data.outputs[0]) is gromacs.Outputs
+assert restored.data.outputs[0].step == 0
+assert restored.data.outputs[0].time is None
+assert type(restored.data.outputs[1]) is h5md.TrajectoryOutputs
+assert restored.data.outputs[1].step == 10
+assert restored.data.outputs[1].time.to('ps').magnitude == 2.5
+"""
+    archive_path = tmp_path / 'trajectory.json'
+    for mode, import_order in [('write', modules), ('read', modules[::-1])]:
+        result = subprocess.run(
+            [sys.executable, '-c', code, str(archive_path), mode, *import_order],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert result.returncode == 0, result.stdout + result.stderr
 
 
 @pytest.fixture(autouse=True)

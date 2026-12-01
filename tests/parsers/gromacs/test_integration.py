@@ -1,6 +1,7 @@
 import MDAnalysis
 import numpy as np
 import pytest
+from nomad.datamodel import EntryArchive
 from nomad.units import ureg
 from nomad_simulations.schema_packages.atoms_state import AtomsState, CGBeadState
 from nomad_simulations.schema_packages.force_field import (
@@ -10,6 +11,7 @@ from nomad_simulations.schema_packages.force_field import (
 from packaging.version import Version
 
 from nomad_simulation_parsers.parsers.gromacs.parser import ENERGY_UNIT
+from nomad_simulation_parsers.schema_packages.gromacs import Outputs as GromacsOutputs
 from tests.parsers.common import (
     SimulationParserTestSuite,
     WorkflowTestSuite,
@@ -20,6 +22,33 @@ from tests.parsers.common import (
 class GromacsParserIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuite):
     expected_program_name = 'GROMACS'
     required_simulation_sections = ('model_method', 'model_system', 'outputs')
+
+
+@pytest.mark.integration
+class TestGromacsTrajectoryOutputs:
+    @pytest.mark.parametrize(
+        'archive_fixture', ['fe_test_archive', 'polymer_melt_archive']
+    )
+    @pytest.mark.parametrize('with_def_id', [False, True])
+    def test_trajectory_output_round_trip(self, request, archive_fixture, with_def_id):
+        archive = request.getfixturevalue(archive_fixture)
+        restored = EntryArchive.m_from_dict(archive.m_to_dict(with_def_id=with_def_id))
+
+        assert restored.workflow2.m_def is archive.workflow2.m_def
+        assert len(restored.data.outputs) == len(archive.data.outputs)
+        for source, output in zip(archive.data.outputs, restored.data.outputs):
+            assert type(output) is GromacsOutputs
+            assert output.step == source.step
+            assert output.time == source.time
+            assert output.total_energies[0].value == source.total_energies[0].value
+            if source.model_system_ref is None:
+                assert output.model_system_ref is None
+            else:
+                index = source.model_system_ref.m_parent_index
+                assert (
+                    output.model_system_ref.m_resolved()
+                    is restored.data.model_system[index]
+                )
 
 
 @pytest.mark.integration
