@@ -268,6 +268,8 @@ class MainfileXMLParser(XMLParser):
                 self.logger.error('Parser not found for program.')
                 continue
             writer.mainfile = self.filepath
+            if writer.mainfile_parser is None:
+                continue
             writer.mainfile_parser._data = dct
             yield writer
 
@@ -369,7 +371,7 @@ class QuantumEspressoArchiveWriter(ArchiveWriter):
         parent_dir = os.path.dirname(parent_file)
         for result in metadata:
             # include only qe calculations
-            if 'quantumespresso' not in result.get('parser_name'):
+            if 'quantumespresso' not in result.get('parser_name', ''):
                 continue
 
             entry_id = result.get('entry_id')
@@ -414,7 +416,8 @@ class QuantumEspressoArchiveWriter(ArchiveWriter):
 
     def parsed_text_parsers(self) -> list[Any]:
         """Return text-parser objects whose source ranges should be recorded."""
-        return [self.mainfile_parser.data_object]
+        mainfile_parser = self.mainfile_parser
+        return [mainfile_parser.data_object] if mainfile_parser is not None else []
 
     @property
     def mainfile_parser(self) -> MainfileTextParser | MainfileXMLParser | None:
@@ -448,6 +451,8 @@ class QuantumEspressoArchiveWriter(ArchiveWriter):
         for n, writer in enumerate(self.mainfile_parser.writers):
             writer.logger = self.logger
             writer.child_archives = self.child_archives
+            if writer.mainfile_parser is None:
+                continue
             # write the first program to the main archive, the rest to child archives
             archive = (
                 self.archive

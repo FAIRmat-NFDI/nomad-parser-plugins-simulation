@@ -278,7 +278,7 @@ class GPW2FileParser(FileParser):
                 val = values.get(key)
                 if callable(val):
                     val = val()
-                if hasattr(val, 'asdict'):
+                if val is not None and hasattr(val, 'asdict'):
                     val = val.asdict()
             else:
                 val = self.ulm.asdict().get(key, None)

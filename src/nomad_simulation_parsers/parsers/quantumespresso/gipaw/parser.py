@@ -108,14 +108,18 @@ class GIPAWMainfileXMLParser(MainfileXMLParser):
         if self.job != 'nmr':
             return None
         name = kwargs.get('name')
+        if name is None:
+            return None
         if name != 'value':
-            value = source.get(name, None)
-            return np.reshape(value.get('__value', None), (3, 3))
+            value = source.get(name, {}).get('__value')
+            return np.reshape(value, (3, 3)) if value is not None else None
 
-        value_vgv = source.get('susceptibility_low', None)
-        vgv = np.reshape(value_vgv.get('__value', None), (3, 3))
-        value_pgv = source.get('susceptibility_high', None)
-        pgv = np.reshape(value_pgv.get('__value', None), (3, 3))
+        value_vgv = source.get('susceptibility_low', {}).get('__value')
+        value_pgv = source.get('susceptibility_high', {}).get('__value')
+        if value_vgv is None or value_pgv is None:
+            return None
+        vgv = np.reshape(value_vgv, (3, 3))
+        pgv = np.reshape(value_pgv, (3, 3))
         sus = (vgv + pgv) / 2
         return sus
 
@@ -171,12 +175,11 @@ class GIPAWArchiveWriter(QuantumEspressoArchiveWriter):
                 # check if xml file exists
                 xml_file = f'{basename}.xml'
                 if os.path.isfile(xml_file):
-                    self._mainfile_parser = self._xml_parser
-                    self._mainfile_parser.filepath = xml_file
+                    xml_parser = self._xml_parser
+                    self._mainfile_parser = xml_parser
+                    xml_parser.filepath = xml_file
                     # we expect only one calculation
-                    self._mainfile_parser._data = list(
-                        self.mainfile_parser.data.values()
-                    )[0]
+                    xml_parser._data = list(xml_parser.data.values())[0]
         return self._mainfile_parser
 
     def parse_program(self, archive: EntryArchive, index: int) -> None:

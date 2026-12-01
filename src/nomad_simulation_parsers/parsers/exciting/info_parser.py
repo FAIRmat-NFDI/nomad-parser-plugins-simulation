@@ -40,7 +40,8 @@ def str_to_atom_properties_dict(val_in: str) -> dict[str, Any]:
             continue
 
         elif v[0].startswith('species'):
-            species = re.search(RE_SYMBOL, v[-1]).group(1)
+            match = re.search(RE_SYMBOL, v[-1])
+            species = match.group(1) if match is not None else None
 
         elif v[0].startswith('atom'):
             v[0] = v[0].split()

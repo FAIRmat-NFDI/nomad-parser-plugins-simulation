@@ -67,7 +67,12 @@ class LammpsArchiveWriter(MDParser):
         - Integrate with existing masses extraction (lines 47-57)
         """
 
-        if self.traj_parsers[0].mainfile is None or self._data_parser.mainfile is None:
+        traj_parser = self.traj_parsers[0]
+        if (
+            traj_parser is None
+            or traj_parser.mainfile is None
+            or self._data_parser.mainfile is None
+        ):
             return
 
         if self.traj_parsers.eval('n_frames') is None:

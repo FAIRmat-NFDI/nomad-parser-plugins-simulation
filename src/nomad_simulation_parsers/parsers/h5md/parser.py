@@ -185,9 +185,9 @@ class H5MDH5Parser(HDF5Parser):
             return []
 
         source_data = self.get_source(self.data, kwargs['path'])
-        if kwargs.get('func'):
+        if func := kwargs.get('func'):
             try:
-                source_data = kwargs.get('func')(source_data)
+                source_data = func(source_data)
             except Exception:
                 self.logger.warning(
                     'Error applying function to get top level system quantity, '
