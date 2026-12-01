@@ -990,7 +990,7 @@ class GromacsMDAnalysisParser(MappingParser):
         return contributions
 
     def get_sub_systems(
-        self, source: dict[str, Any] = None, **kwargs
+        self, source: dict[str, Any] | None = None, **kwargs
     ) -> list[dict[str, Any]]:
         particles_groups = self.mdanalysis_parser.parse_molecular_hierarchy()
         if particles_groups is None:

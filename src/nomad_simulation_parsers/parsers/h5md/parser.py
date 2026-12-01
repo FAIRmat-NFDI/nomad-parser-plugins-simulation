@@ -50,7 +50,10 @@ class H5MDH5Parser(HDF5Parser):
         return self.get_source(source, path_segments[1])
 
     def map_value(
-        self, source: dict[str, Any], key: str = None, enum_spec: str = None
+        self,
+        source: dict[str, Any],
+        key: str | None = None,
+        enum_spec: str | None = None,
     ) -> Any:
         if key is None or not source:
             return None
@@ -59,7 +62,7 @@ class H5MDH5Parser(HDF5Parser):
 
         enum_map = {'upper': str.upper, 'lower': str.lower}
 
-        if enum_spec in enum_map and isinstance(value, str):
+        if enum_spec is not None and enum_spec in enum_map and isinstance(value, str):
             return enum_map[enum_spec](value)
 
         return value

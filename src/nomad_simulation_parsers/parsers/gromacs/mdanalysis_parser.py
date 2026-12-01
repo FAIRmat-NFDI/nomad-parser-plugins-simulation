@@ -258,7 +258,9 @@ class GromacsMDAnalysisParser(MDAnalysisParser):
 
         return func
 
-    def get_interactions(self, gromacs_version: str = None) -> list[dict[str, Any]]:
+    def get_interactions(
+        self, gromacs_version: str | None = None
+    ) -> list[dict[str, Any]]:
         interactions = super().get_interactions()
         # add force field parameters
         try:
@@ -271,7 +273,7 @@ class GromacsMDAnalysisParser(MDAnalysisParser):
         return interactions
 
     def get_force_field_parameters(
-        self, gromacs_version: str = None
+        self, gromacs_version: str | None = None
     ) -> list[dict[str, Any]]:
         """
         Read force field parameters from GROMACS TPR binary file.

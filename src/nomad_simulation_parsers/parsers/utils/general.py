@@ -7,7 +7,7 @@ import textwrap
 from collections.abc import Callable, Iterable
 from glob import glob
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import numpy as np
 from nomad.datamodel.context import ServerContext
@@ -19,14 +19,10 @@ except ImportError:  # Compatibility with NOMAD versions without parsed-block me
     ParsedBlock = None
     SourceFile = None
 
-if TYPE_CHECKING:
-    from nomad.datamodel import EntryArchive
-    from nomad_file_parser.text_parser import TextParser
-    from structlog.stdlib import (
-        BoundLogger,
-    )
-
+from nomad.datamodel import EntryArchive
 from nomad.utils import get_logger
+from nomad_file_parser.text_parser import TextParser
+from structlog.stdlib import BoundLogger
 
 DEFAULT_LOGGER = get_logger(__name__)
 
@@ -35,7 +31,7 @@ OCCUPATION_THRESHOLD = 0.5  # Threshold for occupied vs unoccupied states
 
 
 def write_parsed_blocks(
-    archive: 'EntryArchive', text_parsers: 'Iterable[TextParser]'
+    archive: EntryArchive, text_parsers: Iterable[TextParser]
 ) -> None:
     """Write parsed text ranges to ``archive.metadata.source_files``.
 
@@ -514,9 +510,9 @@ def search_files(pattern: str, basedir: str, **kwargs) -> list[str]:
 
 
 def log(
-    function: 'Callable' = None,
-    logger: 'BoundLogger' = DEFAULT_LOGGER,
-    exc_msg: str = None,
+    function: Callable[..., Any] | None = None,
+    logger: BoundLogger = DEFAULT_LOGGER,
+    exc_msg: str | None = None,
     exc_raise: bool = False,
     default: Any = None,
 ):

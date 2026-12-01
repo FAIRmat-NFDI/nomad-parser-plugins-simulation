@@ -261,7 +261,7 @@ class MDParser(ArchiveWriter):
         self,
         data: dict[str, Any],
         simulation: Simulation,
-        model_system: ModelSystem = None,
+        model_system: ModelSystem | None = None,
         # representations: AlternativeRepresentation = None,
     ) -> None:
         """
@@ -305,7 +305,7 @@ class MDParser(ArchiveWriter):
         self,
         data: dict[str, Any],
         simulation: Simulation,
-        output: TrajectoryOutputs = None,
+        output: TrajectoryOutputs | None = None,
     ) -> bool:
         if self.archive is None:
             return False
