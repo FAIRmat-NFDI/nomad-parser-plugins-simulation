@@ -439,7 +439,7 @@ def test_vasp_phonopy_workflow(tmp_path, monkeypatch):
 
     phonon_archive = EntryArchive()
     PhonopyParser().parse(str(tmp_path / 'phonopy.yaml'), phonon_archive, LOGGER)
-    assert phonon_archive.workflow2 is None
+    assert phonon_archive.workflow2.m_def.name == 'Phonon'
     context = Context()
     resolved_paths = []
 
@@ -457,7 +457,12 @@ def test_vasp_phonopy_workflow(tmp_path, monkeypatch):
     assert archive.workflow2 is not None
     assert resolved_paths == ['../upload/archive/mainfile/phonopy.yaml']
     workflow = children['phonon_workflow:../phonopy.yaml'].workflow2
-    assert workflow.m_def.name == 'Phonon'
-    assert workflow.method.force_calculator == 'vasp'
+    analysis = phonon_archive.workflow2
+    assert workflow.m_def.name == 'SerialWorkflow'
+    assert analysis.method.finite_differences_method.force_calculator.name == 'vasp'
     assert workflow.tasks[0].task is archive.workflow2
-    assert workflow.tasks[1].outputs[0].section is phonon_archive.data.outputs[0]
+    assert workflow.tasks[1].task is phonon_archive.workflow2
+    assert workflow.tasks[1].outputs[0].section is analysis.results
+    saved_results = analysis.results.m_to_dict()
+    assert isinstance(saved_results['n_imaginary_frequencies'], int)
+    assert saved_results['vibrational_free_energies'][0]['value']

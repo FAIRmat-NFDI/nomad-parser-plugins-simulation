@@ -64,13 +64,19 @@ class TestNoncanonicalHexagonalArchive(PhonopyParserIntegrationSuite):
         assert simulation.model_method[0].name == 'harmonic lattice dynamics'
         assert len(simulation.outputs) == 1
         outputs = simulation.outputs[0]
-        assert len(outputs.force_constants) == 1
-        assert len(outputs.phonon_band_structures) == 9
-        assert len(outputs.phonon_dos) == 1
-        assert len(outputs.vibrational_free_energies) == 1
+        assert 'vibrational_free_energies' not in outputs.m_def.all_sub_sections
+        assert 'n_imaginary_frequencies' not in outputs.m_def.all_quantities
         assert outputs.model_system_ref.m_proxy_value == '/data/model_system/1'
         assert outputs.model_method_ref.m_proxy_value == '/data/model_method/0'
 
     @pytest.mark.integration
-    def test_does_not_create_a_workflow(self, archive):
-        assert archive.workflow2 is None
+    def test_maps_phonon_calculation(self, archive):
+        workflow = archive.workflow2
+        assert workflow.m_def.name == 'Phonon'
+        assert workflow.name == 'Phonon calculation'
+        assert workflow.results.vibrational_free_energies[0].value.size > 0
+        assert len(workflow.tasks) == 1
+        assert any(
+            link.section is archive.data.outputs[0]
+            for link in workflow.tasks[0].outputs
+        )

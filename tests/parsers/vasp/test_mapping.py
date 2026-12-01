@@ -3,9 +3,8 @@ import pytest
 from nomad.datamodel import EntryArchive, EntryMetadata
 from nomad.datamodel.context import Context
 from nomad_simulations.schema_packages.workflow import Phonon
-from nomad_simulations.schema_packages.workflow.phonon import PhononMethod
+from nomad_simulations.schema_packages.workflow.general import SerialWorkflow
 
-from nomad_simulation_parsers.parsers.vasp import common
 from nomad_simulation_parsers.parsers.vasp.chgcar_parser import CHGCARParser
 from nomad_simulation_parsers.parsers.vasp.common import functional_key_from_params
 from nomad_simulation_parsers.parsers.vasp.doscar_parser import DOSCARParser
@@ -32,8 +31,7 @@ def test_archive_writer_handles_phonopy_once(
 ):
     for name in ('OUTCAR', 'vasprun.xml.relax'):
         (tmp_path / name).symlink_to(DATA_DIR / 'AgAc_relax' / name)
-    calls = []
-    phonon_archive = EntryArchive(data=PhonopySimulation())
+    phonon_archive = EntryArchive(data=PhonopySimulation(), workflow2=Phonon())
     context = Context()
     resolved_paths = []
 
@@ -43,11 +41,6 @@ def test_archive_writer_handles_phonopy_once(
 
     monkeypatch.setattr(context, 'resolve_archive', resolve_archive)
 
-    def create_workflow(*args):
-        calls.append(args)
-        return Phonon(method=PhononMethod())
-
-    monkeypatch.setattr(common, 'create_phonon_workflow', create_workflow)
     monkeypatch.setattr(XMLArchiveWriter, '_has_electronic_outputs', lambda self: False)
     archive = EntryArchive(m_context=context, metadata=EntryMetadata(mainfile=filename))
     children = {'phonon_workflow:phonopy.yaml': EntryArchive()}
@@ -55,11 +48,13 @@ def test_archive_writer_handles_phonopy_once(
     writer_class().write(str(tmp_path / filename), archive, child_archives=children)
 
     assert archive.workflow2 is not None
-    assert len(calls) == 1
     assert resolved_paths == ['../upload/archive/mainfile/phonopy.yaml']
-    assert calls[0][0] is phonon_archive
-    assert calls[0][1] == [archive]
-    assert children['phonon_workflow:phonopy.yaml'].workflow2 is not None
+    workflow = children['phonon_workflow:phonopy.yaml'].workflow2
+    assert isinstance(workflow, SerialWorkflow)
+    assert [step.task for step in workflow.tasks] == [
+        archive.workflow2,
+        phonon_archive.workflow2,
+    ]
 
 
 @pytest.mark.unit

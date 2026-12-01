@@ -3,10 +3,12 @@ from shutil import copytree
 
 import numpy as np
 import pytest
-from nomad.datamodel import EntryArchive
+from nomad.datamodel import EntryArchive, EntryMetadata
+from nomad.datamodel.context import Context
 from nomad.utils import get_logger
 
-from nomad_simulation_parsers.parsers.fhiaims.parser import FHIAimsParser
+from nomad_simulation_parsers.parsers import fhiaims_parser
+from nomad_simulation_parsers.parsers.phonopy.parser import PhonopyParser
 from tests.parsers.common import (
     SimulationParserTestSuite,
     WorkflowTestSuite,
@@ -22,8 +24,19 @@ class FHIAimsParserIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuite
     required_simulation_sections = None
 
 
+def _parse_paired_yaml(parser, mainfile, archive, logger):
+    parser.parse(str(mainfile), archive, logger)
+    obj, _ = parser.archive_writer.build_phonopy_object()
+    yaml_path = mainfile.parent.parent / 'phonopy.yaml'
+    obj.save(filename=yaml_path, settings={'force_constants': True})
+    phonon_archive = EntryArchive()
+    PhonopyParser().parse(str(yaml_path), phonon_archive, logger)
+    return phonon_archive
+
+
 @pytest.mark.integration
-def test_ge_phonopy_child_archive(tmp_path):
+@pytest.mark.parametrize('with_yaml', [False, True])
+def test_ge_phonopy_child_archive(tmp_path, monkeypatch, with_yaml):
     source = Path(__file__).resolve().parents[2] / 'data' / 'fhiaims' / 'Ge_phonopy'
     raw_directory = tmp_path / 'raw' / 'Ge'
     copytree(source, raw_directory)
@@ -32,37 +45,76 @@ def test_ge_phonopy_child_archive(tmp_path):
         / 'phonopy-FHI-aims-displacement-01'
         / 'phonopy-FHI-aims-displacement-01.out'
     )
-    archive = EntryArchive()
-    child_archives = {
-        'phonon': EntryArchive(),
-        'phonon_workflow': EntryArchive(),
-    }
+    context = Context()
+    archive = EntryArchive(
+        m_context=context,
+        metadata=EntryMetadata(mainfile=str(mainfile.relative_to(tmp_path / 'raw'))),
+    )
     logger = get_logger(__name__)
+    parser = fhiaims_parser.load()
+    if with_yaml:
+        phonon_archive = _parse_paired_yaml(parser, mainfile, archive, logger)
 
-    FHIAimsParser().parse(str(mainfile), archive, logger, child_archives)
+        def resolve_archive(path):
+            assert path == '../upload/archive/mainfile/Ge/phonopy.yaml'
+            return phonon_archive
 
-    phonon_archive = child_archives['phonon']
+        monkeypatch.setattr(context, 'resolve_archive', resolve_archive)
+        workflow_key = 'phonon_workflow:../phonopy.yaml'
+        expected_keys = [workflow_key]
+    else:
+        workflow_key = 'phonon_workflow'
+        expected_keys = ['phonon', workflow_key]
+
+    header = mainfile.read_bytes()[:4096]
+    keys = parser.is_mainfile(str(mainfile), 'text/plain', header, header.decode())
+    assert keys == expected_keys
+    child_archives = {key: EntryArchive() for key in keys}
+    parser.parse(str(mainfile), archive, logger, child_archives)
+    if not with_yaml:
+        phonon_archive = child_archives['phonon']
+    # Loading a YAML uses Phonopy's compact (primitive, supercell) force constants.
+    force_constants_shape = (2 if with_yaml else 8, 8, 3, 3)
+    _assert_ge_phonon_workflow(
+        archive, phonon_archive, child_archives[workflow_key], force_constants_shape
+    )
+
+
+def _assert_ge_phonon_workflow(archive, phonon_archive, workflow_archive, fc_shape):
+    assert phonon_archive.workflow2.m_def.name == 'Phonon'
     simulation = phonon_archive.data
     assert simulation.program.name == 'Phonopy'
     assert [len(system.particle_states) for system in simulation.model_system] == [2, 8]
     assert simulation.model_method[0].force_calculator == 'aims'
     output = simulation.outputs[0]
-    assert output.force_constants[0].value.shape == (8, 8, 3, 3)
-    assert output.phonon_dos[0].value.shape == (201,)
-    assert len(output.phonon_band_structures) == 10
-    assert len(output.vibrational_free_energies) == 1
     assert output.model_system_ref.m_proxy_value == '/data/model_system/1'
     assert output.model_method_ref.m_proxy_value == '/data/model_method/0'
 
-    workflow_archive = child_archives['phonon_workflow']
     workflow = workflow_archive.workflow2
-    assert workflow.m_def.name == 'Phonon'
-    assert workflow.inputs[0].section is simulation.model_system[0]
+    analysis = phonon_archive.workflow2
+    assert workflow.m_def.name == 'SerialWorkflow'
+    assert analysis.results.n_imaginary_frequencies >= 0
+    free_energy = analysis.results.vibrational_free_energies[0]
+    assert free_energy.value.shape == free_energy.temperatures.points.shape
+    assert analysis.results.interatomic_force_constants.value.shape == fc_shape
+    dos = analysis.results.density_of_states
+    assert (
+        dos.value.to('1 / joule').shape
+        == dos.frequencies.points.to('joule').shape
+        == (201,)
+    )
+    bands = analysis.results.band_structure
+    assert bands.value.shape == (analysis.method.n_qpoints, bands.n_bands)
     assert workflow.tasks[0].task is archive.workflow2
-    assert workflow.tasks[1].outputs[0].section is output
-    assert workflow.method.force_calculator == 'aims'
-    assert workflow.method.phonon_calculator == 'Phonopy'
-    workflow.normalize(workflow_archive, logger)
+    assert workflow.tasks[1].name == 'Phonon calculation'
+    assert workflow.tasks[1].task is phonon_archive.workflow2
+    assert workflow.tasks[1].outputs[0].section is analysis.results
+    assert analysis.method.finite_differences_method.force_calculator.name == 'aims'
+    assert analysis.method.program.name == 'Phonopy'
+    workflow.normalize(workflow_archive, get_logger(__name__))
+    links = {link.name: link.section for link in workflow.outputs}
+    assert links['Phonon results'] is analysis.results
+    assert workflow.tasks[1].inputs[0].section is archive.workflow2
     assert workflow_archive.m_validate() == ([], [])
 
 

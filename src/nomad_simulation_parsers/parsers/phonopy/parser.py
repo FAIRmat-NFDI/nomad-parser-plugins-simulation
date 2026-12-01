@@ -9,6 +9,7 @@ from nomad.parsing import MatchingParser
 from nomad.units import ureg
 from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.mapping_parser import MappingParser, MetainfoParser
+from nomad_simulations.schema_packages.workflow import Phonon
 from phonopy.interface.calculator import (
     get_default_physical_units,
     get_force_constant_conversion_factor,
@@ -31,6 +32,15 @@ class PhonopyYamlParser(MappingParser):
 
     _phonon_properties: PhononProperties | None = None
     _thermodynamic_properties: dict[str, list[dict[str, Any]]] | None = None
+
+    @classmethod
+    def from_phonopy(cls, obj: phonopy.Phonopy, logger=None):
+        parser = cls(data_object=obj, logger=logger)
+        try:
+            parser._phonon_properties = PhononProperties(obj, parser.logger)
+        except Exception as exc:
+            parser.logger.warning('Error initializing phonon properties.', exc_info=exc)
+        return parser
 
     def load_file(self) -> Any:
         if not self.filepath:
@@ -133,12 +143,18 @@ class PhonopyYamlParser(MappingParser):
                 'type': 'finite displacement',
                 'displacement': displacement,
                 'symmetry_tolerance': obj.symmetry.tolerance * ureg.angstrom,
-                'force_calculator': obj.calculator,
+                'force_calculator': obj.calculator or 'vasp',
+                'force_calculator_method': {'name': obj.calculator or 'vasp'},
                 'mesh_density': np.prod(properties.mesh) / volume,
                 'with_non_analytic_correction': bool(obj.nac_params),
                 'contributions': [],
             }
         ]
+
+    def get_supercell(self):
+        systems = self.get_model_system()
+        if systems:
+            return systems[1]['representations'][0]
 
     def get_force_constants(self) -> list[dict[str, Any]]:
         obj = self.data_object
@@ -160,26 +176,24 @@ class PhonopyYamlParser(MappingParser):
             {'value': force_constants * conversion_factor * ureg.eV / ureg.angstrom**2}
         ]
 
-    def get_phonon_band_structures(
-        self,
-    ) -> list[dict[str, Any]]:
+    def get_phonon_band_structure(self) -> dict[str, Any]:
+        """Gather frequencies and q-points in the same path-segment order."""
         self.data_object
-        properties = self._phonon_properties
-        if properties is None:
-            return []
-        frequencies, bands, labels = properties.get_bandstructure()
-        if frequencies is None:
-            return []
-        frequencies = (frequencies * THzToEv * ureg.eV).to('joule').magnitude
-        return [
-            {
-                'n_bands': segment.shape[-1],
-                'value': segment * ureg.joule,
-                'endpoints_labels': [str(label) for label in labels[index]],
-                'q_path': {'points': bands[index]},
-            }
-            for index, segment in enumerate(frequencies)
-        ]
+        if self._phonon_properties is None:
+            return {}
+        frequencies, qpoints, _ = self._phonon_properties.get_bandstructure()
+        if frequencies is None or len(frequencies) == 0:
+            return {}
+        frequencies = np.concatenate(frequencies)
+        qpoints = np.concatenate(qpoints)
+        return {
+            'band_structure': {
+                'n_bands': frequencies.shape[-1],
+                'value': frequencies * ureg.terahertz,
+            },
+            'qpoints': qpoints,
+            'n_qpoints': len(qpoints),
+        }
 
     def get_phonon_dos(self) -> list[dict[str, Any]]:
         self.data_object
@@ -279,17 +293,7 @@ class PhonopyArchiveWriter(ArchiveWriter):
 
     def write_to_archive(self):
         if isinstance(self.mainfile, phonopy.Phonopy):
-            source_parser = PhonopyYamlParser(
-                data_object=self.mainfile, logger=self.logger
-            )
-            try:
-                source_parser._phonon_properties = PhononProperties(
-                    self.mainfile, self.logger
-                )
-            except Exception as exc:
-                self.logger.warning(
-                    'Error initializing phonon properties.', exc_info=exc
-                )
+            source_parser = PhonopyYamlParser.from_phonopy(self.mainfile, self.logger)
         else:
             mainfile = os.path.abspath(self.mainfile)
             source_parser = PhonopyYamlParser(filepath=mainfile, logger=self.logger)
@@ -297,14 +301,30 @@ class PhonopyArchiveWriter(ArchiveWriter):
                 self.logger.error('Error parsing phonopy YAML file.')
                 return
 
-        parser = MetainfoParser(data_object=PhonopySimulation(), logger=self.logger)
-        parser.annotation_key = PHONOPY_KEY
-        source_parser.convert(parser)
-        self.archive.data = parser.data_object
+        with source_parser:
+            self.write_simulation(source_parser, self.archive)
 
-        # close parsers
-        source_parser.close()
-        parser.close()
+    @staticmethod
+    def write_simulation(
+        source_parser: PhonopyYamlParser,
+        archive: EntryArchive,
+    ):
+        """Map simulation data, then map the workflow and link it to those data."""
+        with MetainfoParser(
+            data_object=PhonopySimulation(), logger=source_parser.logger
+        ) as target:
+            target.annotation_key = PHONOPY_KEY
+            source_parser.convert(target)
+            archive.data = target.data_object
+
+        with MetainfoParser(
+            data_object=Phonon(name='Phonon calculation'), logger=source_parser.logger
+        ) as target:
+            target.annotation_key = PHONOPY_KEY
+            target.max_nested_level = 1
+            source_parser.convert(target)
+            archive.workflow2 = target.data_object
+        archive.workflow2.normalize(archive, source_parser.logger)
 
 
 class PhonopyParser(MatchingParser):

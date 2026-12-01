@@ -9,7 +9,6 @@ from nomad.datamodel.datamodel import EntryArchive
 from nomad.datamodel.metainfo.workflow import TaskReference
 from nomad.parsing import MatchingParser
 from nomad.units import ureg
-from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.mapping_parser import MetainfoParser
 from nomad_file_parser.mapping_parser import TextParser as TextMappingParser
 from nomad_simulations.schema_packages.general import Program, Simulation
@@ -40,12 +39,14 @@ from nomad_simulation_parsers.parsers.fhiaims.out_parser import (
     FHIAimsOutFileParser,
     FHIAimsOutFileParserLine,
 )
-from nomad_simulation_parsers.parsers.phonopy.parser import PhonopyArchiveWriter
+from nomad_simulation_parsers.parsers.phonopy.utils import (
+    PhononForceArchiveWriter,
+    find_phonopy_yaml,
+)
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     search_files,
 )
-from nomad_simulation_parsers.parsers.utils.workflow import create_phonon_workflow
 from nomad_simulation_parsers.schema_packages import fhiaims
 
 from .common import ControlParser, GeometryParser
@@ -475,7 +476,7 @@ class FHIAimsOutMappingParser(TextMappingParser):
         return result
 
 
-class FHIAimsArchiveWriter(ArchiveWriter):
+class FHIAimsArchiveWriter(PhononForceArchiveWriter):
     annotation_key: str = fhiaims.TEXT_KEY
     line_parsing: bool = False
     geometry_parser = GeometryParser()
@@ -693,25 +694,6 @@ class FHIAimsArchiveWriter(ArchiveWriter):
                 ]
             )
 
-        phonon_archive = (
-            self.child_archives.get('phonon') if self.child_archives else None
-        )
-        if phonon_archive is not None:
-            # TODO generalize this to a parser/normalizer
-            # create phonopy object
-            phonopy_obj, force_archives = self.build_phonopy_object()
-            # run phonopy calculation and fill phonon archive
-            try:
-                PhonopyArchiveWriter().write(phonopy_obj, phonon_archive, self.logger)
-            except Exception:
-                self.logger.error('Failed to run phonopy.')
-            # link calculations and phonon workflow
-            phonon_workflow_archive = self.child_archives.get('phonon_workflow')
-            if phonon_archive.data is not None and phonon_workflow_archive is not None:
-                phonon_workflow_archive.workflow2 = create_phonon_workflow(
-                    phonon_archive, force_archives.values()
-                )
-
         # close file contexts
         out_parser.close()
         archive_handler.close()
@@ -721,6 +703,8 @@ class FHIAimsParser(MatchingParser):
     """
     Main parser interface to NOMAD.
     """
+
+    creates_children = True
 
     def __init__(self, **kwargs) -> None:
         line_parsing = kwargs.pop('line_parsing', False)
@@ -765,13 +749,12 @@ class FHIAimsParser(MatchingParser):
             if not children:
                 # phonon calculation
                 match = re.search(r'.*/phonopy-FHI-aims-displacement-0+1/.*', filename)
-                if match:
+                yaml_file = find_phonopy_yaml(filename, 'aims')
+                if yaml_file:
+                    yaml_key = os.path.relpath(yaml_file, os.path.dirname(filename))
+                    children = [f'phonon_workflow:{yaml_key}']
+                elif match:
                     children = ['phonon', 'phonon_workflow']
-
-        if children:
-            # TODO not possible at the moment to redefine level
-            # self.level = 1
-            self.creates_children = True
 
         return children or is_mainfile
 
