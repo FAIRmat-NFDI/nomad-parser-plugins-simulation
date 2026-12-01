@@ -222,7 +222,7 @@ class VasprunParser(XMLParser):
             if c.get(f'{self.attribute_prefix}name') not in kwargs.get('exclude', [])
         ]
 
-    def get_data(self, source: dict[str, Any], **kwargs) -> Any:
+    def get_value(self, source: dict[str, Any], **kwargs) -> Any:
         if source.get(self.value_key):
             return source[self.value_key]
         path = kwargs.get('path')
@@ -233,7 +233,7 @@ class VasprunParser(XMLParser):
         return parser.get_data(source)
 
     def get_forces(self, source: dict[str, Any]) -> dict[str, Any]:
-        value = self.get_data(source, path='.varray.v')
+        value = self.get_value(source, path='.varray.v')
         return {'forces': value} if value is not None else {}
 
     def reshape_array(self, source: np.ndarray, shape_rest: tuple = (3,)) -> np.ndarray:

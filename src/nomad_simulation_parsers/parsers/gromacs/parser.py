@@ -587,7 +587,7 @@ class GromacsXVGParser(TextParser):
         self.input_parameters: dict[str, Any] = {}
         super().__init__(**kwargs)
 
-    def to_dict(self, **kwargs) -> dict[str, Any]:
+    def to_dict(self, **kwargs) -> dict[str | int, Any]:
         if self.data_object is not None:
             self.data_object.parse()
             return self.data_object._results

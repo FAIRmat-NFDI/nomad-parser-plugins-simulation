@@ -110,8 +110,8 @@ class LobsterTextParser(TextParser):
     _sources: list[str] = []
     source_data_objects: list[FileParser] = []
 
-    def to_dict(self) -> dict[str, Any]:
-        dct: dict[str, Any] = {}
+    def to_dict(self, **kwargs) -> dict[str | int, Any]:
+        dct: dict[str | int, Any] = {}
         if self.data_object is None:
             return dct
 
@@ -137,9 +137,9 @@ class LobsterICOXPLISTParser(LobsterTextParser):
     _sources = ['ICOHPLIST', 'ICOOPLIST', 'ICOBILIST']
     _atom_indices: list[int] = []
 
-    def to_dict(self):
+    def to_dict(self, **kwargs):
         self._atom_indices = []
-        return super().to_dict()
+        return super().to_dict(**kwargs)
 
     def get_atom_pair_indices(self, source: dict[str, Any]) -> list[int]:
         if not self._atom_indices:
@@ -218,9 +218,9 @@ class LobsterCOXPCARParser(LobsterTextParser):
     def load_file(self) -> FileParser:
         return COXPCARParser()
 
-    def to_dict(self):
+    def to_dict(self, **kwargs):
         self._nspin = 0
-        return super().to_dict()
+        return super().to_dict(**kwargs)
 
     def get_bond_label(self, source: tuple) -> str:
         return f'{source[1]} -> {source[2]}'
@@ -292,13 +292,13 @@ class LobsterDOSCARParser(LobsterTextParser, DOSCARParser):
     def load_file(self) -> FileParser:
         return DOSCARFileParser()
 
-    def to_dict(self):
+    def to_dict(self, **kwargs):
         doscar_files = search_files(
             'DOSCAR.LSO.lobster*', os.path.dirname(self.filepath)
         )
         if doscar_files:
             self._sources = ['DOSCAR.LSO']
-        return super().to_dict()
+        return super().to_dict(**kwargs)
 
 
 class LobsterMetainfoParser(MetainfoParser):

@@ -65,7 +65,7 @@ class TestOutcarMapping:
             )
             == '6.4.2 complex Linux'
         )
-        assert parser.get_data({'value': 3.5}) == 3.5
+        assert parser.get_value({'value': 3.5}) == 3.5
         mapped_forces = parser.get_forces(source)
         assert_approx(mapped_forces['forces'], forces)
         assert mapped_forces['npoints'] == 2
@@ -247,7 +247,7 @@ class TestVasprunMapping:
 
         assert parser.mix_alpha(0.5, True) == 0.5
         assert parser.mix_alpha(0.5, False) == 0
-        assert parser.get_data({'__value': 2.0}) == 2.0
+        assert parser.get_value({'__value': 2.0}) == 2.0
         assert parser.reshape_array(np.arange(6), (3,)).shape == (2, 3)
         assert parser._get_parameter('GGA', 'electronic') == 'PE'
         assert parser._find_parameters(('GGA', 'EDIFF')) == {

@@ -372,7 +372,7 @@ class OutcarParser(MappingTextParser):
             ]
         )
 
-    def get_data(self, source: Any, **kwargs) -> Any:
+    def get_value(self, source: Any, **kwargs) -> Any:
         if isinstance(source, dict) and source.get('value') is not None:
             return source['value']
         path = kwargs.get('path')
@@ -382,7 +382,7 @@ class OutcarParser(MappingTextParser):
         return parser.get_data(source)
 
     def get_forces(self, source: Any) -> dict[str, Any]:
-        value = self.get_data(source, path='.positions_forces | [1]')
+        value = self.get_value(source, path='.positions_forces | [1]')
         if value is None:
             return {}
         return dict(forces=value, npoints=len(value), rank=[3])

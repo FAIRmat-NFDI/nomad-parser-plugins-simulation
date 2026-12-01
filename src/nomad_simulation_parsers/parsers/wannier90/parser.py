@@ -96,14 +96,11 @@ class WBandTextParser(TextParser):
     _k_path = None
     _highest_occupied = None
 
-    def get_data(self, data: np.ndarray) -> np.ndarray:
+    def get_band_values(self, data: np.ndarray) -> np.ndarray:
         return np.transpose(data)[1:].transpose()
 
     def get_band_structure(self, data: np.ndarray) -> dict[str, Any]:
-        transposed = np.transpose(data)
-        band_values = transposed[1:].transpose()
-
-        result = dict(value=band_values)
+        result = dict(value=self.get_band_values(data))
         if self._k_path:
             result['k_path'] = self._k_path
         if self._highest_occupied is not None:

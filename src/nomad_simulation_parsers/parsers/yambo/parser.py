@@ -38,7 +38,7 @@ class YamboNetCDFParser(MappingParser):
         self.netcdf_parser.mainfile = self.filepath
         return self.netcdf_parser.netcdf_file
 
-    def to_dict(self, **kwargs) -> dict[str, Any]:
+    def to_dict(self, **kwargs) -> dict[str | int, Any]:
         self.netcdf_parser.parse()
         return self.netcdf_parser.results
 
