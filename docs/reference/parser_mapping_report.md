@@ -966,7 +966,7 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 
 ## FHI-aims / output
 
-**Summary:** 85 mapped, 134 unmapped quantities (38.81% coverage).
+**Summary:** 87 mapped, 133 unmapped quantities (39.55% coverage).
 
 | File-parser quantity | Status | Archive mapper source |
 | --- | --- | --- |
@@ -1082,7 +1082,8 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 | `full_scf.vdW_TS.atom_hirshfeld` | Unmapped | — |
 | `full_scf.converged` | Unmapped | — |
 | `full_scf.date_time` | Unmapped | — |
-| `geometry_optimization` | Unmapped | — |
+| `geometry_optimization` | Mapped | `get_sections(geometry_optimization)` |
+| `geometry_optimization.optimization_step` | Mapped | `get_sections(optimization_step)` |
 | `geometry_optimization.self_consistency` | Mapped | `get_scf_steps(self_consistency)` |
 | `geometry_optimization.self_consistency.date_time` | Unmapped | — |
 | `geometry_optimization.self_consistency.eigenvalues` | Mapped | `eigenvalues` |
@@ -2933,11 +2934,12 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 
 ## VASP / OUTCAR
 
-**Summary:** 22 mapped, 8 unmapped quantities (73.33% coverage).
+**Summary:** 23 mapped, 8 unmapped quantities (74.19% coverage).
 
 | File-parser quantity | Status | Archive mapper source |
 | --- | --- | --- |
 | `calculation` | Mapped | `calculation`<br>`calculation.delta_energies_total`<br>`calculation.durations`<br>`calculation.eigenvalues`<br>`calculation.energies`<br>`calculation.energies.name`<br>`calculation.energies_total`<br>`calculation.forces`<br>`calculation.lattice_vectors`<br>`calculation.name`<br>`calculation.positions_forces` |
+| `calculation.ionic_step` | Mapped | `calculation` |
 | `calculation.scf_iteration` | Mapped | `calculation` |
 | `calculation.scf_iteration.energy_total` | Mapped | `calculation` |
 | `calculation.scf_iteration.energy_entropy0` | Mapped | `calculation` |
