@@ -1226,7 +1226,7 @@ class RKFParser(FileParser):
             if (dipole := amsresults.get('DipoleMoment')) is not None:
                 dipole = np.sqrt(np.sum(np.array(dipole) ** 2))
                 self._results['dipole_moment'] = (
-                    ([dipole] * ureg.elementary_charge * ureg.bohr)
+                    (np.array([dipole]) * ureg.elementary_charge * ureg.bohr)
                     .to('C * m')
                     .magnitude
                 )
@@ -1294,7 +1294,9 @@ class RKFParser(FileParser):
         if (dipole := properties.get('Dipole')) is not None:
             dipole = np.sqrt(np.sum(np.array(dipole) ** 2))
             self._results['dipole_moment'] = (
-                ([dipole] * ureg.elementary_charge * ureg.bohr).to('C * m').magnitude
+                (np.array([dipole]) * ureg.elementary_charge * ureg.bohr)
+                .to('C * m')
+                .magnitude
             )
 
         self._results['band_gap'] = {}

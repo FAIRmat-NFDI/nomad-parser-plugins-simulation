@@ -307,7 +307,7 @@ class GPW2FileParser(FileParser):
 
 
 class GPWFileParser(FileParser):
-    _units_map = {
+    _units_map: dict[str, pint.Unit] = {
         'ev': ureg.eV,
         'hartree': ureg.hartree,
         'angstrom': ureg.angstrom,
@@ -323,8 +323,10 @@ class GPWFileParser(FileParser):
             return None
 
         p_unit = _require_info(self.parser.info)['parameter'].get(unit, '').lower()
-        unit = self._units_map.get(p_unit, p_unit) if p_unit else unit
-        return val * unit
+        resolved_unit = self._units_map.get(p_unit)
+        if resolved_unit is None:  # run only when the alias lookup misses
+            resolved_unit = ureg.Unit(p_unit or unit)
+        return val * resolved_unit
 
     def get_mode(self) -> str:
         mode = self.parser.get_parameter('mode')
