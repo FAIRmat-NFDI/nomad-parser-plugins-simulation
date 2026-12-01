@@ -139,7 +139,7 @@ class MDAnalysisParser(FileParser):
 
         return bead_groups
 
-    def parse(self, quantity_key: str = None, **kwargs):
+    def parse(self, quantity_key: str | None = None, **kwargs) -> None:
         if self._results is None:
             self._results: dict[str, Any] = dict()
 

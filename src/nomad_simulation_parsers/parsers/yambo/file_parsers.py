@@ -42,7 +42,7 @@ class NetCDFParser(FileParser):
 
         return self._file_handler
 
-    def parse(self, key=None) -> None:
+    def parse(self, quantity_key: str | None = None, **kwargs) -> None:
         self._results = dict() if self._results is None else self._results
         if self.netcdf_file is None:
             return

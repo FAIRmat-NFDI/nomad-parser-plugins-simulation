@@ -801,7 +801,8 @@ class AbinitArchiveWriter(ArchiveWriter):
 
         self.parse_workflow()
 
-        gw_archive = self.child_archives.get('GW')
+        child_archives = self.child_archives or {}
+        gw_archive = child_archives.get('GW')
         if gw_archive is not None:
             gw_archive.data = Simulation(program=Program(name=self.code_name))
 
@@ -809,7 +810,7 @@ class AbinitArchiveWriter(ArchiveWriter):
             writer.annotation_key = 'gw_out'
             writer.write(self.mainfile, gw_archive, self.logger)
 
-            workflow_archive = self.child_archives['GW_workflow']
+            workflow_archive = child_archives['GW_workflow']
             workflow_archive.workflow2 = DFTGWWorkflow(
                 tasks=[self.archive.workflow2, gw_archive.workflow2]
             )
@@ -834,7 +835,7 @@ class AbinitParser(MatchingParser):
         mime,
         buffer: bytes,
         decoded_buffer: str,
-        compression: str = None,
+        compression: str | None = None,
     ) -> bool | Iterable:
         is_mainfile = super().is_mainfile(
             filename, mime, buffer, decoded_buffer, compression
@@ -860,7 +861,7 @@ class AbinitParser(MatchingParser):
         mainfile: str,
         archive: EntryArchive,
         logger: BoundLogger | None = None,
-        child_archives: dict[str, EntryArchive] = {},
+        child_archives: dict[str, EntryArchive] | None = None,
     ):
         archive_writer = AbinitArchiveWriter()
         archive_writer.write(

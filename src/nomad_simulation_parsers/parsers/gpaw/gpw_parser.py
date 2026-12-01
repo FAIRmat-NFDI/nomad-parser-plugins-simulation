@@ -302,7 +302,7 @@ class GPW2FileParser(FileParser):
         else:
             return self.get_parameter('occupations').get('width')
 
-    def parse(self, key=None) -> None:
+    def parse(self, quantity_key: str | None = None, **kwargs) -> None:
         pass
 
 
@@ -332,7 +332,7 @@ class GPWFileParser(FileParser):
             mode = mode.get('name')
         return mode
 
-    def parse(self, key: str = None):
+    def parse(self, quantity_key: str | None = None, **kwargs) -> None:
         self.parser = GPWTarParser()
         self.parser.mainfile = self.mainfile
         if self.parser.mainfile_obj is None:

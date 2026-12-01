@@ -525,7 +525,7 @@ class QuantumEspressoParser(MatchingParser):
         mime: str,
         buffer: bytes,
         decoded_buffer: str,
-        compression: str = None,
+        compression: str | None = None,
     ) -> bool | Iterable[str]:
         is_mainfile = super().is_mainfile(
             filename, mime, buffer, decoded_buffer, compression

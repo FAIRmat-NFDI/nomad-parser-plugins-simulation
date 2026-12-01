@@ -1010,7 +1010,7 @@ class ExcitingParser(MatchingParser):
         mainfile: str,
         archive: EntryArchive,
         logger: BoundLogger | None = None,
-        child_archives: dict[str, EntryArchive] = None,
+        child_archives: dict[str, EntryArchive] | None = None,
     ):
         self.archive_writer.write(
             mainfile, archive, as_structured_logger(logger), child_archives

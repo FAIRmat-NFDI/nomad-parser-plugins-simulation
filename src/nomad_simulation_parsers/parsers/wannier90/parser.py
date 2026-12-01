@@ -569,7 +569,7 @@ class Wannier90Parser(MatchingParser):
         mime: str,
         buffer: bytes,
         decoded_buffer: str,
-        compression: str = None,
+        compression: str | None = None,
     ) -> bool | Iterable[str]:
         """
         Returns DFT file if present.

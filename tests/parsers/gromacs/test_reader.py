@@ -266,3 +266,15 @@ class TestGromacsEDRReader:
             [11.41081619, 509.01992798, 507.32138062],
             atol=1e-6,
         )
+
+    def test_reads_all_energy_quantities_without_key(self, parser):
+        columns = parser.keys()
+        assert columns
+
+        parser.parse()
+
+        assert parser._results.keys() == set(columns)
+        for column in columns:
+            values = parser._results[column]
+            assert isinstance(values, np.ndarray)
+            np.testing.assert_array_equal(values, parser.fileedr[column].to_numpy())
