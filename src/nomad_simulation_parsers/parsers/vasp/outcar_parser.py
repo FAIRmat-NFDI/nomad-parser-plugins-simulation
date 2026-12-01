@@ -29,6 +29,9 @@ from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     write_parsed_blocks,
 )
+from nomad_simulation_parsers.parsers.utils.trajectory import (
+    populate_optimization_steps,
+)
 from nomad_simulation_parsers.schema_packages import vasp
 
 from .chgcar_parser import CHGCARParser
@@ -175,6 +178,7 @@ class OutcarTextParser(TextParser):
         ]
 
         calculation_quantities = [
+            Quantity('ionic_step', r'Iteration\s+(\d+)\(\s*1\s*\)', dtype=int),
             Quantity(
                 'scf_iteration',
                 r'Iteration\s*\d+\(\s*\d+\s*\)([\s\S]+?energy\(sigma\->0\)\s*=\s*.+)',
@@ -486,6 +490,10 @@ class OutcarParser(MappingTextParser):
         for index, calculation in enumerate(calculations):
             if hasattr(calculation, '__setitem__'):
                 calculation['frame_index'] = index
+        self._configuration_records = [
+            (index, calculation.get('ionic_step'))
+            for index, calculation in enumerate(calculations)
+        ]
         return calculations
 
     def get_atoms(
@@ -613,6 +621,12 @@ class OutcarArchiveWriter(ArchiveWriter):
         doscar_parser = DOSCARParser(logger=self.logger)
         doscar_parser.filepath = self.mainfile
         doscar_parser.convert(archive_data_parser)
+
+        if isinstance(self.archive.workflow2, GeometryOptimization):
+            records = source_parser._configuration_records
+            populate_optimization_steps(
+                self.archive.data, records, records, vasp.TrajectoryOutputs, self.logger
+            )
 
         write_parsed_blocks(self.archive, [source_parser.data_object])
 

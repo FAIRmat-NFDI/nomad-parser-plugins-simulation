@@ -242,6 +242,10 @@ class Outputs(outputs.Outputs):
     )
 
 
+class TrajectoryOutputs(Outputs, outputs.TrajectoryOutputs):
+    """FHI-aims optimization output retaining the electronic-property mappings."""
+
+
 class SCFSteps(outputs.SCFSteps):
     add_mapping_annotation(
         outputs.SCFSteps.delta_energies_total, TEXT_KEY, '.delta_energies_total'

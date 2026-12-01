@@ -418,6 +418,11 @@ class FHIAimsOutFileParser(TextParser):
 
         calculation_quantities = [
             Quantity(
+                'optimization_step',
+                r'Relaxation step number\s+(\d+):',
+                dtype=int,
+            ),
+            Quantity(
                 'self_consistency',
                 r'Begin self\-consistency iteration #\s*\d+([\s\S]+?'
                 r'Total energy evaluation[s:\d\. ]+)',
@@ -1191,6 +1196,11 @@ class FHIAimsOutFileParserLine(TextParser):
         ]
 
         calculation_quantities = [
+            Quantity(
+                'optimization_step',
+                r'Relaxation step number\s+(\d+):',
+                dtype=int,
+            ),
             Quantity(
                 'self_consistency',
                 [

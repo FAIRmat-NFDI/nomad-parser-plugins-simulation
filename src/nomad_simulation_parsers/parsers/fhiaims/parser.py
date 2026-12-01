@@ -41,6 +41,9 @@ from nomad_simulation_parsers.parsers.utils.general import (
     search_files,
     write_parsed_blocks,
 )
+from nomad_simulation_parsers.parsers.utils.trajectory import (
+    populate_optimization_steps,
+)
 from nomad_simulation_parsers.schema_packages import fhiaims
 
 from .common import ControlParser, GeometryParser
@@ -450,7 +453,10 @@ class FHIAimsOutMappingParser(TextMappingParser):
 
     def get_sections(self, source: dict[str, Any], **kwargs) -> list[dict[str, Any]]:
         result = []
+        records = []
         include = kwargs.get('include')
+        is_optimization = bool(source.get('geometry_optimization'))
+        record_id = 0
         for name in self._section_names:
             for data in source.get(name, []):
                 res = {}
@@ -462,6 +468,16 @@ class FHIAimsOutMappingParser(TextMappingParser):
                         res[key] = val
                 if res:
                     result.append(res)
+                    step = data.get('optimization_step')
+                    if is_optimization and name == 'full_scf':
+                        step = 0  # Initial configuration, before relaxation step 1.
+                    records.append((record_id, step))
+                record_id += 1
+        if is_optimization and include:
+            if 'structure' in include:
+                self._optimization_system_records = records
+            elif 'energy' in include:
+                self._optimization_output_records = records
         # Stamp each frame with its index so the identity transformer attaches
         # `particle_states` to the first (topology) frame only
         # (FAIRmat-NFDI/nomad-simulations#474).
@@ -669,6 +685,15 @@ class FHIAimsArchiveWriter(ArchiveWriter):
                 self.archive.workflow2.method.single_point_convergence_targets = (
                     single_point_convergence_targets
                 )
+
+        if isinstance(self.archive.workflow2, GeometryOptimization):
+            populate_optimization_steps(
+                self.archive.data,
+                out_parser._optimization_system_records,
+                out_parser._optimization_output_records,
+                fhiaims.TrajectoryOutputs,
+                self.logger,
+            )
 
         gw_archive = self.child_archives.get('GW') if self.child_archives else None
         if gw_archive is not None:

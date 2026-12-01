@@ -29,6 +29,9 @@ from nomad_simulation_parsers.parsers.utils.general import (
     as_list,
     calculate_band_gap_from_occupations,
 )
+from nomad_simulation_parsers.parsers.utils.trajectory import (
+    populate_optimization_steps,
+)
 from nomad_simulation_parsers.schema_packages import vasp
 
 from .common import functional_key_from_params
@@ -368,6 +371,11 @@ class VasprunParser(XMLParser):
         for index, calculation in enumerate(calculations):
             if hasattr(calculation, '__setitem__'):
                 calculation['frame_index'] = index
+        # vasprun.xml records ionic configurations in source order without a
+        # printed step identifier. Preserve that file-local configuration index.
+        self._configuration_records = [
+            (index, index) for index in range(len(calculations))
+        ]
         return calculations
 
     def get_atoms(
@@ -552,6 +560,12 @@ class XMLArchiveWriter(ArchiveWriter):
         self.archive.workflow2 = xml_parser.build_workflow()
 
         self._backfill_from_outcar()
+
+        if isinstance(self.archive.workflow2, GeometryOptimization):
+            records = xml_parser._configuration_records
+            populate_optimization_steps(
+                self.archive.data, records, records, vasp.TrajectoryOutputs, self.logger
+            )
 
         # close file objects
         data_parser.close()

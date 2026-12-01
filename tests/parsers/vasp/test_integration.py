@@ -2,7 +2,11 @@ import numpy as np
 import pytest
 from nomad.datamodel import EntryArchive
 from nomad.utils import get_logger
+from nomad_simulations.schema_packages.workflow.geometry_optimization import (
+    GeometryOptimization,
+)
 
+from nomad_simulation_parsers.schema_packages.vasp import TrajectoryOutputs
 from tests.parsers.common import (
     SimulationParserTestSuite,
     WorkflowTestSuite,
@@ -10,6 +14,26 @@ from tests.parsers.common import (
 )
 
 LOGGER = get_logger(__name__)
+
+
+@pytest.mark.parametrize(
+    'fixture, expected_steps',
+    [('agac_relax_vasprun_archive', [0, 1, 2]), ('gamma_outcar_archive', [1, 2])],
+)
+@pytest.mark.parametrize('with_def_id', [False, True])
+def test_optimization_step_associations(request, fixture, expected_steps, with_def_id):
+    source = request.getfixturevalue(fixture)
+    archive = EntryArchive.m_from_dict(source.m_to_dict(with_def_id=with_def_id))
+    assert isinstance(archive.workflow2, GeometryOptimization)
+    assert [output.step for output in archive.data.outputs] == expected_steps
+    assert [system.time_step for system in archive.data.model_system] == expected_steps
+    for index, output in enumerate(archive.data.outputs):
+        assert isinstance(output, TrajectoryOutputs)
+        output.normalize(archive, LOGGER)
+        assert output.time is None
+        assert output.model_system_ref.m_resolved() is archive.data.model_system[index]
+    archive.workflow2.normalize(archive, LOGGER)
+    assert list(archive.workflow2.results.steps) == expected_steps
 
 
 class VASPIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuite):
@@ -186,6 +210,10 @@ class TestWithCHGCARArchive:
     def test_charge_density_is_mapped(self, chgcar_archive):
         outputs = chgcar_archive.data.outputs
         assert len(outputs) == 13
+        assert all(isinstance(output, TrajectoryOutputs) for output in outputs)
+        assert [output.step for output in outputs] == list(range(1, 14))
+        for index, output in enumerate(outputs):
+            assert output.model_system_ref is chgcar_archive.data.model_system[index]
         forces = outputs[-1].total_forces[0].value.to('eV/angstrom').magnitude
         assert forces[0][0] == pytest.approx(-0.001933)  # with_chgcar/OUTCAR:11684
         energy = outputs[-1].scf_steps.energies_total[-1].to('eV').magnitude

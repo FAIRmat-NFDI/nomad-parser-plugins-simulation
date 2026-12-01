@@ -3,6 +3,7 @@ import numpy as np
 import pytest
 from nomad.datamodel import EntryArchive
 from nomad.units import ureg
+from nomad.utils import get_logger
 from nomad_simulations.schema_packages.atoms_state import AtomsState, CGBeadState
 from nomad_simulations.schema_packages.force_field import (
     ForceCalculations,
@@ -26,6 +27,21 @@ class GromacsParserIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuite
 
 @pytest.mark.integration
 class TestGromacsTrajectoryOutputs:
+    def test_minimization_results_keep_source_step_energy_alignment(
+        self, polymer_melt_archive
+    ):
+        archive = EntryArchive.m_from_dict(polymer_melt_archive.m_to_dict())
+        source_steps = [output.step for output in archive.data.outputs]
+        source_energies = archive.workflow2.results.energies.to(
+            'joule'
+        ).magnitude.copy()
+        archive.workflow2.normalize(archive, get_logger(__name__))
+        assert list(archive.workflow2.results.steps) == source_steps
+        assert_approx(
+            archive.workflow2.results.energies.to('joule').magnitude,
+            source_energies,
+        )
+
     @pytest.mark.parametrize(
         'archive_fixture', ['fe_test_archive', 'polymer_melt_archive']
     )

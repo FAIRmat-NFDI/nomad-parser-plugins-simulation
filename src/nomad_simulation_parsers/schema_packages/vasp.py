@@ -44,6 +44,10 @@ class VASPOutputs(outputs.Outputs):
     add_mapping_annotation(charge_density, CHGCAR_KEY, '.values')
 
 
+class TrajectoryOutputs(VASPOutputs, outputs.TrajectoryOutputs):
+    """Optimization output retaining VASP sidecar properties."""
+
+
 class Simulation(general.Simulation):
     add_mapping_annotation(general.Simulation.program, XML_KEY, '.generator')
     add_mapping_annotation(general.Simulation.program, OUTCAR_KEY, '.header')
