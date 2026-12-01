@@ -486,7 +486,7 @@ class MainfileParser(TextParser):
         return datetime.strptime(f'{date} {time}', '%a %d %b %Y %Hh%M')
 
     def get_systems(self) -> list[dict[str, Any]]:
-        def get_positions() -> np.ndarray:
+        def get_positions() -> np.ndarray | None:
             natom = self.get_input_var('natom', scalar=True)
             xcart = self.get_input_var('xcart')
             if xcart is not None:
@@ -499,6 +499,7 @@ class MainfileParser(TextParser):
                 return np.dot(xred, rprim.transpose())
             if natom == 1:  # handling exception
                 return np.array([[0.0, 0.0, 0.0]])
+            return None
 
         # initial system
         systems = [dict(cartesian_coordinates=get_positions())]
@@ -852,6 +853,7 @@ class AbinitParser(MatchingParser):
                 self.creates_children = True
                 return ['GW', 'GW_workflow']
             return True
+        return is_mainfile
 
     def parse(
         self,

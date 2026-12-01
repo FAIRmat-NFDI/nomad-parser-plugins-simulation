@@ -8,6 +8,12 @@ from nomad.units import ureg
 from nomad_file_parser import DataTextParser, FileParser, TarParser, XMLParser
 
 
+def _require_info(info: dict[str, Any] | None) -> dict[str, Any]:
+    if info is None:
+        raise ValueError('GPAW archive is missing info.xml')
+    return info
+
+
 class GPWTarParser(TarParser):
     def __init__(self) -> None:
         super().__init__()
@@ -28,7 +34,7 @@ class GPWTarParser(TarParser):
         self._info: dict[str, Any] | None = None
 
     @property
-    def info(self) -> dict[str, Any]:
+    def info(self) -> dict[str, Any] | None:
         if self._info is None:
             self._info = dict()
             xml_file = self.get('info.xml', None)
@@ -86,11 +92,11 @@ class GPWTarParser(TarParser):
 
             xml_parser.close()
 
-        return self._info
+        return self._info or None
 
     def get_parameter(self, key: str, unit=None) -> Any:
         key = self._info_map.get(key, key)
-        return self.info['parameter'].get(key.lower(), None)
+        return _require_info(self.info)['parameter'].get(key.lower(), None)
 
     def get_array(self, key: str, unit=None) -> np.ndarray | None:
         key = self._info_map.get(key, key)
@@ -99,8 +105,9 @@ class GPWTarParser(TarParser):
             return None
 
         key = key.lower()
-        shape = self.info['array'].get(key, {}).get('shape', None)
-        dtype = self.info['array'].get(key, {}).get('dtype', None)
+        info = _require_info(self.info)
+        shape = info['array'].get(key, {}).get('shape', None)
+        dtype = info['array'].get(key, {}).get('dtype', None)
         dtype = np.dtype({'int': 'int32'}.get(dtype, dtype))
         size = np.prod(shape) * dtype.itemsize
 
@@ -112,19 +119,18 @@ class GPWTarParser(TarParser):
             return None
 
         array = parser.data
-        if self._info['bytesswap']:
+        if info['bytesswap']:
             array = array.byteswap()
         if dtype == np.int32:
             array = np.asarray(array, int)
         array.shape = shape
         return array
 
-    def get_array_dimension(self, key: str) -> list[int]:
+    def get_array_dimension(self, key: str) -> int | list[int | None] | None:
+        dimensions = _require_info(self.info)['array_dimension']
         if key == 'ngpts':
-            val = [self.get_array_dimension(f'ngpts{n}') for n in ['x', 'y', 'z']]
-        else:
-            val = self.info['array_dimension'].get(key)
-        return val
+            return [dimensions.get(f'ngpts{axis}') for axis in ('x', 'y', 'z')]
+        return dimensions.get(key)
 
     def get_program_version(self) -> str:
         return self._version_map.get(self.get_parameter('version'), '0.9.0')
@@ -316,7 +322,7 @@ class GPWFileParser(FileParser):
         if val is None:
             return None
 
-        p_unit = self.parser.info['parameter'].get(unit, '').lower()
+        p_unit = _require_info(self.parser.info)['parameter'].get(unit, '').lower()
         unit = self._units_map.get(p_unit, p_unit) if p_unit else unit
         return val * unit
 
