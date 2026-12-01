@@ -308,7 +308,7 @@ class GPWFileParser(FileParser):
         'bohr': ureg.bohr,
         'femtosecond': ureg.fs,
     }
-    parser = GPWTarParser()
+    parser: GPWTarParser | GPW2FileParser = GPWTarParser()
 
     def apply_unit(
         self, val: np.ndarray | float | None, unit: str

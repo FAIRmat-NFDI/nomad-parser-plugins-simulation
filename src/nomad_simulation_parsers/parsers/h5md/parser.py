@@ -72,10 +72,7 @@ class H5MDH5Parser(HDF5Parser):
             source = self.get_source(self.data, kwargs['path'])
 
         particles_group = source.get('particles_group', {})
-
-        source = list(group for group in particles_group.values())
-
-        return source
+        return list(particles_group.values())
 
     def get_traj_data(self, source: dict[str, Any]) -> list[dict[str, Any]]:
         positions = self.get_source(source, 'position')

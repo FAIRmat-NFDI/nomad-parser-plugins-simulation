@@ -538,6 +538,7 @@ class OutcarArchiveWriter(ArchiveWriter):
         ]
 
     def _build_workflow(self, parameters: dict[str, Any]):
+        workflow: GeometryOptimization | SinglePoint
         nsw = parameters.get('NSW')
         ibrion = -1 if nsw == 0 else parameters.get('IBRION', -1)
 
@@ -553,7 +554,7 @@ class OutcarArchiveWriter(ArchiveWriter):
 
         workflow = GeometryOptimization()
         workflow.method = GeometryOptimizationMethod()
-        convergence_targets = []
+        convergence_targets: list[EnergyConvergenceTarget | ForceConvergenceTarget] = []
         threshold = parameters.get('EDIFFG')
         if threshold is not None:
             if threshold > 0:

@@ -24,6 +24,8 @@ from nomad_simulation_parsers.parsers.utils.mdparserutils import MDParser
 
 
 class LammpsArchiveWriter(MDParser):
+    _bond_list: list[tuple[int, ...]] | None
+
     def __init__(self, **kwargs) -> None:
         super().__init__(**kwargs)
         self._log_parser = LogParser()
@@ -552,8 +554,9 @@ class LammpsArchiveWriter(MDParser):
                 # MDAnalysis is necessary to calculate rdf and atomsgroup
                 if index == 0:
                     self._mdanalysistraj_parser = traj_parser
-                traj_parser = TrajParser()
-                traj_parser.mainfile = traj_file
+                fallback_parser = TrajParser()
+                fallback_parser.mainfile = traj_file
+                return fallback_parser
 
             return traj_parser
 

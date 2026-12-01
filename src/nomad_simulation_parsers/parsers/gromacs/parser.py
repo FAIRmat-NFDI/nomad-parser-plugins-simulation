@@ -557,7 +557,7 @@ class GromacsMDPParser(TextParser):
 
 class GromacsEDRParser(GromacsThermodynamicsParser):
     # Fallback parser
-    edr_parser: GromacsEDRFileParser = None
+    edr_parser: GromacsEDRFileParser | None = None
 
     def to_dict(self, **kwargs) -> dict[str | int, Any]:
         if self.data_object is not None:
@@ -569,7 +569,7 @@ class GromacsEDRParser(GromacsThermodynamicsParser):
         raise NotImplementedError
 
     def load_file(self) -> Any:
-        if self.filepath:
+        if self.edr_parser is not None and self.filepath:
             self.edr_parser.mainfile = self.filepath
         return self.edr_parser
 

@@ -16,6 +16,7 @@ class VASPParser(MatchingParser):
         logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
+        archive_writer: OutcarArchiveWriter | XMLArchiveWriter
         if 'outcar' in mainfile.lower():
             archive_writer = OutcarArchiveWriter()
         else:

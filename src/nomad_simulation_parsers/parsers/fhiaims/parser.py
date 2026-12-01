@@ -100,8 +100,8 @@ class FHIAimsOutMappingParser(TextMappingParser):
 
     def get_fhiaims_file(self, default: str) -> list[str]:
         maindir = os.path.dirname(self.filepath)
-        base, *ext = default.split('.')
-        ext = '.'.join(ext)
+        base, *ext_parts = default.split('.')
+        ext = '.'.join(ext_parts)
         base = base.lower()
         files = os.listdir(maindir)
         files = [os.path.basename(f) for f in files]
@@ -437,7 +437,7 @@ class FHIAimsOutMappingParser(TextMappingParser):
             if duration is not None:
                 durations.append(float(duration))
 
-        scf_steps = {}
+        scf_steps: dict[str, Any] = {}
         if delta_energies_total:
             scf_steps['delta_energies_total'] = delta_energies_total
         if delta_charge_abs:

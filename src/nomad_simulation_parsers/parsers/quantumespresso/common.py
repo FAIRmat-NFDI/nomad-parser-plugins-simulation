@@ -66,8 +66,8 @@ def str_to_profiling(
                     ]
                 )
             )
-            res = calls_pattern.search(sub_section)
-            calls.append(0 if res is None else int(res.group(1)))
+            call_count = calls_pattern.search(sub_section)
+            calls.append(0 if call_count is None else int(call_count.group(1)))
     return caller, category, function, cpu_time, wall_time, calls
 
 

@@ -466,13 +466,15 @@ class BandstructureXMLParser(XMLParser):
 
     def get_bandstructures(self, source: dict[str, Any]) -> list[dict[str, Any]]:
         # TODO determine format for spin pol case
-        energies = [
+        energy_values = [
             p['@eval'] for b in source['bandstructure']['band'] for p in b['point']
         ]
         n_spin = source.get('n_spin', self.n_spin)
         n_band = len(source['bandstructure']['band']) // n_spin
         n_kpoints = len(source['bandstructure']['band'][0]['point'])
-        energies = np.array(energies, dtype=float).reshape((n_spin, n_band, n_kpoints))
+        energies = np.array(energy_values, dtype=float).reshape(
+            (n_spin, n_band, n_kpoints)
+        )
         k_path = self.get_k_path(source)
         return [
             dict(
@@ -930,6 +932,7 @@ class ExcitingArchiveWriter(ArchiveWriter):
 
         # workflow section
         # populate geometry optimization if present
+        workflow: GeometryOptimization | SinglePoint
         if info_parser.text_parser.has_geometry_optimization():
             workflow = GeometryOptimization()
             workflow.method = GeometryOptimizationMethod()

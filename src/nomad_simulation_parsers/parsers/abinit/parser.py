@@ -670,7 +670,7 @@ class MainfileParser(TextParser):
             for col_idx, val in enumerate(row[2:], start=3):
                 extra_columns.setdefault(f'column_{col_idx}', []).append(float(val))
 
-        scf_steps = {'energies_total': energies_total}
+        scf_steps: dict[str, Any] = {'energies_total': energies_total}
         if delta_energies_total:
             scf_steps['delta_energies_total'] = delta_energies_total
         if extra_columns:

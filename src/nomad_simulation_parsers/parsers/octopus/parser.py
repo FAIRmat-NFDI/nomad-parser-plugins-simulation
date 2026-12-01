@@ -212,7 +212,7 @@ class OctopusMainfileParser(TextParser):
         ev=ureg.eV, hartree=ureg.hartree, angstrom=ureg.angstrom, bohr=ureg.bohr
     )
     _info = None
-    _initial_system = None
+    _initial_system: dict[str, Any] | None = None
 
     def init_parser(self):
         self._info = None
@@ -445,9 +445,9 @@ class OctopusEigenvalueParser(TextParser):
             else None
         )
         reference_energy = fermi.to(self.unit) if fermi is not None else None
-        kpts, eigs, occs = list(zip(*[e for e in source if e is not None]))
-        eigs = np.transpose(eigs, axes=(2, 0, 1))
-        occs = np.transpose(occs, axes=(2, 0, 1))
+        kpts, energies, occupations = list(zip(*[e for e in source if e is not None]))
+        eigs = np.transpose(energies, axes=(2, 0, 1))
+        occs = np.transpose(occupations, axes=(2, 0, 1))
         return [
             dict(
                 eigenvalues=eig * self.unit,
@@ -517,17 +517,18 @@ class OctopusArchiveWriter(ArchiveWriter):
         # read quantities from info file
         self.info_parser.filepath = os.path.join(maindir, 'static/info')
         # pass the energy unit
-        energy_unit = self.mainfile_parser._units_mapping.get(
-            self.mainfile_parser.info.get('energyunit')
-        )
-        self.info_parser.unit = energy_unit
+        energy_unit_name = self.mainfile_parser.info.get('energyunit', '').lower()
+        energy_unit = self.mainfile_parser._units_mapping.get(energy_unit_name)
+        if energy_unit:
+            self.info_parser.unit = energy_unit
         self.archive_parser.annotation_key = octopus.INFO_KEY
         self.info_parser.convert(self.archive_parser, update_mode='merge@-1')
 
         # read eigenvalues from eigenvalues file
         self.eigenvalues_parser.filepath = os.path.join(maindir, 'static/eigenvalues')
         # pass the energy unit
-        self.eigenvalues_parser.unit = energy_unit
+        if energy_unit:
+            self.eigenvalues_parser.unit = energy_unit
         self.archive_parser.annotation_key = octopus.EIGENVALUES_KEY
         self.eigenvalues_parser.convert(self.archive_parser, update_mode='merge@-1')
 

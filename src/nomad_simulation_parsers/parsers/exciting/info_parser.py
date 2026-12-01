@@ -14,9 +14,8 @@ def str_to_array(val_in: str) -> np.ndarray:
     """
     Converts a string block to a numpy array of floats.
     """
-    val = [v.split(':')[-1].split() for v in val_in.strip().split('\n')]
-    val = val[0] if len(val) == 1 else val
-    return np.array(val, dtype=float)
+    rows = [v.split(':')[-1].split() for v in val_in.strip().split('\n')]
+    return np.atleast_1d(np.array(rows, dtype=float).squeeze())
 
 
 def str_to_atom_properties_dict(val_in: str) -> dict[str, Any]:

@@ -205,7 +205,7 @@ class VasprunParser(XMLParser):
                 continue
             # VASP may print spin-down DOS with negative sign for plotting.
             # The schema expects non-negative DOS intensities.
-            entry = dict(energies=data[:, 0], value=np.abs(data[:, 1]))
+            entry: dict[str, Any] = dict(energies=data[:, 0], value=np.abs(data[:, 1]))
             if is_spin_polarized:
                 entry['spin_channel'] = spin_channel
             if efermi is not None:

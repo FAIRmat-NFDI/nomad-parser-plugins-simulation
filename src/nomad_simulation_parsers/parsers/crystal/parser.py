@@ -208,11 +208,11 @@ class CrystalOutputParser(TextParser):
         if not energies_total:
             return {}
 
-        scf_steps = {'energies_total': energies_total}
+        scf_steps: dict[str, Any] = {'energies_total': energies_total}
         if delta_energies_total:
             scf_steps['delta_energies_total'] = delta_energies_total
 
-        code_specific_quantities = {}
+        code_specific_quantities: dict[str, int | list[float]] = {}
         n_scf_steps = source.get('number_of_scf_iterations')
         n_scf_steps_max = source.get('scf_max_iteration')
         if n_scf_steps is not None:
@@ -228,6 +228,7 @@ class CrystalOutputParser(TextParser):
         return scf_steps
 
     def build_workflow(self, source: dict[str, Any]):
+        workflow: GeometryOptimization | SinglePoint
         scf_threshold = source.get('scf_threshold_energy_change')
         if source.get('geo_opt') is not None:
             workflow = GeometryOptimization()
@@ -298,10 +299,10 @@ class CrystalF25Parser(TextParser):
     def to_array(cols: int, rows: int, values: str) -> np.ndarray:
         """Transforms the Crystal-specific f25 array syntax into a numpy array."""
         values = values.replace('\n', '').replace('\r', '')
-        values = [values[n : n + 12] for n in range(0, len(values), 12)]
+        wrapped = [values[n : n + 12] for n in range(0, len(values), 12)]
         # does not seem to work
-        # values = textwrap.wrap(values, 12)
-        return np.array(values, dtype=np.float64).reshape((rows, cols))
+        # wrapped = textwrap.wrap(values, 12)
+        return np.array(wrapped, dtype=np.float64).reshape((rows, cols))
 
     def get_dos(self, source: dict[str, Any]) -> list[dict[str, Any]]:
         if source is None:

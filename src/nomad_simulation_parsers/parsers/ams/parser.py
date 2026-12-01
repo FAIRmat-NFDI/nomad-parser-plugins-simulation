@@ -224,10 +224,10 @@ class MainfileParser(TextParser):
             return {}
 
         delta_energies_total = [abs(value) for value in energy_change]
-        scf_steps = {'delta_energies_total': delta_energies_total}
+        scf_steps: dict[str, Any] = {'delta_energies_total': delta_energies_total}
 
         scf_options = source.get('scf_options')
-        code_specific_quantities = {}
+        code_specific_quantities: dict[str, int | float] = {}
         if scf_options is not None:
             if not isinstance(scf_options, dict):
                 return scf_steps
@@ -256,10 +256,11 @@ class MainfileParser(TextParser):
         return float(convrg) * ureg.hartree
 
     def build_workflow(self, source: dict[str, Any]):
+        workflow: GeometryOptimization | SinglePoint
         if (geometry := source.get('geometry_optimization')) is not None:
             workflow = GeometryOptimization()
             workflow.method = GeometryOptimizationMethod()
-            targets = []
+            targets: list[EnergyConvergenceTarget | ForceConvergenceTarget] = []
             force_thr = geometry.get('convergence_tolerance_force_maximum')
             if force_thr is not None:
                 targets.append(

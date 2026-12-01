@@ -256,17 +256,17 @@ class DataParser(TextParser):
             for header in self._headers
         ]
 
-        def get_section_value(val: str) -> tuple[str | None, np.ndarray]:
-            val = val.strip().splitlines()
+        def get_section_value(val: str) -> tuple[str | None, np.ndarray | None]:
+            lines = val.strip().splitlines()
             name = None
 
-            if val[0][0] == '#':
-                name = val[0][1:].strip()
-                val = val[1:]
+            if lines[0][0] == '#':
+                name = lines[0][1:].strip()
+                lines = lines[1:]
 
             value = []
-            for i in range(len(val)):
-                v = val[i].split('#')[0].split()
+            for line in lines:
+                v = line.split('#')[0].split()
                 if not v:
                     continue
 
@@ -437,9 +437,8 @@ class LogParser(TextParser):
         def str_op(val: str) -> str | list[str]:
             val = val.split('#', maxsplit=1)[0]
             val = re.sub(f'&{RE_N}+', ' ', val)
-            val = val.split()
-            val = val if len(val) > 1 else val[0]
-            return val
+            tokens = val.split()
+            return tokens if len(tokens) > 1 else tokens[0]
 
         self._quantities = [
             Quantity(
@@ -491,28 +490,23 @@ class LogParser(TextParser):
             )
         )
 
-        def str_to_thermo(val: str) -> dict[str, float]:
-            res = {}
+        def str_to_thermo(val: str) -> dict[str, list[float]] | dict[str, np.ndarray]:
             if val.count('Step') > 1:
                 # TODO: Test to make sure the regex substitution works as intended
-                val = re.sub(r'--|=|\(sec\)', '', val).split()
-                val = [v.strip() for v in val]
-
-                for i in range(len(val)):
-                    if val[i][0].isalpha():
-                        res.setdefault(val[i], [])
-                        res[val[i]].append(float(val[i + 1]))
+                tokens = re.sub(r'--|=|\(sec\)', '', val).split()
+                tokens = [v.strip() for v in tokens]
+                res: dict[str, list[float]] = {}
+                for i in range(len(tokens)):
+                    if tokens[i][0].isalpha():
+                        res.setdefault(tokens[i], [])
+                        res[tokens[i]].append(float(tokens[i + 1]))
+                return res
 
             else:
-                val = val.split('\n')
-                keys = [v.strip() for v in val[0].split()]
-                val = np.array([v.split() for v in val[1:] if v], dtype=float).T
-
-                res = {key: [] for key in keys}
-                for i in range(len(keys)):
-                    res[keys[i]] = val[i]
-
-            return res
+                lines = val.split('\n')
+                keys = [v.strip() for v in lines[0].split()]
+                columns = np.array([v.split() for v in lines[1:] if v], dtype=float).T
+                return {key: columns[i] for i, key in enumerate(keys)}
 
         self._quantities.append(
             Quantity(

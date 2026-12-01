@@ -181,7 +181,7 @@ class PWSCFMainfileTextParser(MainfileTextParser):
                     abs(energies_total[idx] - energies_total[idx - 1])
                 )
 
-        scf_steps = {'energies_total': energies_total}
+        scf_steps: dict[str, Any] = {'energies_total': energies_total}
         if delta_energies_total:
             scf_steps['delta_energies_total'] = delta_energies_total
         if len(durations) == len(energies_total):
@@ -312,7 +312,7 @@ class PWSCFMainfileXMLParser(MainfileXMLParser):
                     abs(energies_total[idx] - energies_total[idx - 1])
                 )
 
-        scf_steps = {'energies_total': energies_total}
+        scf_steps: dict[str, Any] = {'energies_total': energies_total}
         if delta_energies_total:
             scf_steps['delta_energies_total'] = delta_energies_total
         if scf_steps_count:
