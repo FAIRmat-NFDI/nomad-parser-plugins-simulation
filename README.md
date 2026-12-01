@@ -200,8 +200,8 @@ on the [PyPI documentation](https://packaging.python.org/en/latest/tutorials/pac
 
 ### Publish a release
 
-See the [PyPI publishing guide](docs/how_to/publish_to_pypi.md) for dependency
-prerequisites, Trusted Publisher setup, and the release process.
+Follow the [release workflow](docs/how_to/contribute_to_this_plugin.md#release-workflow)
+in the contributor guide.
 
 ### Template update
 
