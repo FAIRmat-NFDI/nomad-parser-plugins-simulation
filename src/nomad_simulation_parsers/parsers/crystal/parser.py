@@ -102,7 +102,7 @@ class CrystalOutputParser(TextParser):
 
         return cart_pos * ureg.angstrom
 
-    def get_atoms(self, source: dict[str, Any]) -> list[str]:
+    def get_atoms(self, source: dict[str, Any]) -> list[dict[str, Any]] | None:
         labels_positions = source.get(
             'labels_positions_nanotube', source.get('labels_positions')
         )

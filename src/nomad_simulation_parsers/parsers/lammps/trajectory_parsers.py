@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Literal, overload
 
 import numpy as np
 from nomad_file_parser import Quantity, TextParser
@@ -29,7 +29,7 @@ class TrajParser(TextParser):
         self._masses = None
         self._chemical_symbols = None
 
-    def get_pbc_cell(self, val: str) -> tuple[list, np.ndarray]:
+    def get_pbc_cell(self, val: str) -> tuple[list[bool], np.ndarray]:
         # TODO: extend logic to handle all LAMMPS-supported pbc styles
         # TODO: collect example outputs!
         # https://docs.lammps.org/boundary.html
@@ -221,6 +221,16 @@ class TrajParser(TextParser):
     def get_forces(self, idx: int) -> np.ndarray | None:
         frame_atoms_info = self._get_frame_atoms_info(idx)
         return self._extract_vector_components(frame_atoms_info, 'fx', 'fy', 'fz')
+
+    @overload
+    def _get_cell_component(
+        self, idx: int, component: Literal[0]
+    ) -> list[bool] | None: ...
+
+    @overload
+    def _get_cell_component(
+        self, idx: int, component: Literal[1]
+    ) -> np.ndarray | None: ...
 
     def _get_cell_component(
         self, idx: int, component: int

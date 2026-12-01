@@ -2,6 +2,7 @@ import os
 from typing import Any
 
 import numpy as np
+import pint
 from nomad.datamodel import EntryArchive
 from nomad.parsing.parser import MatchingParser
 from nomad_simulations.schema_packages.general import Program, Simulation
@@ -37,7 +38,7 @@ class LammpsArchiveWriter(MDParser):
         )
         self._data_parser = DataParser()
 
-    def apply_unit(self, value: Any, unit: str) -> float:
+    def apply_unit(self, value: Any, unit: str) -> np.ndarray | pint.Quantity:
         if not hasattr(value, 'units'):
             value = value * self._log_parser.units.get(unit, 1)
         return value
@@ -126,7 +127,7 @@ class LammpsArchiveWriter(MDParser):
 
         def _get_quantity_with_units(
             traj_n: int, quantity: str, unit: str
-        ) -> np.ndarray | None:
+        ) -> np.ndarray | pint.Quantity | None:
             """Get lattice vectors, velocities with units applied."""
             data = self.traj_parsers.eval(f'get_{quantity}', traj_n)
             if data is not None:

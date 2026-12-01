@@ -1,7 +1,7 @@
 import os
 import re
 from difflib import SequenceMatcher
-from typing import Any
+from typing import overload
 
 import numpy as np
 import pint
@@ -15,10 +15,25 @@ from nomad_simulation_parsers.parsers.utils.constants import (
 )
 from nomad_simulation_parsers.parsers.utils.general import search_files
 
+UnitFactor = pint.Unit | pint.Quantity | int
+
+
+@overload
+def get_unit(
+    units_type: str, property_type: None = None, dimension: int = 3
+) -> dict[str, UnitFactor]: ...
+
+
+@overload
+def get_unit(
+    units_type: str, property_type: str | None, dimension: int = 3
+) -> dict[str, UnitFactor] | UnitFactor | None: ...
+
 
 def get_unit(
-    units_type: str, property_type: Any | None = None, dimension: int = 3
-) -> dict[str, Any]:
+    units_type: str, property_type: str | None = None, dimension: int = 3
+) -> dict[str, UnitFactor] | UnitFactor | None:
+    units: dict[str, UnitFactor]
     units_type = units_type.lower()
     if units_type == 'real':
         units = dict(
@@ -520,7 +535,7 @@ class LogParser(TextParser):
         )
 
     @property
-    def units(self) -> dict[str, pint.Quantity]:
+    def units(self) -> dict[str, UnitFactor]:
         if self._units is None:
             units_type = self.get('units', ['lj'])[0]
             self._units = get_unit(units_type)
@@ -656,7 +671,9 @@ class LogParser(TextParser):
         """Get the data files either from the input script or by searching the main
         directory for files with LAMMPS data file extensions or header patterns."""
 
-        def check_file_header(file_path: str, regex_pattern: str) -> None:
+        def check_file_header(
+            file_path: str, regex_pattern: str
+        ) -> re.Match[str] | None:
             header_size = 1024
             if not os.path.isabs(file_path):
                 file_path = os.path.join(self.maindir, file_path)

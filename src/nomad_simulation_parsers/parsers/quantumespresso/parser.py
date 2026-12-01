@@ -49,7 +49,7 @@ class QuantumEspressoMetainfoParser(MetainfoParser):
     pass
 
 
-def get_program_name_version(header: str) -> tuple[str, tuple[int]]:
+def get_program_name_version(header: str) -> tuple[str, tuple[int, ...]]:
     match = PROGRAM_NAME_RE.search(header)
     if not match:
         return ('', ())
@@ -60,7 +60,7 @@ def get_program_name_version(header: str) -> tuple[str, tuple[int]]:
     return name, version
 
 
-def load_writer(header: str) -> QuantumEspressoArchiveWriter:
+def load_writer(header: str) -> QuantumEspressoArchiveWriter | None:
     from .epw.parser import EPWArchiveWriter  # noqa
     from .gipaw.parser import GIPAWArchiveWriter  # noqa
     from .phonon.parser import PhononArchiveWriter  # noqa
@@ -283,7 +283,7 @@ class QuantumEspressoArchiveWriter(ArchiveWriter):
     simulation_parser = QuantumEspressoMetainfoParser()
     _text_parser = MainfileTextParser(text_parser=QuantumEspressoFileParser())
     _xml_parser = MainfileXMLParser()
-    _mainfile_parser = None
+    _mainfile_parser: MainfileTextParser | MainfileXMLParser | None = None
 
     def parse_program(self, archive: EntryArchive, index: int) -> None:
         mainfile_parser = self.mainfile_parser
@@ -422,9 +422,12 @@ class QuantumEspressoArchiveWriter(ArchiveWriter):
             if self.mainfile is None:
                 return None
             ext = self.mainfile.rsplit('.', 1)[-1].lower()
-            self._mainfile_parser = dict(
-                out=self._text_parser, log=self._text_parser, xml=self._xml_parser
-            ).get(ext)
+            parsers: dict[str, MainfileTextParser | MainfileXMLParser] = {
+                'out': self._text_parser,
+                'log': self._text_parser,
+                'xml': self._xml_parser,
+            }
+            self._mainfile_parser = parsers.get(ext)
             if self._mainfile_parser is None:
                 self.logger.error(
                     'Parser not found for mainfile extension.', file_extension=ext

@@ -151,7 +151,9 @@ class LobsterICOXPLISTParser(LobsterTextParser):
                     self._atom_indices.append(n)
         return self._atom_indices
 
-    def get_orbital_pairs(self, index: int, source: np.ndarray) -> list[int]:
+    def get_orbital_pairs(
+        self, index: int, source: dict[str, Any]
+    ) -> list[dict[str, Any]]:
         data = source['data'][0]
         atom_index = data[0][index]
         return [
@@ -169,7 +171,7 @@ class LobsterICOXPLISTParser(LobsterTextParser):
         ]
         return labels
 
-    def get_atom_distances(self, source: dict[str, Any]) -> list[float]:
+    def get_atom_distances(self, source: dict[str, Any]) -> np.ndarray:
         return np.array(
             [source['data'][0][3][n] for n in self.get_atom_pair_indices(source)],
             dtype=np.float64,
@@ -227,7 +229,7 @@ class LobsterCOXPCARParser(LobsterTextParser):
 
     def get_orbital_pairs(
         self, bond_pair: tuple, source: dict[str, Any], name=''
-    ) -> list[dict[str, Any]]:
+    ) -> list[int]:
         coxp_pairs = source.get('coxp_pairs', [])
         return [n for n, pair in enumerate(coxp_pairs) if pair[0] == bond_pair[0]][1:]
 
@@ -254,7 +256,7 @@ class LobsterCHARGEParser(LobsterTextParser):
     text_parser = CHARGEParser()
     _sources = ['CHARGE']
 
-    def load_file(self) -> TextParser:
+    def load_file(self) -> CHARGEParser:
         charge_files = search_files('CHARGE.lobster*', os.path.dirname(self.filepath))
         if not charge_files:
             self.logger.error('No Lobster CHARGE file found.')

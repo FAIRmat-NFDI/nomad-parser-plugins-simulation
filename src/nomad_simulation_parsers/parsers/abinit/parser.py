@@ -459,7 +459,7 @@ class MainfileParser(TextParser):
         super().__init__()
         self.text_parser = AbinitOutParser()
 
-    def get_workflow_method(self) -> str:
+    def get_workflow_method(self) -> str | None:
         ionmov = self.get_input_var('ionmov', 1, 0, scalar=True)
         return {
             1: 'viscous_damped_md',

@@ -94,7 +94,7 @@ def str_to_atomic_forces(val_in: str) -> pint.Quantity:
     return forces * ureg.eV / ureg.angstrom
 
 
-def str_to_dos_files(val_in: str) -> tuple[str, list[str]]:
+def str_to_dos_files(val_in: str) -> tuple[list[str], list[str]]:
     """
     Parse dos files and species data from string.
     """
@@ -245,7 +245,7 @@ def str_to_md_calculation_info(val_in: str) -> dict[str, float | pint.Quantity]:
     """
     val = [v.strip() for v in val_in.strip().splitlines()]
     min_n = 2
-    res = dict()
+    res: dict[str, float | pint.Quantity] = {}
     for val_n in val:
         v = val_n.lstrip(' |').strip().split(':')
         if len(v) < min_n or not v[1]:

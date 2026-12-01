@@ -18,7 +18,7 @@
 #
 
 from collections.abc import Iterable, Mapping
-from typing import Any
+from typing import Any, overload
 
 import numpy as np
 from ase.data import atomic_numbers
@@ -110,10 +110,26 @@ class MDParser(ArchiveWriter):
             return None
 
     @classmethod
+    @overload
     def particle_states_from_parameters(
         cls,
         parameters: Iterable[Mapping[str, Any]] | None,
-        return_type: type[dict] | type[ParticleState] = ParticleState,
+        return_type: type[dict[str, Any]],
+    ) -> list[dict[str, Any]]: ...
+
+    @classmethod
+    @overload
+    def particle_states_from_parameters(
+        cls,
+        parameters: Iterable[Mapping[str, Any]] | None,
+        return_type: type[ParticleState] = ParticleState,
+    ) -> list[ParticleState]: ...
+
+    @classmethod
+    def particle_states_from_parameters(
+        cls,
+        parameters: Iterable[Mapping[str, Any]] | None,
+        return_type: type[dict[str, Any]] | type[ParticleState] = ParticleState,
     ) -> list[dict[str, Any]] | list[ParticleState]:
         """Build particle-state sections or mapping payloads from parser evidence.
 
@@ -247,7 +263,7 @@ class MDParser(ArchiveWriter):
                     if cum_atoms <= self.cum_max_atoms
                     else -(-cum_atoms // self.cum_max_atoms)
                 )
-        return self.info.get('archive_sampling_rate')
+        return self.info['archive_sampling_rate']
 
     def parse(self, *args, **kwargs):
         self.info = {}

@@ -59,7 +59,7 @@ def str_to_atom_properties_dict(val_in: str) -> dict[str, Any]:
     return properties
 
 
-def strip_parentheses(val_in: str) -> str:
+def strip_parentheses(val_in: str) -> list[str]:
     """
     Strips parentheses from string.
     """

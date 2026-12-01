@@ -1,6 +1,6 @@
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, TypedDict
 
 import numpy as np
 import pint
@@ -69,7 +69,13 @@ convergence_threshold_mapping = {
     },
 }
 
-XC_FUNCTIONAL_MAP = {
+
+class XCFunctionalMapping(TypedDict):
+    key: str
+    components: list[str]
+
+
+XC_FUNCTIONAL_MAP: dict[int, XCFunctionalMapping] = {
     2: {
         'key': 'LDA_PZ',
         'components': ['LDA_C_PZ', 'LDA_X'],
@@ -363,7 +369,7 @@ class InfoParser(TextParser):
                 return fermi
         return None
 
-    def get_is_spin_polarized(self, spin_treatment: str | None) -> bool:
+    def get_is_spin_polarized(self, spin_treatment: str | None) -> bool | None:
         return {
             'spin-unpolarised': False,
             'spin-polarised': True,
@@ -379,10 +385,10 @@ class InfoParser(TextParser):
             'Fermi-Dirac': 'Fermi-Dirac',
             'Gaussian': 'Gaussian',
             'Methfessel-Paxton order 1, Phys. Rev. B 40, 3616 (1989)': (
-                'Methfessel-Paxton 1',
+                'Methfessel-Paxton 1'
             ),
             'Methfessel-Paxton order 2, Phys. Rev. B 40, 3616 (1989)': (
-                'Methfessel-Paxton 2',
+                'Methfessel-Paxton 2'
             ),
             'Extended linear tetrahedron method': 'Tetrahedra-extended',
             'Square-wave impulse': 'Square-wave impulse',
@@ -733,15 +739,15 @@ class SpeciesXMLParser(XMLParser):
             'false': 'fixed',
             'true': 'initial',
         }
-        statuses = [mapping.get(str(value).lower()) for value in values]
+        normalized_values = [str(value).lower() for value in values]
 
-        if None in statuses:
+        if any(value not in mapping for value in normalized_values):
             self.logger.warning(
                 'Unknown exciting orbital energy search status: %s',
                 values,
             )
             return None
-        return statuses
+        return [mapping[value] for value in normalized_values]
 
     def get_orbital_differential_order(self, orbital: dict | None) -> np.ndarray | None:
         """Extract orbital differential orders from an exciting XML definition."""

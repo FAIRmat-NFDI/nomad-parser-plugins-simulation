@@ -137,12 +137,23 @@ class TestInfoParserMapping:
         ] == expected_targets
         assert workflow.results.is_converged is expected_converged
 
-    def test_maps_smearing_kind(self):
+    @pytest.mark.parametrize(
+        ('smearing_kind', 'expected'),
+        [
+            ('Extended linear tetrahedron method', 'Tetrahedra-extended'),
+            (
+                'Methfessel-Paxton order 1, Phys. Rev. B 40, 3616 (1989)',
+                'Methfessel-Paxton 1',
+            ),
+            (
+                'Methfessel-Paxton order 2, Phys. Rev. B 40, 3616 (1989)',
+                'Methfessel-Paxton 2',
+            ),
+        ],
+    )
+    def test_maps_smearing_kind(self, smearing_kind, expected):
         parser = InfoParser()
-        assert (
-            parser.get_smearing_kind('Extended linear tetrahedron method')
-            == 'Tetrahedra-extended'
-        )
+        assert parser.get_smearing_kind(smearing_kind) == expected
 
     def test_maps_k_mesh(self):
         parser = InfoParser()
