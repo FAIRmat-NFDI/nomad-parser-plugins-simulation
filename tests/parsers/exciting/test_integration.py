@@ -42,9 +42,8 @@ class ExcitingParserIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuit
         return components
 
 
-@pytest.mark.large_fixture
-class TestCMinimalLargeDataArchive(ExcitingParserIntegrationSuite):
-    archive_fixture = 'c_minimal_largedata_archive'
+class TestCMinimalArchive(ExcitingParserIntegrationSuite):
+    archive_fixture = 'c_minimal_archive'
     workflow_name = 'SinglePoint'
 
     @pytest.mark.integration
@@ -201,11 +200,6 @@ class TestCMinimalLargeDataArchive(ExcitingParserIntegrationSuite):
             restored.data.outputs[0].scf_steps.energies_total.to('hartree').magnitude,
             archive.data.outputs[0].scf_steps.energies_total.to('hartree').magnitude,
         )
-
-
-class TestCMinimalArchive(ExcitingParserIntegrationSuite):
-    archive_fixture = 'c_minimal_archive'
-    workflow_name = 'SinglePoint'
 
     @pytest.mark.integration
     def test_basis_set_mapping(self, archive):

@@ -14,9 +14,8 @@ def normalized_archive(archive):
     return normalized
 
 
-@pytest.mark.large_fixture
-class TestCMinimalLargeDataPipeline(SimulationParserPipelineTestSuite):
-    archive_fixture = 'c_minimal_largedata_archive'
+class TestCMinimalPipeline(SimulationParserPipelineTestSuite):
+    archive_fixture = 'c_minimal_archive'
     expected_program_name = 'exciting'
 
     @pytest.mark.pipeline
@@ -57,11 +56,6 @@ class TestCMinimalLargeDataPipeline(SimulationParserPipelineTestSuite):
         assert system.branch_depth == 0
         assert system.composition_formula == 'C(2)'
         assert system.particle_states[0].atomic_number == 6
-
-
-class TestCMinimalPipeline(SimulationParserPipelineTestSuite):
-    archive_fixture = 'c_minimal_archive'
-    expected_program_name = 'exciting'
 
     @pytest.mark.pipeline
     def test_basis_set_container_normalization(self, normalized_archive):
