@@ -26,7 +26,7 @@ def test_optimization_step_associations(request, fixture, expected_steps, with_d
     archive = EntryArchive.m_from_dict(source.m_to_dict(with_def_id=with_def_id))
     assert isinstance(archive.workflow2, GeometryOptimization)
     assert [output.step for output in archive.data.outputs] == expected_steps
-    assert [system.time_step for system in archive.data.model_system] == expected_steps
+    assert [system.step for system in archive.data.model_system] == expected_steps
     for index, output in enumerate(archive.data.outputs):
         assert isinstance(output, TrajectoryOutputs)
         output.normalize(archive, LOGGER)
@@ -210,9 +210,13 @@ class TestWithCHGCARArchive:
         outputs = chgcar_archive.data.outputs
         assert len(outputs) == 13
         assert all(isinstance(output, TrajectoryOutputs) for output in outputs)
+        assert all(output.m_def is TrajectoryOutputs.m_def for output in outputs)
         assert [output.step for output in outputs] == list(range(1, 14))
         for index, output in enumerate(outputs):
-            assert output.model_system_ref is chgcar_archive.data.model_system[index]
+            assert (
+                output.model_system_ref.m_resolved()
+                is chgcar_archive.data.model_system[index]
+            )
         forces = outputs[-1].total_forces[0].value.to('eV/angstrom').magnitude
         assert forces[0][0] == pytest.approx(-0.001933)  # with_chgcar/OUTCAR:11684
         energy = outputs[-1].scf_steps.energies_total[-1].to('eV').magnitude
@@ -224,6 +228,28 @@ class TestWithCHGCARArchive:
             dataset_array = dataset[:]
             assert np.shape(dataset_array) == (10, 10, 10)
             assert dataset_array[9][9][9] == pytest.approx(0.18013097030e-05)
+
+    @pytest.mark.integration
+    @pytest.mark.parametrize('with_def_id', [False, True])
+    def test_native_output_definitions_and_sidecar_round_trip(
+        self, chgcar_archive, with_def_id
+    ):
+        archive = EntryArchive.m_from_dict(
+            chgcar_archive.m_to_dict(with_def_id=with_def_id),
+            m_context=chgcar_archive.m_context,
+        )
+        assert len(archive.data.outputs) == 13
+        assert all(
+            output.m_def is TrajectoryOutputs.m_def for output in archive.data.outputs
+        )
+        assert [output.step for output in archive.data.outputs] == list(range(1, 14))
+        for index, output in enumerate(archive.data.outputs):
+            assert (
+                output.model_system_ref.m_resolved() is archive.data.model_system[index]
+            )
+        with archive.data.outputs[-1].charge_density[0].value_h5_dataset as dataset:
+            assert dataset.shape == (10, 10, 10)
+            assert dataset[9, 9, 9] == pytest.approx(0.18013097030e-05)
 
 
 @pytest.mark.large_fixture

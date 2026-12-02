@@ -63,35 +63,6 @@ class Simulation(general.Simulation):
     add_mapping_annotation(model_method.DFT.m_def, TEXT_KEY, '.@')
     # gw method
     add_mapping_annotation(model_method.GW.m_def, TEXT_GW_KEY, '.@')
-    # electronic structure outputs
-    add_mapping_annotation(
-        outputs.Outputs.m_def,
-        TEXT_KEY,
-        (
-            'get_sections',
-            ['.@'],
-            dict(
-                include=[
-                    'energy',
-                    'energy_components',
-                    'forces',
-                    'eigenvalues',
-                    'humo',
-                    'lumo',
-                    'self_consistency',
-                ]
-            ),
-        ),
-    )
-    add_mapping_annotation(
-        outputs.Outputs.m_def,
-        TEXT_DOS_KEY,
-        (
-            'get_sections',
-            ['.@'],
-            dict(include=['total_dos_files', 'species_projected_dos_files']),
-        ),
-    )
 
 
 class Program(general.Program):
@@ -244,6 +215,33 @@ class Outputs(outputs.Outputs):
 
 class TrajectoryOutputs(Outputs, outputs.TrajectoryOutputs):
     """FHI-aims optimization output retaining the electronic-property mappings."""
+
+
+# Select the output type natively; scientific quantities retain their mappings.
+for key, included in [
+    (
+        TEXT_KEY,
+        [
+            'energy',
+            'energy_components',
+            'forces',
+            'eigenvalues',
+            'humo',
+            'lumo',
+            'self_consistency',
+        ],
+    ),
+    (TEXT_DOS_KEY, ['total_dos_files', 'species_projected_dos_files']),
+]:
+    for output_type, trajectory in [(Outputs, False), (TrajectoryOutputs, True)]:
+        add_mapping_annotation(
+            output_type.m_def,
+            key,
+            ('get_sections', ['.@'], dict(include=included, trajectory=trajectory)),
+        )
+    add_mapping_annotation(outputs.Outputs.model_system_ref, key, '.model_system_ref')
+    add_mapping_annotation(outputs.TrajectoryOutputs.step, key, '.source_step')
+add_mapping_annotation(model_system.ModelSystem.step, TEXT_KEY, '.source_step')
 
 
 class SCFSteps(outputs.SCFSteps):

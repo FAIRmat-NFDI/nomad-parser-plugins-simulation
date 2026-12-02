@@ -197,7 +197,7 @@ class TestSiGeometryOptimization(FHIAimsParserIntegrationSuite):
     ):
         restored = EntryArchive.m_from_dict(archive.m_to_dict(with_def_id=with_def_id))
         assert [output.step for output in restored.data.outputs] == [0, 1, 2, 3, 4]
-        assert [system.time_step for system in restored.data.model_system] == [
+        assert [system.step for system in restored.data.model_system] == [
             0,
             1,
             2,

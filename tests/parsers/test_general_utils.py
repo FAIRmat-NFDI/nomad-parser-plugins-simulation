@@ -456,3 +456,15 @@ class TestCalculateBandGapFromOccupations:
         # Unoccupied (< 0.5): [-2, 3]
         # Gap = -2 - (-3) = 1.0
         assert result['value'] == pytest.approx(1.0)
+
+
+def test_mapping_report_includes_native_variants_and_handles_shared_cycles():
+    file_parser = SimpleNamespace(
+        quantities=[SimpleNamespace(name='sample', sub_parser=None)]
+    )
+    root = _Mapper([])
+    variant = _Mapper(['sample'])
+    root._child_mappers = {'trajectory': variant}
+    variant._child_mappers = {'parent': root}
+    rows = create_mapping_table(file_parser, SimpleNamespace(mapper=root))
+    assert rows == [{'quantity': 'sample', 'mapped': True, 'mapping': ['sample']}]

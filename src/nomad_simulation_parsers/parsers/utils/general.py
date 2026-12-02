@@ -170,7 +170,17 @@ def create_mapping_table(  # noqa: PLR0915
         value = getattr(path, 'absolute_path', None) or getattr(path, 'path', None)
         return str(value) if value is not None else str(path)
 
-    def mapper_paths(mapper: Any) -> list[str]:
+    def mapper_children(mapper: Any):
+        # Native polymorphic section selections store variants separately from
+        # ordinary child mappers. Both participate in the mapping contract.
+        yield from getattr(mapper, 'mappers', [])
+        yield from getattr(mapper, '_child_mappers', {}).values()
+
+    def mapper_paths(mapper: Any, seen: set[int] | None = None) -> list[str]:
+        seen = set() if seen is None else seen
+        if id(mapper) in seen:
+            return []
+        seen.add(id(mapper))
         paths: list[str] = []
         paths.extend(getattr(mapper, 'all_paths', []))
         source = getattr(mapper, 'source', None)
@@ -195,11 +205,15 @@ def create_mapping_table(  # noqa: PLR0915
             )
             if path
         )
-        for child in getattr(mapper, 'mappers', []):
-            paths.extend(mapper_paths(child))
+        for child in mapper_children(mapper):
+            paths.extend(mapper_paths(child, seen))
         return paths
 
-    def mapper_function_names(mapper: Any) -> set[str]:
+    def mapper_function_names(mapper: Any, seen: set[int] | None = None) -> set[str]:
+        seen = set() if seen is None else seen
+        if id(mapper) in seen:
+            return set()
+        seen.add(id(mapper))
         names = set()
         source_transformer = getattr(
             getattr(mapper, 'source', None), 'transformer', None
@@ -209,8 +223,8 @@ def create_mapping_table(  # noqa: PLR0915
         function_name = getattr(mapper, 'function_name', None)
         if function_name:
             names.add(function_name)
-        for child in getattr(mapper, 'mappers', []):
-            names.update(mapper_function_names(child))
+        for child in mapper_children(mapper):
+            names.update(mapper_function_names(child, seen))
         return names
 
     def function_accesses(objects: Iterable[Any] | Any | None) -> dict[str, set[str]]:

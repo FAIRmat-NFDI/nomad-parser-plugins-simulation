@@ -60,6 +60,21 @@ frames (reactive or alchemical simulations).
 **Consolidate test helpers.** Put shared test assertions in the existing suite
 module (`tests/parsers/common.py`) rather than adding standalone helper files.
 
+**Map forward references from source records.** Populate `Outputs.model_system_ref`
+and `model_method_ref` with their source-proven targets. Outputs may reuse a
+system/method and need no mirrored step/time coordinates or reverse links there.
+Unmatched observations remain unlinked, even when output and structure counts
+coincide. Choose the output section type through its mapping annotations and map
+its step/reference quantities directly; do not rebuild scientific-property
+sections to change output types after mapping. Optional `ModelSystem.step`/`time`
+describe configuration provenance and structure-only chronology independently.
+
+The VASP native multipass mapping requires the polymorphic subsection preservation
+fix from `nomad-file-parser` PR #60. Keep that framework change in its dependency;
+refresh the normal dependency lock after it and the paired schema changes merge.
+Sidecar conversion receives the owning calculation kind as explicit source
+context and preserves source-step/reference metadata on the existing outputs.
+
 **Make varying behaviour configurable.** For behaviour that legitimately varies,
 prefer a configuration setting consistent with the existing ones (such as the
 trajectory-sampling rate) over a hard-coded policy.

@@ -16,9 +16,7 @@ def test_output_steps_round_trip_without_guessing_sparse_system_references(
     with_time, with_def_id
 ):
     archive = EntryArchive(
-        data=Simulation(
-            model_system=[ModelSystem(time_step=0), ModelSystem(time_step=10)]
-        )
+        data=Simulation(model_system=[ModelSystem(step=0), ModelSystem(step=10)])
     )
     parser = MDParser()
     parser.archive = archive

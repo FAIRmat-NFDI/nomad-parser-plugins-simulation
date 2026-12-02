@@ -41,9 +41,6 @@ from nomad_simulation_parsers.parsers.utils.general import (
     search_files,
     write_parsed_blocks,
 )
-from nomad_simulation_parsers.parsers.utils.trajectory import (
-    populate_optimization_steps,
-)
 from nomad_simulation_parsers.schema_packages import fhiaims
 
 from .common import ControlParser, GeometryParser
@@ -452,37 +449,43 @@ class FHIAimsOutMappingParser(TextMappingParser):
         return scf_steps
 
     def get_sections(self, source: dict[str, Any], **kwargs) -> list[dict[str, Any]]:
+        """Select source records before enriching them with association metadata."""
+        optimization = bool(source.get('geometry_optimization'))
+        if (
+            kwargs.get('trajectory') is not None
+            and kwargs['trajectory'] != optimization
+        ):
+            return []
         result = []
-        records = []
+        system_index = -1
         include = kwargs.get('include')
-        is_optimization = bool(source.get('geometry_optimization'))
-        record_id = 0
+        structure_keys = ['lattice_vectors', 'structure', 'sub_structure']
         for name in self._section_names:
             for data in source.get(name, []):
-                res = {}
+                has_structure = any(
+                    key in data.keys() and data.get(key, self.data.get(key)) is not None
+                    for key in structure_keys
+                )
+                if has_structure:
+                    system_index += 1
+                selected = {}
                 for key in data.keys():
                     if include and key not in include:
                         continue
-                    val = data.get(key, self.data.get(key))
-                    if val is not None:
-                        res[key] = val
-                if res:
-                    result.append(res)
-                    step = data.get('optimization_step')
-                    if is_optimization and name == 'full_scf':
-                        step = 0  # Initial configuration, before relaxation step 1.
-                    records.append((record_id, step))
-                record_id += 1
-        if is_optimization and include:
-            if 'structure' in include:
-                self._optimization_system_records = records
-            elif 'energy' in include:
-                self._optimization_output_records = records
-        # Stamp each frame with its index so the identity transformer attaches
-        # `particle_states` to the first (topology) frame only
-        # (FAIRmat-NFDI/nomad-simulations#474).
-        for index, res in enumerate(result):
-            res['frame_index'] = index
+                    value = data.get(key, self.data.get(key))
+                    if value is not None:
+                        selected[key] = value
+                # Association metadata must not create an otherwise absent section.
+                if not selected:
+                    continue
+                if optimization:
+                    selected['source_step'] = (
+                        0 if name == 'full_scf' else data.get('optimization_step')
+                    )
+                if has_structure:
+                    selected['model_system_ref'] = f'/data/model_system/{system_index}'
+                selected['frame_index'] = len(result)
+                result.append(selected)
         return result
 
 
@@ -685,15 +688,6 @@ class FHIAimsArchiveWriter(SimulationArchiveWriter):
                 self.archive.workflow2.method.single_point_convergence_targets = (
                     single_point_convergence_targets
                 )
-
-        if isinstance(self.archive.workflow2, GeometryOptimization):
-            populate_optimization_steps(
-                self.archive.data,
-                out_parser._optimization_system_records,
-                out_parser._optimization_output_records,
-                fhiaims.TrajectoryOutputs,
-                self.logger,
-            )
 
         gw_archive = self.child_archives.get('GW') if self.child_archives else None
         if gw_archive is not None:

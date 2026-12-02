@@ -55,13 +55,11 @@ class TestH5MDArchive(H5MDParserIntegrationSuite):
 
         systems = simulation.model_system
         assert len(systems) == 5
-        assert all(system.time_step is not None for system in systems)
+        assert all(system.step is not None for system in systems)
         assert all(system.time is not None for system in systems)
         for system in systems:
             matches = [
-                output
-                for output in simulation.outputs
-                if output.step == system.time_step
+                output for output in simulation.outputs if output.step == system.step
             ]
             for output in matches:
                 assert output.time == system.time
