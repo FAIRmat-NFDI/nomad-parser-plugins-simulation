@@ -3209,8 +3209,8 @@ wheels = [
 
 [[package]]
 name = "nomad-file-parser"
-version = "0.1.dev53+g138382681"
-source = { git = "https://github.com/FAIRmat-NFDI/nomad-file-parser.git?rev=develop#1383826813b47ec16e5185e98c2965aba81b6cf3" }
+version = "0.1.dev67+gf4daff398"
+source = { git = "https://github.com/FAIRmat-NFDI/nomad-file-parser.git?rev=develop#f4daff398860b9e04731c4727407ded6f654ea7b" }
 dependencies = [
     { name = "h5py" },
     { name = "jmespath" },
@@ -3373,8 +3373,8 @@ provides-extras = ["md", "dev"]
 
 [[package]]
 name = "nomad-simulations"
-version = "0.10.1.dev13+g7abb12501"
-source = { git = "https://github.com/FAIRmat-NFDI/nomad-simulations.git?rev=develop#7abb12501678e0f44d0da0482132fa68e51990e4" }
+version = "0.10.1.dev16+gb06f33210"
+source = { git = "https://github.com/FAIRmat-NFDI/nomad-simulations.git?rev=develop#b06f33210de16eb00fc754d356cbb864ba257e89" }
 dependencies = [
     { name = "matid" },
     { name = "nomad-lab", extra = ["infrastructure"] },
