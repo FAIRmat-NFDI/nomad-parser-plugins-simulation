@@ -35,7 +35,7 @@ def assert_identity_populated_once(archive: EntryArchive, topology_index: int) -
         f'`model_system` frames; expected exactly one (topology) frame. '
         f'Offending frame indices: {populated[:10]}'
     )
-    assert populated[0] == topology_index, (
+    assert populated[0] == topology_index % len(systems), (
         f'`particle_states` found on frame {populated[0]}, '
         f'expected the topology frame {topology_index}'
     )
@@ -91,7 +91,7 @@ class SimulationParserTestSuite(_SimulationParserSuite):
     require_periodic_boundary_conditions = False
 
     DEFAULT_REPRESENTATIVE = -1
-    DEFAULT_TOPOLOGY = 0
+    DEFAULT_TOPOLOGY = -1
 
     def assert_identity_populated_once(
         self, archive: EntryArchive, topology_index: int | None = None

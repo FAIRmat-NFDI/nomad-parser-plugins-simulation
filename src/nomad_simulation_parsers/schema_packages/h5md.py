@@ -204,6 +204,8 @@ add_mapping_annotation(
 )
 
 add_mapping_annotation(ModelSystem.positions, HDF5_KEY, '.positions')
+add_mapping_annotation(ModelSystem.time_step, HDF5_KEY, '.step')
+add_mapping_annotation(ModelSystem.time, HDF5_KEY, '.time')
 
 add_mapping_annotation(ModelSystem.velocities, HDF5_KEY, '.velocities')
 

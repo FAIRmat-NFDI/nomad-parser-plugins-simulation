@@ -159,7 +159,7 @@ def test_parse_trajectory_step_uses_atomic_particle_states():
         simulation=simulation,
     )
 
-    particle_states = simulation.model_system[0].particle_states
+    particle_states = simulation.model_system[-1].particle_states
     assert [type(state) for state in particle_states] == [AtomsState, AtomsState]
     assert [state.chemical_symbol for state in particle_states] == ['H', 'O']
 
@@ -181,6 +181,6 @@ def test_parse_trajectory_step_uses_cg_particle_states():
         simulation=simulation,
     )
 
-    particle_states = simulation.model_system[0].particle_states
+    particle_states = simulation.model_system[-1].particle_states
     assert [type(state) for state in particle_states] == [CGBeadState, CGBeadState]
     assert [state.bead_symbol for state in particle_states] == ['B1', 'monomer']

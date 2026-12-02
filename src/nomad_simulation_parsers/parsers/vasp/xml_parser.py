@@ -8,7 +8,6 @@ if TYPE_CHECKING:
 
 from nomad.datamodel import EntryArchive
 from nomad.units import ureg
-from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.mapping_parser import MetainfoParser, Path, XMLParser
 from nomad_simulations.schema_packages.general import Program, Simulation
 from nomad_simulations.schema_packages.workflow import (
@@ -25,6 +24,7 @@ from nomad_simulations.schema_packages.workflow.geometry_optimization import (
 )
 from nomad_simulations.schema_packages.workflow.single_point import SinglePointMethod
 
+from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
 from nomad_simulation_parsers.parsers.utils.general import (
     as_list,
     calculate_band_gap_from_occupations,
@@ -488,7 +488,7 @@ class VasprunParser(XMLParser):
         return functional_key_from_params(params)
 
 
-class XMLArchiveWriter(ArchiveWriter):
+class XMLArchiveWriter(SimulationArchiveWriter):
     def _has_electronic_outputs(self) -> bool:
         outputs = getattr(getattr(self.archive, 'data', None), 'outputs', None) or []
         for output in outputs:

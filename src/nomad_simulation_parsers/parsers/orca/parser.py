@@ -7,7 +7,6 @@ from nomad.datamodel.metainfo.workflow import Link, Task
 from nomad.parsing import MatchingParser
 from nomad.units import ureg
 from nomad.utils import get_logger
-from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.mapping_parser import MetainfoParser
 from nomad_file_parser.mapping_parser import TextParser as MappingTextParser
 from nomad_simulations.schema_packages.general import Program, Simulation
@@ -27,6 +26,7 @@ from nomad_simulations.schema_packages.workflow.general import (
     ForceConvergenceTarget,
 )
 
+from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
 from nomad_simulation_parsers.schema_packages import orca
 
 from .text_parser import OutReader
@@ -887,7 +887,6 @@ class OutParser(MappingTextParser):
         return {
             'is_converged': converged,
             'n_steps': n_steps,
-            'steps': list(range(n_steps)),
             'final_force_maximum': last_cycle.get('geom_opt_max_gradient'),
             'final_displacement_maximum': last_cycle.get('geom_opt_max_displacement'),
         }
@@ -963,7 +962,7 @@ class OutParser(MappingTextParser):
         return archive.workflow2
 
 
-class OrcaArchiveWriter(ArchiveWriter):
+class OrcaArchiveWriter(SimulationArchiveWriter):
     def write_to_archive(self) -> None:
         reload(orca)
 

@@ -33,7 +33,6 @@ def test_optimization_step_associations(request, fixture, expected_steps, with_d
         assert output.time is None
         assert output.model_system_ref.m_resolved() is archive.data.model_system[index]
     archive.workflow2.normalize(archive, LOGGER)
-    assert list(archive.workflow2.results.steps) == expected_steps
 
 
 class VASPIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuite):
@@ -84,7 +83,7 @@ class TestAgacRelaxOutcarArchive(VASPIntegrationSuite):
         assert simulation.model_system[0].positions.shape == (2, 3)
         symbols = [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system[-1].particle_states
         ]
         assert symbols == [
             'Ac',

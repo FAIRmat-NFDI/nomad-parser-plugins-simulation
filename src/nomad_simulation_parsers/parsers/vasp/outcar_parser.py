@@ -7,7 +7,7 @@ import re
 
 import numpy as np
 from nomad.units import ureg
-from nomad_file_parser import ArchiveWriter, Quantity, TextParser
+from nomad_file_parser import Quantity, TextParser
 from nomad_file_parser.mapping_parser import MetainfoParser, Path
 from nomad_file_parser.mapping_parser import TextParser as MappingTextParser
 from nomad_simulations.schema_packages.general import Program, Simulation
@@ -25,6 +25,7 @@ from nomad_simulations.schema_packages.workflow.geometry_optimization import (
 )
 from nomad_simulations.schema_packages.workflow.single_point import SinglePointMethod
 
+from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     write_parsed_blocks,
@@ -530,7 +531,7 @@ class OutcarParser(MappingTextParser):
         return [True, True, True]
 
 
-class OutcarArchiveWriter(ArchiveWriter):
+class OutcarArchiveWriter(SimulationArchiveWriter):
     def _get_single_point_convergence(
         self, parameters: dict[str, Any]
     ) -> list[EnergyConvergenceTarget]:

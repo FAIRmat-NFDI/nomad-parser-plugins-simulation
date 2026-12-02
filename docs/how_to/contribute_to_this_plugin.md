@@ -29,17 +29,27 @@ mutable flags on the parser instance — they have to be reset per parse and lea
 across reused parser instances. Instead resolve the context a transformer needs
 (for example a frame index) through the mapping annotation and pass it as an
 explicit argument. For per-frame identity, the frame builder stamps a
-`frame_index` on each frame and the identity transformer emits only when it is
-`0`.
+`frame_index` on each frame, so the identity transformer can select one frame
+without mutable parser flags.
 
 **Keep transform logic in the transformer.** Derive values in the annotated
 transformer functions driven by the mapping, not by imperatively
-post-processing `archive.data` in the `ArchiveWriter`.
+post-processing physical quantities in the `ArchiveWriter`. The shared
+`SimulationArchiveWriter` performs only the suite-wide representative placement
+policy after mapping: it selects the last frame and relocates an already shared
+identity/hierarchy payload there, preserving references into that payload.
+Use this base class for simulation archive writers; keep source transformations
+and property/structure association in their mappings.
 
 **Store per-particle identity once.** In a multi-frame `model_system` sequence —
 an MD trajectory or a geometry-optimization step series — the per-particle
-identity (`particle_states`) is frame-independent; attach it to the first
-(topology) frame only, so it is not duplicated per frame. Duplicating it scales
+identity (`particle_states`) is frame-independent; store it once on the last
+frame, alongside the representative hierarchy. This is the suite's explicit
+representative convention; other schema producers may select a different
+complete frame. The finalizer moves a payload only when it has a single carrier
+and compatible particle counts; it retains distinct per-frame payloads. Geometry,
+properties and output-to-structure links remain attached to their source records.
+Duplicating shared identity scales
 the archive and the Elasticsearch index document with `n_frames × n_particles`
 and can push a single entry past the Elasticsearch payload limit, failing the
 whole upload (see FAIRmat-NFDI/nomad-simulations#474). The convention is enforced

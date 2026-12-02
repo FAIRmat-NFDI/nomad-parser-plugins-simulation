@@ -25,7 +25,6 @@ from ase.data import atomic_numbers
 from ase.symbols import symbols2numbers
 from nomad.units import ureg
 from nomad.utils import get_logger
-from nomad_file_parser import ArchiveWriter
 from nomad_simulations.schema_packages import workflow
 from nomad_simulations.schema_packages.atoms_state import (
     AtomsState,
@@ -42,10 +41,12 @@ from nomad_simulations.schema_packages.outputs import (
 from nomad_simulations.schema_packages.properties.energies import BaseEnergy
 from nomad_simulations.schema_packages.properties.forces import BaseForce
 
+from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
+
 # from runschema.method import Interaction, Model
 
 
-class MDParser(ArchiveWriter):
+class MDParser(SimulationArchiveWriter):
     def __init__(self, **kwargs) -> None:
         self.info: dict[str, Any] = {}
         self.cum_max_atoms: int = 2500000

@@ -55,6 +55,16 @@ class TestH5MDArchive(H5MDParserIntegrationSuite):
 
         systems = simulation.model_system
         assert len(systems) == 5
+        assert all(system.time_step is not None for system in systems)
+        assert all(system.time is not None for system in systems)
+        for system in systems:
+            matches = [
+                output
+                for output in simulation.outputs
+                if output.step == system.time_step
+            ]
+            for output in matches:
+                assert output.time == system.time
         assert systems[0].n_particles == 728
         assert systems[0].positions.shape == (728, 3)
         assert systems[0].velocities.shape == (728, 3)
@@ -68,8 +78,8 @@ class TestH5MDArchive(H5MDParserIntegrationSuite):
         assert systems[0].dimensionality == 3
         assert systems[0].is_molecule() is False
 
-        assert len(systems[0].sub_systems) == 4
-        atoms_group = systems[0].sub_systems[0]
+        assert len(systems[-1].sub_systems) == 4
+        atoms_group = systems[-1].sub_systems[0]
         assert atoms_group.particle_states == []
         assert atoms_group.name == 'group_1ZNF'
         assert atoms_group.branch_label == 'molecule_group'
@@ -255,5 +265,5 @@ class TestH5MDArchive(H5MDParserIntegrationSuite):
             if system.particle_states
         ]
 
-        assert populated == [0]
-        assert archive.data.model_system[0].particle_states[100].chemical_symbol == 'H'
+        assert populated == [len(archive.data.model_system) - 1]
+        assert archive.data.model_system[-1].particle_states[100].chemical_symbol == 'H'

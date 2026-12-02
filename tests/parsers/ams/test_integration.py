@@ -23,10 +23,10 @@ class TestSCFArchive(AMSParserIntegrationSuite):
         simulation = archive.data
         assert simulation.program.version == '70630 2018-11-24'
         assert len(simulation.model_system) == 1
-        assert len(simulation.model_system[0].particle_states) == 11
+        assert len(simulation.model_system[-1].particle_states) == 11
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system[-1].particle_states
         ] == ['C'] * 6 + ['H'] * 5
         assert simulation.model_system[0].positions.shape == (11, 3)
         assert simulation.model_system[0].positions.to('bohr').magnitude[
@@ -66,7 +66,7 @@ class TestBandArchive(AMSParserIntegrationSuite):
         assert len(simulation.model_system) == 1
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system[-1].particle_states
         ] == ['Cs', 'Cl']
         assert simulation.model_system[0].positions.shape == (2, 3)
         output = simulation.outputs[0]
@@ -92,7 +92,7 @@ class TestDOSArchive(AMSParserIntegrationSuite):
         simulation = archive.data
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system[-1].particle_states
         ] == ['Ni', 'O']
         assert len(simulation.outputs) == 1
         output = simulation.outputs[0]
@@ -120,7 +120,7 @@ class TestRestrictedDOSArchive(AMSParserIntegrationSuite):
         simulation = archive.data
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system[-1].particle_states
         ] == ['Ni', 'O']
         assert len(simulation.outputs) == 1
         output = simulation.outputs[0]
@@ -196,7 +196,7 @@ class TestADFArchive(AMSParserIntegrationSuite):
         assert len(archive.data.model_system) == 1
         assert [
             state.chemical_symbol
-            for state in archive.data.model_system[0].particle_states
+            for state in archive.data.model_system[-1].particle_states
         ] == ['O', 'O']
         position = archive.data.model_system[0].positions.to('bohr').magnitude
         assert position[1, 0] == approx(-3.1867335262123166)

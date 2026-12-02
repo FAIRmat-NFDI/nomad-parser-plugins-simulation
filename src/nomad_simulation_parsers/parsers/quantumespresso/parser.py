@@ -14,7 +14,6 @@ from nomad.datamodel.metainfo.workflow import Link, TaskReference
 from nomad.parsing import MatchingParser
 from nomad.units import ureg
 from nomad.utils import get_logger
-from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.mapping_parser import (
     MetainfoParser,
     Path,
@@ -29,6 +28,7 @@ from nomad_simulations.schema_packages.workflow import (
 )
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
 from nomad_simulation_parsers.parsers.utils.general import (
     link_outputs_to_model_systems,
     search_files,
@@ -271,7 +271,7 @@ class MainfileXMLParser(XMLParser):
             yield writer
 
 
-class QuantumEspressoArchiveWriter(ArchiveWriter):
+class QuantumEspressoArchiveWriter(SimulationArchiveWriter):
     """
     Wrapper for the program-specific archive writer.
     """

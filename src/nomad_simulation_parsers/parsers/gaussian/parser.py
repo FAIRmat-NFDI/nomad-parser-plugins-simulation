@@ -15,9 +15,9 @@ from nomad.parsing.file_parser.mapping_parser import MetainfoParser
 from nomad.parsing.file_parser.mapping_parser import TextParser as MappingTextParser
 from nomad.units import ureg
 from nomad.utils import get_logger
-from nomad_file_parser import ArchiveWriter
 from nomad_simulations.schema_packages.general import Simulation
 
+from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
 from nomad_simulation_parsers.schema_packages import gaussian
 
 from .text_parser import GaussianOutReader
@@ -279,7 +279,7 @@ class OutParser(MappingTextParser):
         return systems
 
 
-class GaussianArchiveWriter(ArchiveWriter):
+class GaussianArchiveWriter(SimulationArchiveWriter):
     def write_to_archive(self):
 
         reader = OutParser(text_parser=GaussianOutReader())

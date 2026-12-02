@@ -6,7 +6,6 @@ import numpy as np
 from nomad.datamodel.datamodel import EntryArchive
 from nomad.parsing import MatchingParser
 from nomad.units import ureg
-from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.mapping_parser import (
     MetainfoParser,
     TextParser,
@@ -36,6 +35,7 @@ from structlog.stdlib import (
     BoundLogger,
 )
 
+from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     search_files,
@@ -763,7 +763,7 @@ class SpeciesXMLParser(XMLParser):
         return np.array(orders, dtype=np.int32)
 
 
-class ExcitingArchiveWriter(ArchiveWriter):
+class ExcitingArchiveWriter(SimulationArchiveWriter):
     def write_to_archive(self) -> None:  # noqa: PLR0912, PLR0915
         maindir = os.path.dirname(self.mainfile)
         mainbase = os.path.basename(self.mainfile)

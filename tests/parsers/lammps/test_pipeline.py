@@ -44,9 +44,9 @@ class TestLammpsPipeline(SimulationParserPipelineTestSuite):
         assert len(systems) == 4
         assert np.shape(systems[0].positions) == (1134, 3)
         assert systems[0].n_particles == 1134
-        assert systems[0].particle_states[100].chemical_symbol == 'H'
-        assert systems[0].particle_states[100].label == 'H'
-        assert_identity_populated_once(normalized, topology_index=0)
+        assert systems[-1].particle_states[100].chemical_symbol == 'H'
+        assert systems[-1].particle_states[100].label == 'H'
+        assert_identity_populated_once(normalized, topology_index=-1)
         assert systems[2].positions[567][1].to('angstrom').magnitude == approx(-5.88475)
         assert systems[3].lattice_vectors[2][2].to('angstrom').magnitude == approx(
             21.468
@@ -58,7 +58,7 @@ class TestLammpsPipeline(SimulationParserPipelineTestSuite):
 
     def test_methyl_naphthalene_molecular_hierarchy(self, methyl_naphthalene_archive):
         normalized = normalize_archive(methyl_naphthalene_archive)
-        groups = normalized.data.model_system[0].sub_systems
+        groups = normalized.data.model_system[-1].sub_systems
 
         assert len(groups) == 1
         assert groups[0].particle_states == []

@@ -9,7 +9,6 @@ from netCDF4 import Dataset
 from nomad.datamodel import EntryArchive
 from nomad.parsing.parser import MatchingParser
 from nomad.units import ureg
-from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.mapping_parser import (
     MappingParser,
     MetainfoParser,
@@ -18,6 +17,7 @@ from nomad_file_parser.mapping_parser import (
 from nomad_simulations.schema_packages.general import Program, Simulation
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
 from nomad_simulation_parsers.parsers.utils.general import write_parsed_blocks
 from nomad_simulation_parsers.schema_packages import yambo
 
@@ -310,7 +310,7 @@ class YamboMainfileParser(TextParser):
         return [dict(value=value)]
 
 
-class YamboArchiveWriter(ArchiveWriter):
+class YamboArchiveWriter(SimulationArchiveWriter):
     def write_to_archive(self):
         data = Simulation(program=Program(name='YAMBO'))
 

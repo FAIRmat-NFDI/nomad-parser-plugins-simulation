@@ -49,11 +49,11 @@ class TestLammpsMethylNaphthaleneArchive(LammpsMDIntegrationSuite):
         assert len(simulation.model_system) == 4
         assert simulation.model_system[0].positions.shape == (1134, 3)
         assert simulation.model_system[0].bond_list.shape[1] == 2
-        assert simulation.model_system[0].particle_states[100].chemical_symbol == 'H'
+        assert simulation.model_system[-1].particle_states[100].chemical_symbol == 'H'
         self.assert_identity_populated_once(archive)
 
     def test_archive_has_valid_particle_indices(self, archive):
-        system = archive.data.model_system[0]
+        system = archive.data.model_system[-1]
         assert system.sub_systems
         for group in system.sub_systems:
             assert np.all(group.particle_indices >= 0)
@@ -88,8 +88,8 @@ class TestLammpsHexaneArchive(LammpsMDIntegrationSuite):
         assert system.lattice_vectors[1][1].to('nanometer').magnitude == approx(2.24235)
         assert system.periodic_boundary_conditions == [True, True, True]
         assert simulation.model_system[80].particle_states == []
-        assert simulation.model_system[0].particle_states[91].chemical_symbol == 'H'
-        assert simulation.model_system[0].particle_states[94].chemical_symbol == 'C'
+        assert simulation.model_system[-1].particle_states[91].chemical_symbol == 'H'
+        assert simulation.model_system[-1].particle_states[94].chemical_symbol == 'C'
         assert simulation.model_system[0].bond_list[200, 0] == 194
         self.assert_identity_populated_once(archive)
 
@@ -103,7 +103,7 @@ class TestLammpsPolymerMeltArchive(LammpsParserIntegrationSuite):
         assert len(simulation.model_system) == 159
         assert simulation.model_method
 
-        topology = simulation.model_system[0]
+        topology = simulation.model_system[-1]
         assert topology.positions.shape == (7200, 3)
         assert topology.n_particles == 7200
         lattice_length = topology.lattice_vectors[0][0].to('nanometer').magnitude
@@ -154,7 +154,7 @@ class TestLammpsDcdArchive(LammpsMDIntegrationSuite):
         simulation = archive.data
         assert len(simulation.model_system) == 201
 
-        topology = simulation.model_system[0]
+        topology = simulation.model_system[-1]
         assert topology.positions.shape == (320, 3)
         assert topology.n_particles == 320
         assert len(topology.particle_states) == 320
@@ -172,7 +172,7 @@ class TestLammpsMethaneXyzArchive(LammpsMDIntegrationSuite):
         simulation = archive.data
         assert len(simulation.model_system) == 201
 
-        topology = simulation.model_system[0]
+        topology = simulation.model_system[-1]
         assert topology.positions.shape == (320, 3)
         assert topology.n_particles == 320
         assert len(topology.particle_states) == 320

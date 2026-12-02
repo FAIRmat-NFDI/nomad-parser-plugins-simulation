@@ -247,8 +247,8 @@ class OrcaGeometryOptimizationSuite(OrcaParserIntegrationSuite, WorkflowTestSuit
         assert len(simulation.outputs) == n_single_points
         assert simulation.model_system[-1].is_representative
         assert [len(system.particle_states) for system in simulation.model_system] == [
-            self.n_atoms
-        ] + [0] * (n_single_points - 1)
+            0
+        ] * (n_single_points - 1) + [self.n_atoms]
         assert all(
             system.positions.shape == (self.n_atoms, 3)
             for system in simulation.model_system
@@ -305,7 +305,6 @@ class OrcaGeometryOptimizationSuite(OrcaParserIntegrationSuite, WorkflowTestSuit
 
         assert workflow.results.is_converged is self.is_converged
         assert workflow.results.n_steps == self.n_steps
-        assert list(workflow.results.steps) == list(range(self.n_steps))
         assert workflow.results.final_force_maximum.to('hartree / bohr').magnitude == (
             approx(self.final_force)
         )

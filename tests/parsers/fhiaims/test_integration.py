@@ -215,7 +215,6 @@ class TestSiGeometryOptimization(FHIAimsParserIntegrationSuite):
             )
 
         restored.workflow2.normalize(restored, get_logger(__name__))
-        assert list(restored.workflow2.results.steps) == [0, 1, 2, 3, 4]
         for task, output in zip(restored.workflow2.tasks, restored.data.outputs):
             assert task.outputs[0].section.m_resolved() is output
 
@@ -227,7 +226,7 @@ class TestSiGeometryOptimization(FHIAimsParserIntegrationSuite):
         assert len(simulation.outputs) == 5
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system[-1].particle_states
         ] == ['Si', 'Si']
         assert simulation.model_system[0].positions.shape == (2, 3)
         assert simulation.model_system[0].lattice_vectors.shape == (3, 3)

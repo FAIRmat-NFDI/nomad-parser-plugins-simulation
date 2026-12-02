@@ -6,11 +6,11 @@ from ase.io import read
 from nomad.datamodel import EntryArchive
 from nomad.parsing.parser import MatchingParser
 from nomad.units import ureg
-from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.mapping_parser import MetainfoParser, TextParser
 from nomad_simulations.schema_packages.general import Program, Simulation
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     write_parsed_blocks,
@@ -483,7 +483,7 @@ class OctopusInfoParser(OctopusEigenvalueParser):
     pass
 
 
-class OctopusArchiveWriter(ArchiveWriter):
+class OctopusArchiveWriter(SimulationArchiveWriter):
     mainfile_parser = OctopusMainfileParser(text_parser=OutParser())
     archive_parser = OctopusMetainfoParser()
     info_parser = OctopusInfoParser(text_parser=InfoParser())

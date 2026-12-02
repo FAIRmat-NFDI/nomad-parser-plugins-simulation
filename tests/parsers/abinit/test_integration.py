@@ -160,7 +160,7 @@ class TestZrO2GWArchive(AbinitParserIntegrationSuite):
         assert len(simulation.model_system) == 1
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system[-1].particle_states
         ] == ['Zr', 'O', 'O']
         assert len(simulation.outputs) == 1
         assert simulation.outputs[0].electronic_band_structures[0].value.shape == (

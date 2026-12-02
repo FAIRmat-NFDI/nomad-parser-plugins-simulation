@@ -9,7 +9,6 @@ from nomad.datamodel.datamodel import EntryArchive
 from nomad.datamodel.metainfo.workflow import Link, TaskReference
 from nomad.parsing import MatchingParser
 from nomad.units import ureg
-from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.mapping_parser import MetainfoParser
 from nomad_file_parser.mapping_parser import TextParser as TextMappingParser
 from nomad_simulations.schema_packages.general import Program, Simulation
@@ -36,6 +35,7 @@ from nomad_simulation_parsers.parsers.fhiaims.out_parser import (
     FHIAimsOutFileParserLine,
 )
 from nomad_simulation_parsers.parsers.phonopy.parser import phonopy_obj_to_archive
+from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     search_files,
@@ -486,7 +486,7 @@ class FHIAimsOutMappingParser(TextMappingParser):
         return result
 
 
-class FHIAimsArchiveWriter(ArchiveWriter):
+class FHIAimsArchiveWriter(SimulationArchiveWriter):
     annotation_key: str = fhiaims.TEXT_KEY
     line_parsing: bool = False
     geometry_parser = GeometryParser()

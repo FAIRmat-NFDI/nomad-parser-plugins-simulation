@@ -7,7 +7,6 @@ import ase.io
 import numpy as np
 from nomad.datamodel import EntryArchive
 from nomad.parsing import MatchingParser
-from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.file_parser import FileParser
 from nomad_file_parser.mapping_parser import (
     MappingParser,
@@ -17,6 +16,7 @@ from nomad_file_parser.mapping_parser import (
 from nomad_simulations.schema_packages.general import Program, Simulation
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
 from nomad_simulation_parsers.parsers.utils.general import (
     search_files,
     write_parsed_blocks,
@@ -300,7 +300,7 @@ class LobsterMetainfoParser(MetainfoParser):
     pass
 
 
-class LobsterArchiveWriter(ArchiveWriter):
+class LobsterArchiveWriter(SimulationArchiveWriter):
     code_name = 'LOBSTER'
     mainfile_parser = LobsterMainfileParser()
     metainfo_parser = LobsterMetainfoParser()

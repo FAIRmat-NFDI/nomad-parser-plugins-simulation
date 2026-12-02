@@ -5,7 +5,6 @@ import numpy as np
 from nomad.datamodel import EntryArchive
 from nomad.parsing.parser import MatchingParser
 from nomad.units import ureg
-from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.mapping_parser import MetainfoParser, TextParser
 from nomad_simulations.schema_packages.general import Program, Simulation
 from nomad_simulations.schema_packages.workflow.general import (
@@ -25,6 +24,7 @@ from nomad_simulations.schema_packages.workflow.single_point import (
 )
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     link_outputs_to_model_systems,
@@ -313,7 +313,7 @@ class AMSMetainfoParser(MetainfoParser):
     pass
 
 
-class AMSArchiveWriter(ArchiveWriter):
+class AMSArchiveWriter(SimulationArchiveWriter):
     mainfile_parser = MainfileParser(text_parser=OutParser())
     metainfo_parser = AMSMetainfoParser()
     rkf_parser = RKFParser(text_parser=RKFTextParser())
