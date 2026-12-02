@@ -56,7 +56,7 @@ md = [
     "nomad-simulations[md] @ git+https://github.com/FAIRmat-NFDI/nomad-simulations.git@develop",
     "MDAnalysis>=2.4.0",
 ]
-dev = ["ruff", "pytest", "structlog", "mypy>=2.3.1", "types-PyYAML"]
+dev = ["ruff", "pytest", "structlog", "mypy>=2.3.1", "types-PyYAML", "ty>=1.0.0"]
 
 [tool.ruff]
 # Exclude a variety of commonly ignored directories.
@@ -213,3 +213,13 @@ follow_untyped_imports = true
 module = ["MDAnalysis.*", "panedr.*", "scipy.*"]
 follow_untyped_imports = true
 follow_imports = "silent"
+
+[tool.ty.src]
+include = ["src/nomad_simulation_parsers"]
+
+[tool.ty.environment]
+extra-paths = ["../nomad-FAIR"]
+
+[tool.ty.analysis]
+replace-imports-with-any = ["nomad", "nomad.**"]
+
