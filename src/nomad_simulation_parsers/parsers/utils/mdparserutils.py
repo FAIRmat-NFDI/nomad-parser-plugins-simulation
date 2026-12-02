@@ -25,6 +25,7 @@ from ase.data import atomic_numbers
 from ase.symbols import symbols2numbers
 from nomad.units import ureg
 from nomad.utils import get_logger
+from nomad_file_parser import ArchiveWriter
 from nomad_simulations.schema_packages import workflow
 from nomad_simulations.schema_packages.atoms_state import (
     AtomsState,
@@ -41,12 +42,10 @@ from nomad_simulations.schema_packages.outputs import (
 from nomad_simulations.schema_packages.properties.energies import BaseEnergy
 from nomad_simulations.schema_packages.properties.forces import BaseForce
 
-from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
-
 # from runschema.method import Interaction, Model
 
 
-class MDParser(SimulationArchiveWriter):
+class MDParser(ArchiveWriter):
     def __init__(self, **kwargs) -> None:
         self.info: dict[str, Any] = {}
         self.cum_max_atoms: int = 2500000
@@ -281,12 +280,8 @@ class MDParser(SimulationArchiveWriter):
 
         lattice_vectors = data.pop('lattice_vectors')
         periodic_boundary_conditions = data.pop('periodic_boundary_conditions')
-        # Particle identity is frame-independent, so the caller passes `labels` only
-        # for the topology frame; other trajectory frames get no `particle_states`.
-        # This avoids storing `n_particles` identity records per frame, which
-        # otherwise bloats the archive and the Elasticsearch index doc (see
-        # FAIRmat-NFDI/nomad-simulations#474). The shared constructor returns []
-        # for missing/empty labels, so no guard is needed.
+        # Producers supply invariant labels only on their selected representative.
+        # Per-frame identity is supported when the source reports changing states.
         particle_labels = data.pop('labels', [])
         dimensions = data.pop('dimensions')
 

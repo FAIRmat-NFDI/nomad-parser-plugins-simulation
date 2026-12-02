@@ -109,9 +109,9 @@ class TestGromacsWaterArchive(GromacsParserIntegrationSuite):
 
         system = simulation.model_system[-1]
         assert system.positions is not None
-        assert simulation.model_system[0].bond_list is not None
-        assert simulation.model_system[0].bond_list.shape[1] == 2
-        assert simulation.model_system[0].bond_list.shape[0] == 432
+        assert simulation.model_system[-1].bond_list is not None
+        assert simulation.model_system[-1].bond_list.shape[1] == 2
+        assert simulation.model_system[-1].bond_list.shape[0] == 432
         assert system.sub_systems
 
     def test_force_field_includes_particle_parameters(self, archive):
@@ -439,7 +439,7 @@ class TestGromacsFeTestArchive(GromacsParserIntegrationSuite):
             first_system.lattice_vectors[2][2].to('nanometer').magnitude,
             2.469330073751052,
         )
-        assert first_system.bond_list[200, 0] == 289
+        assert second_system.bond_list[200, 0] == 289
         assert simulation.model_method[0].contributions
 
 

@@ -79,7 +79,7 @@ class TestQuantumEspressoTextMapping:
             ),
             [[2.0, 0.0, 0.0]],
         )
-        assert parser.get_topology_value({'frame_index': 1, 'x': [1]}) is None
+        assert parser.get_topology_value({'is_representative': False, 'x': [1]}) is None
         assert parser.get_periodic_boundary_conditions(
             {'simulation_cell': np.eye(3)}
         ) == [True, True, True]

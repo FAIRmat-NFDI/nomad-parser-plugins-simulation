@@ -7,6 +7,7 @@ from nomad.datamodel import EntryArchive
 from nomad.parsing import MatchingParser
 from nomad.units import ureg
 from nomad.utils import get_logger
+from nomad_file_parser import ArchiveWriter
 from nomad_simulations.schema_packages.general import Program, Simulation
 from nomad_simulations.schema_packages.model_system import (
     AlternativeRepresentation,
@@ -16,8 +17,6 @@ from nomad_simulations.schema_packages.model_system import (
 from nomad_simulations.schema_packages.outputs import Outputs
 from phonopy.physical_units import get_physical_units
 from structlog.stdlib import BoundLogger
-
-from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
 
 from .calculator import PhononProperties
 
@@ -188,7 +187,7 @@ def phonopy_obj_to_dict(
     return results
 
 
-class PhonopyArchiveWriter(SimulationArchiveWriter):
+class PhonopyArchiveWriter(ArchiveWriter):
     def write_to_archive(self):
         mainfile = os.path.abspath(self.mainfile)
         mainfile_dir = os.path.dirname(mainfile)

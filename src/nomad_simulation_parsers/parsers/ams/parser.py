@@ -5,6 +5,7 @@ import numpy as np
 from nomad.datamodel import EntryArchive
 from nomad.parsing.parser import MatchingParser
 from nomad.units import ureg
+from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.mapping_parser import MetainfoParser, TextParser
 from nomad_simulations.schema_packages.general import Program, Simulation
 from nomad_simulations.schema_packages.workflow.general import (
@@ -24,7 +25,7 @@ from nomad_simulations.schema_packages.workflow.single_point import (
 )
 from structlog.stdlib import BoundLogger
 
-from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
+from nomad_simulation_parsers.parsers.utils.frames import representative_frames
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     link_outputs_to_model_systems,
@@ -57,18 +58,17 @@ class MainfileParser(TextParser):
         if source is None:
             return []
         configurations = source if isinstance(source, list) else [source]
-        for frame_index, configuration in enumerate(configurations):
-            if hasattr(configuration, '__setitem__'):
-                configuration['frame_index'] = frame_index
-        return configurations
+        return representative_frames(
+            {key: frame.get(key) for key in ['labels_positions', 'lattice_vectors']}
+            for frame in configurations
+            if frame.get('labels_positions') is not None
+        )
 
-    def get_topology_labels(self, labels: Any = None, frame_index: int = 0) -> Any:
-        # Particle identity is frame-independent. Keep it on the topology frame
-        # only, while positions and other frame-dependent values remain on every
-        # geometry-optimization or trajectory frame.
-        if frame_index:
-            return None
-        return labels
+    def get_topology_labels(
+        self, labels: Any = None, is_representative: bool = True
+    ) -> Any:
+        """Return invariant labels only for the selected source frame."""
+        return labels if is_representative else None
 
     def get_functional_key(self, source: dict[str, Any]) -> str | None:
         for rung in ('MGGA', 'GGA', 'LDA'):
@@ -313,7 +313,7 @@ class AMSMetainfoParser(MetainfoParser):
     pass
 
 
-class AMSArchiveWriter(SimulationArchiveWriter):
+class AMSArchiveWriter(ArchiveWriter):
     mainfile_parser = MainfileParser(text_parser=OutParser())
     metainfo_parser = AMSMetainfoParser()
     rkf_parser = RKFParser(text_parser=RKFTextParser())

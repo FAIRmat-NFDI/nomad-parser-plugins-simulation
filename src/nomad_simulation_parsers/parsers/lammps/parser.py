@@ -322,8 +322,7 @@ class LammpsArchiveWriter(MDParser):
             # LAMMPS default is 3D.
             dimension = self._log_parser.get('dimension', 3)
 
-            # Extract bond list for first frame only
-            # TODO: add link to this in other frames
+            # Read invariant bonds once; store them on the representative frame.
             if traj_n == 0:
                 _extract_bond_list()
 
@@ -332,18 +331,18 @@ class LammpsArchiveWriter(MDParser):
                 'periodic_boundary_conditions': self.traj_parsers.eval(
                     'get_pbc', traj_n
                 ),
-                # Particle identity is identical in every frame; attach labels only to
-                # the first (topology) frame so `particle_states` is stored and indexed
-                # once, not per frame (FAIRmat-NFDI/nomad-simulations#474).
                 'labels': self.traj_parsers.eval('get_atom_labels', traj_n)
-                if traj_n == 0
+                if traj_n == len(self.trajectory_steps) - 1
                 else None,
+                'is_representative': traj_n == len(self.trajectory_steps) - 1,
                 'n_particles': self.traj_parsers.eval('get_n_atoms', traj_n),
                 'positions': self.apply_unit(
                     self.traj_parsers.eval('get_positions', traj_n), 'distance'
                 ),
                 'velocities': velocities,
-                'bond_list': self._bond_list if self._bond_list else None,
+                'bond_list': self._bond_list
+                if traj_n == len(self.trajectory_steps) - 1 and self._bond_list
+                else None,
                 'dimensions': dimension,
             }
             source_step = self._source_trajectory_step(traj_n)
@@ -464,7 +463,7 @@ class LammpsArchiveWriter(MDParser):
             )
             return system
 
-        simulation.model_system[0].sub_systems.extend(
+        simulation.model_system[-1].sub_systems.extend(
             to_model_system(group) for group in hierarchy.values()
         )
 

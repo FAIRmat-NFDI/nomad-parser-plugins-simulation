@@ -194,7 +194,11 @@ add_mapping_annotation(ModelSystem.n_particles, HDF5_KEY, '.n_particles')
 add_mapping_annotation(
     ModelSystem.bond_list,
     HDF5_KEY,
-    ('get_top_system_quantity', ['.@'], dict(path='connectivity.bonds')),
+    (
+        'get_top_system_quantity',
+        ['.@'],
+        dict(path='connectivity.bonds', representative_only=True),
+    ),
 )
 
 add_mapping_annotation(
@@ -206,6 +210,7 @@ add_mapping_annotation(
 add_mapping_annotation(ModelSystem.positions, HDF5_KEY, '.positions')
 add_mapping_annotation(ModelSystem.step, HDF5_KEY, '.step')
 add_mapping_annotation(ModelSystem.time, HDF5_KEY, '.time')
+add_mapping_annotation(ModelSystem.is_representative, HDF5_KEY, '.is_representative')
 
 add_mapping_annotation(ModelSystem.velocities, HDF5_KEY, '.velocities')
 

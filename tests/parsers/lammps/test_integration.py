@@ -48,7 +48,7 @@ class TestLammpsMethylNaphthaleneArchive(LammpsMDIntegrationSuite):
 
         assert len(simulation.model_system) == 4
         assert simulation.model_system[0].positions.shape == (1134, 3)
-        assert simulation.model_system[0].bond_list.shape[1] == 2
+        assert simulation.model_system[-1].bond_list.shape[1] == 2
         assert simulation.model_system[-1].particle_states[100].chemical_symbol == 'H'
         self.assert_identity_populated_once(archive)
 
@@ -90,7 +90,7 @@ class TestLammpsHexaneArchive(LammpsMDIntegrationSuite):
         assert simulation.model_system[80].particle_states == []
         assert simulation.model_system[-1].particle_states[91].chemical_symbol == 'H'
         assert simulation.model_system[-1].particle_states[94].chemical_symbol == 'C'
-        assert simulation.model_system[0].bond_list[200, 0] == 194
+        assert simulation.model_system[-1].bond_list[200, 0] == 194
         self.assert_identity_populated_once(archive)
 
 

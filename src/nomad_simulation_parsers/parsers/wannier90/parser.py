@@ -9,6 +9,7 @@ from nomad.datamodel import EntryArchive
 from nomad.datamodel.metainfo.workflow import TaskReference
 from nomad.parsing.parser import MatchingParser
 from nomad.units import ureg
+from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.mapping_parser import MetainfoParser, TextParser
 from nomad_file_parser.text_parser import DataTextParser
 from nomad_simulations.schema_packages.general import Program, Simulation
@@ -16,7 +17,6 @@ from nomad_simulations.schema_packages.workflow import SinglePoint
 from nomad_simulations.schema_packages.workflow.dmft import DFTTBDMFTWorkflow
 from structlog.stdlib import BoundLogger
 
-from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
 from nomad_simulation_parsers.parsers.utils.general import (
     search_files,
     write_parsed_blocks,
@@ -369,7 +369,7 @@ class WInTextParser(TextParser):
         return states
 
 
-class WannierArchiveWriter(SimulationArchiveWriter):
+class WannierArchiveWriter(ArchiveWriter):
     """
     Archive writer for Wannier90 calculations.
 

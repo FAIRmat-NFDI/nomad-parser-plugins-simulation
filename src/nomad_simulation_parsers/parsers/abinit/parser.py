@@ -8,7 +8,7 @@ from ase.data import chemical_symbols
 from nomad.datamodel import EntryArchive
 from nomad.parsing.parser import MatchingParser
 from nomad.units import ureg
-from nomad_file_parser import DataTextParser
+from nomad_file_parser import ArchiveWriter, DataTextParser
 from nomad_file_parser.mapping_parser import MetainfoParser, TextParser
 from nomad_simulations.schema_packages.general import Program, Simulation
 from nomad_simulations.schema_packages.workflow import (
@@ -27,7 +27,6 @@ from nomad_simulations.schema_packages.workflow.geometry_optimization import (
 from nomad_simulations.schema_packages.workflow.single_point import SinglePointMethod
 from structlog.stdlib import BoundLogger
 
-from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     write_parsed_blocks,
@@ -719,7 +718,7 @@ class DosParser(TextParser):
         return dos
 
 
-class AbinitArchiveWriter(SimulationArchiveWriter):
+class AbinitArchiveWriter(ArchiveWriter):
     code_name = 'ABINIT'
     annotation_key = abinit.OUT_KEY
 

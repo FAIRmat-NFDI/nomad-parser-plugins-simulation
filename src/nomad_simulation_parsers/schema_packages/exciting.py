@@ -201,6 +201,9 @@ class APWPlaneWaveBasisSet(basis_set.APWPlaneWaveBasisSet):
 
 
 class ModelSystem(model_system.ModelSystem):
+    add_mapping_annotation(
+        model_system.ModelSystem.is_representative, INFO_KEY, '.is_representative'
+    )
     add_mapping_annotations(
         (model_system.ModelSystem.positions, INFO_KEY, '.positions'),
         (

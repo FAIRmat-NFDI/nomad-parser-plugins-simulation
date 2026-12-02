@@ -52,7 +52,7 @@ class TestLammpsPipeline(SimulationParserPipelineTestSuite):
             21.468
         )
         assert systems[3].periodic_boundary_conditions == [True, True, True]
-        assert_approx(systems[0].bond_list[200], np.array([189, 192]))
+        assert_approx(systems[-1].bond_list[200], np.array([189, 192]))
         assert systems[0].dimensionality == 3
         assert systems[0].is_molecule() is False
 

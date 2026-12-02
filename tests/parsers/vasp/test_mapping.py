@@ -90,7 +90,7 @@ class TestOutcarMapping:
             {'label': 'Si'},
             {'label': 'O'},
         ]
-        assert parser.get_atoms([1], [['PAW', 'Si']], frame_index=1) == []
+        assert parser.get_atoms([1], [['PAW', 'Si']], is_representative=False) == []
         assert parser.get_periodic_boundary_conditions() == [True, True, True]
 
     def test_maps_eigenvalues_and_band_gaps(self):
@@ -272,7 +272,7 @@ class TestVasprunMapping:
         assert parser.get_atoms(
             [{'@name': 'atoms', 'set': {'rc': [{'c': ['Si']}, {'c': ['O']}]}}]
         ) == [{'label': 'Si'}, {'label': 'O'}]
-        assert parser.get_atoms([], frame_index=1) == []
+        assert parser.get_atoms([], is_representative=False) == []
         assert parser.get_positions([[0.5, 0.0, 0.0]], np.eye(3)).tolist() == [
             [0.5, 0.0, 0.0]
         ]

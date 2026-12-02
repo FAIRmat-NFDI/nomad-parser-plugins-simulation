@@ -9,6 +9,7 @@ from nomad.datamodel.datamodel import EntryArchive
 from nomad.datamodel.metainfo.workflow import Link, TaskReference
 from nomad.parsing import MatchingParser
 from nomad.units import ureg
+from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.mapping_parser import MetainfoParser
 from nomad_file_parser.mapping_parser import TextParser as TextMappingParser
 from nomad_simulations.schema_packages.general import Program, Simulation
@@ -35,7 +36,7 @@ from nomad_simulation_parsers.parsers.fhiaims.out_parser import (
     FHIAimsOutFileParserLine,
 )
 from nomad_simulation_parsers.parsers.phonopy.parser import phonopy_obj_to_archive
-from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
+from nomad_simulation_parsers.parsers.utils.frames import representative_frames
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     search_files,
@@ -120,14 +121,11 @@ class FHIAimsOutMappingParser(TextMappingParser):
     def get_periodic_boundary_conditions(self, source: dict[str, Any]) -> list[bool]:
         return [source.get('lattice_vectors') is not None] * 3
 
-    def get_topology_labels(self, labels: Any = None, frame_index: int = 0) -> Any:
-        # Particle identity is frame-independent; attach it (-> `particle_states`)
-        # to the first (topology) frame only, so it is not duplicated across the
-        # geometry-optimization / trajectory frames. `get_sections` stamps
-        # `frame_index` on each frame (FAIRmat-NFDI/nomad-simulations#474).
-        if frame_index:
-            return None
-        return labels
+    def get_topology_labels(
+        self, labels: Any = None, is_representative: bool = True
+    ) -> Any:
+        """Map shared particle identity only on the representative source frame."""
+        return labels if is_representative else None
 
     def get_dos(
         self,
@@ -459,13 +457,18 @@ class FHIAimsOutMappingParser(TextMappingParser):
         result = []
         system_index = -1
         include = kwargs.get('include')
-        structure_keys = ['lattice_vectors', 'structure', 'sub_structure']
+        structure_keys = ['lattice_vectors', 'structure']
+        structure_view = include and set(include).issubset(
+            [*structure_keys, 'sub_structure']
+        )
         for name in self._section_names:
             for data in source.get(name, []):
                 has_structure = any(
                     key in data.keys() and data.get(key, self.data.get(key)) is not None
                     for key in structure_keys
                 )
+                if structure_view and not has_structure:
+                    continue
                 if has_structure:
                     system_index += 1
                 selected = {}
@@ -486,10 +489,12 @@ class FHIAimsOutMappingParser(TextMappingParser):
                     selected['model_system_ref'] = f'/data/model_system/{system_index}'
                 selected['frame_index'] = len(result)
                 result.append(selected)
+        if structure_view:
+            return representative_frames(result)
         return result
 
 
-class FHIAimsArchiveWriter(SimulationArchiveWriter):
+class FHIAimsArchiveWriter(ArchiveWriter):
     annotation_key: str = fhiaims.TEXT_KEY
     line_parsing: bool = False
     geometry_parser = GeometryParser()

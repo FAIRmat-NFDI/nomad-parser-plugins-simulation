@@ -7,7 +7,7 @@ import re
 
 import numpy as np
 from nomad.units import ureg
-from nomad_file_parser import Quantity, TextParser
+from nomad_file_parser import ArchiveWriter, Quantity, TextParser
 from nomad_file_parser.mapping_parser import MetainfoParser, Path
 from nomad_file_parser.mapping_parser import TextParser as MappingTextParser
 from nomad_simulations.schema_packages.general import Program, Simulation
@@ -25,7 +25,7 @@ from nomad_simulations.schema_packages.workflow.geometry_optimization import (
 )
 from nomad_simulations.schema_packages.workflow.single_point import SinglePointMethod
 
-from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
+from nomad_simulation_parsers.parsers.utils.frames import representative_frames
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     write_parsed_blocks,
@@ -494,11 +494,11 @@ class OutcarParser(MappingTextParser):
         )
 
     def get_configurations(self, calculations: Any = None) -> list[dict[str, Any]]:
-        return [
+        return representative_frames(
             record
             for record in self._source_records(calculations)
             if record['_has_geometry']
-        ]
+        )
 
     def get_output_records(self, source: Any, trajectory: bool = False) -> list:
         parameters = self.data.get('parameters', {})
@@ -511,12 +511,10 @@ class OutcarParser(MappingTextParser):
         ]
 
     def get_atoms(
-        self, ions: Any = None, species: Any = None, frame_index: int = 0
+        self, ions: Any = None, species: Any = None, is_representative: bool = True
     ) -> list[dict[str, str]]:
-        # Particle identity is frame-independent (sourced from the global OUTCAR
-        # header); attach it to the first (topology) frame only.
-        # `get_configurations` stamps `frame_index`.
-        if frame_index:
+        # Global atom metadata describes the selected configuration sequence.
+        if not is_representative:
             return []
         if ions is None or species is None:
             return []
@@ -544,7 +542,7 @@ class OutcarParser(MappingTextParser):
         return [True, True, True]
 
 
-class OutcarArchiveWriter(SimulationArchiveWriter):
+class OutcarArchiveWriter(ArchiveWriter):
     def _get_single_point_convergence(
         self, parameters: dict[str, Any]
     ) -> list[EnergyConvergenceTarget]:

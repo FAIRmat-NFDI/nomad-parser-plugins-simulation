@@ -77,10 +77,10 @@ class TestGaussianMapping:
             }
         )
 
-        assert systems[0]['particle_states'] == [
+        assert systems[-1]['particle_states'] == [
             {'atomic_number': 13, 'chemical_symbol': 'Al'}
         ]
-        assert 'particle_states' not in systems[1]
+        assert 'particle_states' not in systems[0]
 
     def test_maps_energy_and_forces(self):
         outputs = OutParser().get_outputs(

@@ -14,6 +14,7 @@ from nomad.datamodel.metainfo.workflow import Link, TaskReference
 from nomad.parsing import MatchingParser
 from nomad.units import ureg
 from nomad.utils import get_logger
+from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.mapping_parser import (
     MetainfoParser,
     Path,
@@ -28,7 +29,6 @@ from nomad_simulations.schema_packages.workflow import (
 )
 from structlog.stdlib import BoundLogger
 
-from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
 from nomad_simulation_parsers.parsers.utils.general import (
     link_outputs_to_model_systems,
     search_files,
@@ -179,12 +179,7 @@ class MainfileTextParser(TextParser):
     def get_topology_value(
         self, source: dict[str, Any], key: str = '', units: str = 'units'
     ):
-        # Frame-independent identity (e.g. particle labels) is attached to the
-        # first (topology) frame only, so `particle_states` is not duplicated per
-        # trajectory / optimization frame (FAIRmat-NFDI/nomad-simulations#474).
-        # `get_configurations` stamps `frame_index` on each frame; no global state.
-        index = source.get('frame_index', 0) if hasattr(source, 'get') else 0
-        if index:
+        if not source.get('is_representative', True):
             return None
         return self.get_value(source, key=key, units=units)
 
@@ -271,7 +266,7 @@ class MainfileXMLParser(XMLParser):
             yield writer
 
 
-class QuantumEspressoArchiveWriter(SimulationArchiveWriter):
+class QuantumEspressoArchiveWriter(ArchiveWriter):
     """
     Wrapper for the program-specific archive writer.
     """

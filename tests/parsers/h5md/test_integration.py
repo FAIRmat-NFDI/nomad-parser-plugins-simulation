@@ -72,7 +72,7 @@ class TestH5MDArchive(H5MDParserIntegrationSuite):
             68.22318
         )
         assert list(systems[3].periodic_boundary_conditions) == [True] * 3
-        assert systems[0].bond_list[200][0] == 198
+        assert systems[-1].bond_list[200][0] == 198
         assert systems[0].dimensionality == 3
         assert systems[0].is_molecule() is False
 

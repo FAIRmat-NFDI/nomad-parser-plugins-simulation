@@ -125,15 +125,15 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 
 ## AMS / OUT
 
-**Summary:** 395 mapped, 124 unmapped quantities (76.11% coverage).
+**Summary:** 396 mapped, 123 unmapped quantities (76.30% coverage).
 
 | File-parser quantity | Status | Archive mapper source |
 | --- | --- | --- |
 | `program_version` | Mapped | `program_version` |
 | `time_start` | Unmapped | — |
-| `single_point` | Mapped | `single_point`<br>`single_point.band_gap`<br>`single_point.code_specific_quantities`<br>`single_point.delta_energies_total`<br>`single_point.eigenvalues`<br>`single_point.energies`<br>`single_point.energies.value`<br>`single_point.forces`<br>`single_point.forces.value`<br>`single_point.frame_index`<br>`single_point.labels_positions`<br>`single_point.model_parameters.dft_potential`<br>`single_point.total_dos`<br>`single_point.total_dos.energies`<br>`single_point.total_dos.spin_channel`<br>`single_point.total_dos.value`<br>`single_point.value` |
-| `single_point.labels_positions` | Mapped | `single_point`<br>`single_point.labels_positions` |
-| `single_point.lattice_vectors` | Mapped | `single_point`<br>`get_periodic_boundary_conditions(lattice_vectors)` |
+| `single_point` | Mapped | `single_point`<br>`single_point.band_gap`<br>`single_point.code_specific_quantities`<br>`single_point.delta_energies_total`<br>`single_point.eigenvalues`<br>`single_point.energies`<br>`single_point.energies.value`<br>`single_point.forces`<br>`single_point.forces.value`<br>`single_point.is_representative`<br>`single_point.labels_positions`<br>`single_point.lattice_vectors`<br>`single_point.model_parameters.dft_potential`<br>`single_point.total_dos`<br>`single_point.total_dos.energies`<br>`single_point.total_dos.spin_channel`<br>`single_point.total_dos.value`<br>`single_point.value` |
+| `single_point.labels_positions` | Mapped | `single_point`<br>`single_point.labels_positions`<br>`get_configurations(labels_positions)` |
+| `single_point.lattice_vectors` | Mapped | `single_point`<br>`single_point.lattice_vectors`<br>`get_periodic_boundary_conditions(lattice_vectors)` |
 | `single_point.band_engine_input` | Mapped | `single_point` |
 | `single_point.band_engine_input.basis` | Mapped | `single_point` |
 | `single_point.model_parameters` | Mapped | `single_point`<br>`single_point.model_parameters.dft_potential` |
@@ -271,8 +271,8 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 | `single_point.band_gap_info.energy_highest_occupied` | Mapped | `single_point`<br>`get_band_gaps(energy_highest_occupied)` |
 | `single_point.band_gap_info.energy_lowest_unoccupied` | Mapped | `single_point`<br>`get_band_gaps(energy_lowest_unoccupied)` |
 | `single_point.band_gap_info.value` | Mapped | `single_point`<br>`get_band_gaps(value)` |
-| `geometry_optimization` | Mapped | `geometry_optimization`<br>`geometry_optimization.step`<br>`geometry_optimization.step  molecular_dynamics.step  single_point`<br>`geometry_optimization.step  molecular_dynamics.step  single_point.labels_positions`<br>`geometry_optimization.step molecular_dynamics.step  single_point.band_gap  band_gap_info  band_energy_ranges.spin_channel`<br>`geometry_optimization.step molecular_dynamics.step  single_point.band_gap  band_gap_info  band_energy_ranges.value`<br>`geometry_optimization.step molecular_dynamics.step  single_point.code_specific_quantities`<br>`geometry_optimization.step molecular_dynamics.step  single_point.delta_energies_total`<br>`geometry_optimization.step molecular_dynamics.step  single_point.eigenvalues  band_energy_ranges.eigenvalues`<br>`geometry_optimization.step molecular_dynamics.step  single_point.eigenvalues  band_energy_ranges.occupations`<br>`geometry_optimization.step molecular_dynamics.step  single_point.energies.value  energy_total`<br>`geometry_optimization.step molecular_dynamics.step  single_point.forces.value  forces_total`<br>`geometry_optimization.step molecular_dynamics.step  single_point.total_dos.energies`<br>`geometry_optimization.step molecular_dynamics.step  single_point.total_dos.spin_channel`<br>`geometry_optimization.step molecular_dynamics.step  single_point.total_dos.value`<br>`geometry_optimization.step molecular_dynamics.step  single_point.value  energy_total`<br>`geometry_optimization.step molecular_dynamics.step  single_point.value  forces_total` |
-| `geometry_optimization.labels_positions` | Mapped | `geometry_optimization` |
+| `geometry_optimization` | Mapped | `geometry_optimization`<br>`geometry_optimization.step`<br>`geometry_optimization.step  molecular_dynamics.step  single_point`<br>`geometry_optimization.step  molecular_dynamics.step  single_point.is_representative`<br>`geometry_optimization.step  molecular_dynamics.step  single_point.labels_positions`<br>`geometry_optimization.step  molecular_dynamics.step  single_point.lattice_vectors`<br>`geometry_optimization.step molecular_dynamics.step  single_point.band_gap  band_gap_info  band_energy_ranges.spin_channel`<br>`geometry_optimization.step molecular_dynamics.step  single_point.band_gap  band_gap_info  band_energy_ranges.value`<br>`geometry_optimization.step molecular_dynamics.step  single_point.code_specific_quantities`<br>`geometry_optimization.step molecular_dynamics.step  single_point.delta_energies_total`<br>`geometry_optimization.step molecular_dynamics.step  single_point.eigenvalues  band_energy_ranges.eigenvalues`<br>`geometry_optimization.step molecular_dynamics.step  single_point.eigenvalues  band_energy_ranges.occupations`<br>`geometry_optimization.step molecular_dynamics.step  single_point.energies.value  energy_total`<br>`geometry_optimization.step molecular_dynamics.step  single_point.forces.value  forces_total`<br>`geometry_optimization.step molecular_dynamics.step  single_point.total_dos.energies`<br>`geometry_optimization.step molecular_dynamics.step  single_point.total_dos.spin_channel`<br>`geometry_optimization.step molecular_dynamics.step  single_point.total_dos.value`<br>`geometry_optimization.step molecular_dynamics.step  single_point.value  energy_total`<br>`geometry_optimization.step molecular_dynamics.step  single_point.value  forces_total` |
+| `geometry_optimization.labels_positions` | Mapped | `geometry_optimization`<br>`get_configurations(labels_positions)` |
 | `geometry_optimization.lattice_vectors` | Mapped | `geometry_optimization`<br>`get_periodic_boundary_conditions(lattice_vectors)` |
 | `geometry_optimization.band_engine_input` | Mapped | `geometry_optimization` |
 | `geometry_optimization.band_engine_input.basis` | Mapped | `geometry_optimization` |
@@ -350,7 +350,7 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 | `geometry_optimization.x_ams_ewald_range_factor` | Mapped | `geometry_optimization` |
 | `geometry_optimization.x_ams_bzstruct_config` | Mapped | `geometry_optimization` |
 | `geometry_optimization.step` | Mapped | `geometry_optimization`<br>`geometry_optimization.step` |
-| `geometry_optimization.step.labels_positions` | Mapped | `geometry_optimization`<br>`geometry_optimization.step` |
+| `geometry_optimization.step.labels_positions` | Mapped | `geometry_optimization`<br>`geometry_optimization.step`<br>`get_configurations(labels_positions)` |
 | `geometry_optimization.step.lattice_vectors` | Mapped | `geometry_optimization`<br>`geometry_optimization.step`<br>`get_periodic_boundary_conditions(lattice_vectors)` |
 | `geometry_optimization.step.band_engine_input` | Mapped | `geometry_optimization`<br>`geometry_optimization.step` |
 | `geometry_optimization.step.band_engine_input.basis` | Mapped | `geometry_optimization`<br>`geometry_optimization.step` |
@@ -509,7 +509,7 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 | `geometry_optimization.x_ams_use_projector` | Mapped | `geometry_optimization` |
 | `geometry_optimization.x_ams_symmetrize_steps` | Mapped | `geometry_optimization` |
 | `calculation_results` | Unmapped | — |
-| `calculation_results.labels_positions` | Unmapped | — |
+| `calculation_results.labels_positions` | Mapped | `get_configurations(labels_positions)` |
 | `calculation_results.lattice_vectors` | Mapped | `get_periodic_boundary_conditions(lattice_vectors)` |
 | `calculation_results.band_engine_input` | Unmapped | — |
 | `calculation_results.band_engine_input.basis` | Unmapped | — |
@@ -883,8 +883,8 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 | `groundstate.atomic_positions.symbols` | Mapped | `get_configurations(symbols)` |
 | `groundstate.atomic_positions.positions` | Mapped | `positions`<br>`get_configurations(positions)`<br>`get_muffin_tin_species_scope(positions)` |
 | `groundstate.forces` | Mapped | `forces`<br>`get_forces(forces)` |
-| `structure_optimization` | Mapped | `get_configurations(structure_optimization)` |
-| `structure_optimization.optimization_step` | Mapped | `get_configurations(optimization_step)` |
+| `structure_optimization` | Mapped | `get_configurations(structure_optimization)`<br>`get_muffin_tin_species_scope(structure_optimization)` |
+| `structure_optimization.optimization_step` | Mapped | `get_configurations(optimization_step)`<br>`get_muffin_tin_species_scope(optimization_step)` |
 | `structure_optimization.optimization_step.atomic_positions` | Mapped | `get_configurations(atomic_positions)` |
 | `structure_optimization.optimization_step.atomic_positions.positions_format` | Mapped | `get_configurations(positions_format)` |
 | `structure_optimization.optimization_step.atomic_positions.symbols` | Mapped | `get_configurations(symbols)` |
@@ -2938,7 +2938,7 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 
 | File-parser quantity | Status | Archive mapper source |
 | --- | --- | --- |
-| `calculation` | Mapped | `calculation`<br>`calculation.delta_energies_total`<br>`calculation.durations`<br>`calculation.eigenvalues`<br>`calculation.energies`<br>`calculation.energies.name`<br>`calculation.energies_total`<br>`calculation.forces`<br>`calculation.frame_index`<br>`calculation.lattice_vectors`<br>`calculation.model_system_ref`<br>`calculation.name`<br>`calculation.positions_forces`<br>`calculation.source_step` |
+| `calculation` | Mapped | `calculation`<br>`calculation.delta_energies_total`<br>`calculation.durations`<br>`calculation.eigenvalues`<br>`calculation.energies`<br>`calculation.energies.name`<br>`calculation.energies_total`<br>`calculation.forces`<br>`calculation.is_representative`<br>`calculation.lattice_vectors`<br>`calculation.model_system_ref`<br>`calculation.name`<br>`calculation.positions_forces`<br>`calculation.source_step` |
 | `calculation.ionic_step` | Mapped | `calculation` |
 | `calculation.scf_iteration` | Mapped | `calculation` |
 | `calculation.scf_iteration.energy_total` | Mapped | `calculation` |

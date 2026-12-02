@@ -128,6 +128,9 @@ class ModelSystem(model_system.ModelSystem):
     add_mapping_annotation(model_system.ModelSystem.velocities, TPR_KEY, '.velocities')
     add_mapping_annotation(model_system.ModelSystem.positions, TPR_KEY, '.positions')
     add_mapping_annotation(model_system.ModelSystem.time, TPR_KEY, '.time')
+    add_mapping_annotation(
+        model_system.ModelSystem.is_representative, TPR_KEY, '.is_representative'
+    )
     add_mapping_annotation(model_system.ModelSystem.bond_list, TPR_KEY, '.bond_list')
 
 
@@ -136,7 +139,7 @@ class ModelSystem(model_system.ModelSystem):
 # use that dict as source root
 add_mapping_annotation(model_system.ModelSystem.m_def, TPR_KEY, '@')
 
-# The first configuration carries the topology's particle parameters. Map each
+# The representative configuration carries the shared particle parameters. Map each
 # concrete ParticleState separately so atoms and coarse-grained beads retain
 # their appropriate schema types.
 add_mapping_annotation(

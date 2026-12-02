@@ -7,6 +7,7 @@ from nomad.datamodel.metainfo.workflow import Link, Task
 from nomad.parsing import MatchingParser
 from nomad.units import ureg
 from nomad.utils import get_logger
+from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.mapping_parser import MetainfoParser
 from nomad_file_parser.mapping_parser import TextParser as MappingTextParser
 from nomad_simulations.schema_packages.general import Program, Simulation
@@ -26,7 +27,6 @@ from nomad_simulations.schema_packages.workflow.general import (
     ForceConvergenceTarget,
 )
 
-from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
 from nomad_simulation_parsers.schema_packages import orca
 
 from .text_parser import OutReader
@@ -278,13 +278,14 @@ class OutParser(MappingTextParser):
                 atoms[i]['is_representative'] = True
                 break
 
-        # keep particle states only in the first structure with valid particle states
-        valid_atoms_id = next(
-            (i for i, a in enumerate(atoms) if a['particle_states']), None
+        # Invariant identity is stored on the selected source structure.
+        selected = next(
+            (i for i, atom in enumerate(atoms) if atom['is_representative']), None
         )
-        if valid_atoms_id is not None:
-            for i in range(valid_atoms_id + 1, len(atoms)):
-                atoms[i]['particle_states'] = None
+        if selected is not None:
+            for i, atom in enumerate(atoms):
+                if i != selected:
+                    atom['particle_states'] = None
 
         return atoms
 
@@ -962,7 +963,7 @@ class OutParser(MappingTextParser):
         return archive.workflow2
 
 
-class OrcaArchiveWriter(SimulationArchiveWriter):
+class OrcaArchiveWriter(ArchiveWriter):
     def write_to_archive(self) -> None:
         reload(orca)
 

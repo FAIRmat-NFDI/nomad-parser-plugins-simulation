@@ -46,11 +46,18 @@ class TestH5MDMapping:
             }
         )
 
-        assert parser.get_sub_systems({'step': 0}, path='connectivity') == [
+        assert parser.get_sub_systems(
+            {'step': 20, 'is_representative': True}, path='connectivity'
+        ) == [
             {'label': 'water'},
             {'label': 'ion'},
         ]
-        assert parser.get_sub_systems({'step': 1}, path='connectivity') == []
+        assert (
+            parser.get_sub_systems(
+                {'step': 1, 'is_representative': False}, path='connectivity'
+            )
+            == []
+        )
 
     def test_maps_step_data_with_units(self):
         parser = H5MDH5Parser()
@@ -97,7 +104,7 @@ class TestH5MDMapping:
         )
 
         result = parser.to_species_labels(
-            {'step': 0, 'frame_index': 0},
+            {'step': 0, 'is_representative': True},
             particle_type='atom',
             path='particles.all.species_label',
         )
@@ -105,7 +112,7 @@ class TestH5MDMapping:
         assert [payload['chemical_symbol'] for payload in result] == ['H', 'O']
         assert (
             parser.to_species_labels(
-                {'step': 0, 'frame_index': 0},
+                {'step': 0, 'is_representative': True},
                 particle_type='bead',
                 path='particles.all.species_label',
             )
@@ -113,7 +120,7 @@ class TestH5MDMapping:
         )
         assert (
             parser.to_species_labels(
-                {'step': 0, 'frame_index': 1},
+                {'step': 0, 'is_representative': False},
                 particle_type='atom',
                 path='particles.all.species_label',
             )
@@ -126,7 +133,7 @@ class TestH5MDMapping:
         )
 
         result = parser.to_species_labels(
-            {'step': 0, 'frame_index': 0},
+            {'step': 0, 'is_representative': True},
             particle_type='bead',
             path='particles.all.species_label',
         )
@@ -134,7 +141,7 @@ class TestH5MDMapping:
         assert [payload['bead_symbol'] for payload in result] == ['B1', 'monomer']
         assert (
             parser.to_species_labels(
-                {'step': 0, 'frame_index': 0},
+                {'step': 0, 'is_representative': True},
                 particle_type='atom',
                 path='particles.all.species_label',
             )

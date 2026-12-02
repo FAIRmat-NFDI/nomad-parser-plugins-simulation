@@ -3,6 +3,7 @@ from typing import Any
 import numpy as np
 from nomad.datamodel import EntryArchive
 from nomad.parsing.parser import MatchingParser
+from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.mapping_parser import MappingParser, MetainfoParser
 from nomad_simulations.schema_packages.general import Program, Simulation
 from nomad_simulations.schema_packages.workflow.general import EnergyConvergenceTarget
@@ -12,7 +13,6 @@ from nomad_simulations.schema_packages.workflow.single_point import (
 )
 from structlog.stdlib import BoundLogger
 
-from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
 )
@@ -186,7 +186,7 @@ class GPAWMetainfoParser(MetainfoParser):
     pass
 
 
-class GPAWArchiveWriter(SimulationArchiveWriter):
+class GPAWArchiveWriter(ArchiveWriter):
     mainfile_parser = GPWParser()
     archive_parser = GPAWMetainfoParser()
 

@@ -48,6 +48,12 @@ def test_native_source_selection_preserves_sparse_restarted_associations(with_de
     )
     assert len(archive.data.model_system) == 5
     assert len(archive.data.outputs) == 4
+    assert [system.is_representative for system in archive.data.model_system] == [
+        False
+    ] * 4 + [True]
+    assert [len(system.particle_states) for system in archive.data.model_system] == [
+        0
+    ] * 4 + [1]
     assert [output.step for output in archive.data.outputs] == [0, 5, 10, 0]
     assert [
         output.model_system_ref.m_resolved().m_parent_index
@@ -66,6 +72,13 @@ def test_metadata_does_not_create_empty_source_records():
     source = {'geometry_optimization': [{'optimization_step': 5}]}
     assert parser.get_sections(source, include=['structure']) == []
     assert parser.get_sections(source, include=['energy'], trajectory=True) == []
+    assert (
+        parser.get_sections(
+            {'full_scf': [{'sub_structure': {'unmapped': True}}]},
+            include=['structure', 'lattice_vectors', 'sub_structure'],
+        )
+        == []
+    )
 
 
 def test_source_selection_is_stateless_across_workflow_kinds():

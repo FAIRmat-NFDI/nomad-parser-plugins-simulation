@@ -6,6 +6,7 @@ import numpy as np
 from nomad.datamodel.datamodel import EntryArchive
 from nomad.parsing import MatchingParser
 from nomad.units import ureg
+from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.mapping_parser import (
     MetainfoParser,
     TextParser,
@@ -35,7 +36,7 @@ from structlog.stdlib import (
     BoundLogger,
 )
 
-from nomad_simulation_parsers.parsers.utils.archive import SimulationArchiveWriter
+from nomad_simulation_parsers.parsers.utils.frames import representative_frames
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     search_files,
@@ -140,7 +141,8 @@ class InfoParser(TextParser):
             rank=[3],
         )
 
-    def get_configurations(self, root: dict[str, Any]) -> list[dict[str, Any]]:
+    @staticmethod
+    def _configuration_sources(root: dict[str, Any]) -> list[dict[str, Any]]:
         configurations = [
             root[key] for key in ['groundstate', 'hybrids'] if root.get(key)
         ]
@@ -148,6 +150,10 @@ class InfoParser(TextParser):
         if optimization:
             configurations.extend(optimization.get('optimization_step', []))
             configurations.append(optimization)
+        return configurations
+
+    def get_configurations(self, root: dict[str, Any]) -> list[dict[str, Any]]:
+        configurations = self._configuration_sources(root)
         # set final to last scf iteration
         for config in configurations:
             if not config.get('final') and config.get('scf_iteration'):
@@ -161,15 +167,10 @@ class InfoParser(TextParser):
         merged = []
         for n, config in enumerate(mapped_configurations):
             entry = {**config, **configurations[n]}
-            # Particle identity is frame-independent, so keep `atoms`
-            # (-> particle_states) on the first (topology) frame only; later
-            # optimization steps carry positions only. This avoids duplicating
-            # per-atom identity per frame, which bloats the archive and the
-            # Elasticsearch index doc (FAIRmat-NFDI/nomad-simulations#474).
-            if n != 0:
+            if n != len(mapped_configurations) - 1:
                 entry.pop('atoms', None)
             merged.append(entry)
-        return merged
+        return representative_frames(merged)
 
     @staticmethod
     def _get_species_atoms(species_list: list[dict]) -> list[dict]:
@@ -229,8 +230,9 @@ class InfoParser(TextParser):
             return []
         atoms = self._get_species_atoms(species_list)
 
+        system_index = max(0, len(self._configuration_sources(self.data)) - 1)
         species_scope = [
-            f'#/data/model_system/0/particle_states/{i}'
+            f'#/data/model_system/{system_index}/particle_states/{i}'
             for i, atom in enumerate(atoms)
             if atom.get('file') == species_file
         ]
@@ -763,7 +765,7 @@ class SpeciesXMLParser(XMLParser):
         return np.array(orders, dtype=np.int32)
 
 
-class ExcitingArchiveWriter(SimulationArchiveWriter):
+class ExcitingArchiveWriter(ArchiveWriter):
     def write_to_archive(self) -> None:  # noqa: PLR0912, PLR0915
         maindir = os.path.dirname(self.mainfile)
         mainbase = os.path.basename(self.mainfile)

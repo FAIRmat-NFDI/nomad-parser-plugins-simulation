@@ -65,6 +65,9 @@ for key in [XML_KEY, XML2_KEY, OUTCAR_KEY, CHGCAR_KEY, DOSCAR_KEY]:
         )
         add_mapping_annotation(outputs.TrajectoryOutputs.step, key, '.source_step')
         add_mapping_annotation(model_system.ModelSystem.step, key, '.source_step')
+        add_mapping_annotation(
+            model_system.ModelSystem.is_representative, key, '.is_representative'
+        )
 
 
 class Simulation(general.Simulation):
@@ -204,12 +207,12 @@ class ModelSystem(model_system.ModelSystem):
     add_mapping_annotation(
         model_system.AtomsState.m_def,
         XML_KEY,
-        ('get_atoms', ['modeling.atominfo.array', '.frame_index']),
+        ('get_atoms', ['modeling.atominfo.array', '.is_representative']),
     )
     add_mapping_annotation(
         model_system.AtomsState.m_def,
         OUTCAR_KEY,
-        ('get_atoms', ['ions_per_type', 'species', '.frame_index']),
+        ('get_atoms', ['ions_per_type', 'species', '.is_representative']),
     )
     add_mapping_annotation(
         model_system.ModelSystem.positions,
