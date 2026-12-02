@@ -1,4 +1,8 @@
-"""Extract MD workflow-method settings from ordered LAMMPS log commands."""
+"""Map LAMMPS log commands to code-independent MD workflow settings.
+
+A LAMMPS ``fix`` defines an operation applied during a simulation, such as
+integration, temperature/pressure control, or constraints.
+"""
 
 from collections.abc import Iterable
 from typing import Any
@@ -27,12 +31,17 @@ def _frequency(value: str) -> int | None:
     return None
 
 
-def _fix_style(fix: list[str]) -> str:
-    """Ignore LAMMPS accelerator suffixes, which do not change fix semantics."""
-    style = fix[2].lower()
-    base, separator, suffix = style.rpartition('/')
+def _fix_operation_name(fix: list[str]) -> str:
+    """Return the operation named by the arguments of a LAMMPS ``fix`` command.
+
+    In ``fix ID group-ID style args``, ``style`` names the operation, such as
+    ``nvt`` or ``temp/csvr``. Accelerator suffixes are removed; for example,
+    ``nvt/kk`` becomes ``nvt``.
+    """
+    operation_name = fix[2].lower()
+    base, separator, suffix = operation_name.rpartition('/')
     accelerated = separator and suffix in ('gpu', 'intel', 'kk', 'omp', 'opt')
-    return base if accelerated else style
+    return base if accelerated else operation_name
 
 
 def selected_run(lines: Iterable[str]) -> dict[str, Any] | None:  # noqa: PLR0912
@@ -118,11 +127,11 @@ def selected_run(lines: Iterable[str]) -> dict[str, Any] | None:  # noqa: PLR091
 def _one_frequency(dumps: list[list[str | int | None]], kind: str) -> int | None:
     frequencies = set()
     for dump in dumps:
-        style = str(dump[2]).lower()
+        dump_format = str(dump[2]).lower()
         fields = set(str(field).lower() for field in dump[5:-1])
         if kind == 'coordinate':
-            has_kind = style in ('atom', 'xyz', 'dcd') or (
-                style == 'custom'
+            has_kind = dump_format in ('atom', 'xyz', 'dcd') or (
+                dump_format == 'custom'
                 and all(
                     any(f in fields for f in variants)
                     for variants in (
@@ -134,7 +143,7 @@ def _one_frequency(dumps: list[list[str | int | None]], kind: str) -> int | None
             )
         else:
             prefix = 'v' if kind == 'velocity' else 'f'
-            has_kind = style == 'custom' and all(
+            has_kind = dump_format == 'custom' and all(
                 f'{prefix}{axis}' in fields for axis in 'xyz'
             )
         if has_kind:
@@ -157,7 +166,7 @@ def _control_values(fix: list[str], keyword: str) -> tuple[float, float, float] 
 def _add_temperature_control(
     method: MolecularDynamicsMethod, fix: list[str], units: dict[str, Any]
 ) -> None:
-    style = _fix_style(fix)
+    operation_name = _fix_operation_name(fix)
     thermostat_type = {
         'nvt': 'nose_hoover',
         'npt': 'nose_hoover',
@@ -168,11 +177,11 @@ def _add_temperature_control(
         'brownian': 'brownian',
         'brownian/sphere': 'brownian',
         'brownian/asphere': 'brownian',
-    }.get(style)
+    }.get(operation_name)
     if thermostat_type is None:
         return
     thermostat = ThermostatParameters(thermostat_type=thermostat_type)
-    if style.startswith('brownian'):
+    if operation_name.startswith('brownian'):
         # Brownian fixes take one temperature and a seed; gamma_t is a
         # friction coefficient, not a temperature-coupling time constant.
         temperature = _number(fix[3]) if len(fix) > 3 else None  # noqa: PLR2004
@@ -182,7 +191,7 @@ def _add_temperature_control(
     else:
         temperature = (
             _control_values(fix, 'temp')
-            if style in ('nvt', 'npt')
+            if operation_name in ('nvt', 'npt')
             else tuple(_number(value) for value in fix[3:6])
         )
         if (
@@ -207,13 +216,13 @@ def _add_temperature_control(
 
 
 def _pressure_components(
-    fix: list[str], style: str
+    fix: list[str], operation_name: str
 ) -> tuple[dict[str, tuple[float, float, float]], str | None]:
     """Expand LAMMPS pressure shortcuts and retain explicit tensor components."""
     components: dict[str, tuple[float, float, float]] = {}
     coupling_type = None
     for keyword in ('iso', 'aniso', 'tri'):
-        if keyword == 'tri' and style == 'press/berendsen':
+        if keyword == 'tri' and operation_name == 'press/berendsen':
             continue
         values = _control_values(fix, keyword)
         if values is not None:
@@ -226,7 +235,7 @@ def _pressure_components(
 
     axes = (
         ('x', 'y', 'z')
-        if style == 'press/berendsen'
+        if operation_name == 'press/berendsen'
         else ('x', 'y', 'z', 'xy', 'xz', 'yz')
     )
     for axis in axes:
@@ -272,13 +281,15 @@ def _pressure_matrices(
 def _add_pressure_control(
     method: MolecularDynamicsMethod, fix: list[str], units: dict[str, Any]
 ) -> None:
-    style = _fix_style(fix)
-    if style not in ('npt', 'nph', 'press/berendsen'):
+    operation_name = _fix_operation_name(fix)
+    if operation_name not in ('npt', 'nph', 'press/berendsen'):
         return
     barostat = BarostatParameters(
-        barostat_type='berendsen' if style == 'press/berendsen' else 'nose_hoover'
+        barostat_type='berendsen'
+        if operation_name == 'press/berendsen'
+        else 'nose_hoover'
     )
-    components, coupling_type = _pressure_components(fix, style)
+    components, coupling_type = _pressure_components(fix, operation_name)
     barostat.coupling_type = coupling_type
     starts, ends, damping = _pressure_matrices(components)
 
@@ -296,7 +307,7 @@ def _add_pressure_control(
     if units.get('time') is not None and components:
         barostat.coupling_constant = damping * units['time']
 
-    if style == 'press/berendsen' and 'modulus' in fix[3:]:
+    if operation_name == 'press/berendsen' and 'modulus' in fix[3:]:
         i = fix.index('modulus', 3)
         modulus = _number(fix[i + 1]) if i + 1 < len(fix) else None
         if modulus is not None and modulus > 0 and pressure_unit is not None:
@@ -305,13 +316,15 @@ def _add_pressure_control(
 
 
 def _set_integrator_and_ensemble(
-    method: MolecularDynamicsMethod, styles: list[str], run_style: str | None
+    method: MolecularDynamicsMethod,
+    operation_names: list[str],
+    integration_algorithm: str | None,
 ) -> None:
     """Describe a unique all-particle integrator and its active controls."""
     integrators = [
-        style
-        for style in styles
-        if style
+        operation_name
+        for operation_name in operation_names
+        if operation_name
         in (
             'nve',
             'nvt',
@@ -326,7 +339,7 @@ def _set_integrator_and_ensemble(
         return
 
     integrator = integrators[0]
-    temperature_styles = (
+    temperature_controls = (
         'nvt',
         'npt',
         'langevin',
@@ -334,8 +347,13 @@ def _set_integrator_and_ensemble(
         'temp/csvr',
         'temp/csld',
     )
-    has_temperature = any(style in temperature_styles for style in styles)
-    has_pressure = any(style in ('npt', 'nph', 'press/berendsen') for style in styles)
+    has_temperature = any(
+        operation_name in temperature_controls for operation_name in operation_names
+    )
+    has_pressure = any(
+        operation_name in ('npt', 'nph', 'press/berendsen')
+        for operation_name in operation_names
+    )
     if integrator.startswith('brownian'):
         method.thermodynamic_ensemble = 'NPT' if has_pressure else 'NVT'
         method.integrator_type = 'brownian'
@@ -354,9 +372,9 @@ def _set_integrator_and_ensemble(
     ):
         ensemble = 'NPT'
     method.thermodynamic_ensemble = ensemble
-    if run_style is None or run_style == 'verlet':
+    if integration_algorithm is None or integration_algorithm == 'verlet':
         method.integrator_type = 'velocity_verlet'
-    elif run_style == 'respa':
+    elif integration_algorithm == 'respa':
         method.integrator_type = 'rRESPA_multitimescale'
 
 
@@ -366,12 +384,12 @@ def build_md_method(
     """Map one selected LAMMPS run to the shared MD method schema."""
     method = MolecularDynamicsMethod()
     fixes = settings['fixes']
-    styles = [
-        _fix_style(fix)
+    operation_names = [
+        _fix_operation_name(fix)
         for fix in fixes
         if len(fix) >= 3 and fix[1].lower() == 'all'  # noqa: PLR2004
     ]
-    _set_integrator_and_ensemble(method, styles, settings['run_style'])
+    _set_integrator_and_ensemble(method, operation_names, settings['run_style'])
 
     time_unit = units.get('time')
     if settings['timestep'] is not None and time_unit is not None:

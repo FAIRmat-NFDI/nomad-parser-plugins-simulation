@@ -89,16 +89,20 @@ def test_separate_temperature_controls(control, expected_type):
 
 @pytest.mark.unit
 @pytest.mark.parametrize(
-    ('style', 'expected_type'),
+    ('operation_name', 'expected_type'),
     [
         ('temp/csvr', 'velocity_rescaling'),
         ('temp/csvr/kk', 'velocity_rescaling'),
         ('temp/csld', 'velocity_rescaling_langevin'),
     ],
 )
-def test_canonical_sampling_thermostats(style, expected_type):
+def test_canonical_sampling_thermostats(operation_name, expected_type):
     settings = selected_run(
-        ['fix md all nve\n', f'fix bath all {style} 250 300 50 12345\n', 'run 100\n']
+        [
+            'fix md all nve\n',
+            f'fix bath all {operation_name} 250 300 50 12345\n',
+            'run 100\n',
+        ]
     )
     method = build_md_method(settings, get_unit('real'))
 
@@ -205,7 +209,7 @@ def test_brownian_temperature_is_not_a_damping_time():
 
 
 @pytest.mark.unit
-def test_accelerated_nvt_style_keeps_the_same_method_semantics():
+def test_accelerated_nvt_operation_keeps_the_same_method_semantics():
     settings = selected_run(['fix md all nvt/kk temp 300 300 100\n', 'run 10\n'])
     method = build_md_method(settings, get_unit('real'))
 
