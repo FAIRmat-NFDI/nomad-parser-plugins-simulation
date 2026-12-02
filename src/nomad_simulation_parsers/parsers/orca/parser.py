@@ -27,6 +27,7 @@ from nomad_simulations.schema_packages.workflow.general import (
     ForceConvergenceTarget,
 )
 
+from nomad_simulation_parsers.parsers.utils.frames import representative_frames
 from nomad_simulation_parsers.schema_packages import orca
 
 from .text_parser import OutReader
@@ -262,32 +263,30 @@ class OutParser(MappingTextParser):
         if not systems:
             return []
 
-        atoms = [
-            {
-                'is_representative': False,
-                'positions': positions,
-                'particle_states': [{'chemical_symbol': symbol} for symbol in symbols],
-                **spin_mult,
-            }
+        frames = [
+            {'positions': positions, 'symbols': symbols, **spin_mult}
             for symbols, positions, spin_mult in systems
         ]
 
-        # set the last valid structure representative
-        for i in range(len(atoms) - 1, -1, -1):
-            if atoms[i]['particle_states'] and atoms[i]['positions'] is not None:
-                atoms[i]['is_representative'] = True
-                break
+        def select_representative(frames):
+            # Prefer a complete geometry; retain reported identity for partial runs.
+            for i in range(len(frames) - 1, -1, -1):
+                if frames[i]['symbols'] and frames[i]['positions'] is not None:
+                    return i
+            return next(
+                (i for i in range(len(frames) - 1, -1, -1) if frames[i]['symbols']),
+                None,
+            )
 
-        # Invariant identity is stored on the selected source structure.
-        selected = next(
-            (i for i, atom in enumerate(atoms) if atom['is_representative']), None
+        return representative_frames(
+            frames,
+            representative=select_representative,
+            shared=lambda frame: {
+                'particle_states': [
+                    {'chemical_symbol': symbol} for symbol in frame['symbols']
+                ]
+            },
         )
-        if selected is not None:
-            for i, atom in enumerate(atoms):
-                if i != selected:
-                    atom['particle_states'] = None
-
-        return atoms
 
     @staticmethod
     def _normalize_localization_method(value: Any) -> str | None:

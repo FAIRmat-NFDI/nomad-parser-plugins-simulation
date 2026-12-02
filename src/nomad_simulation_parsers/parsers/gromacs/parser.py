@@ -851,9 +851,7 @@ class GromacsMDAnalysisParser(MappingParser):
 
     def get_configurations(self) -> list[dict[str, Any]]:
         # Labels, n_particles and bond_list are frame-independent; compute once.
-        labels = self.get_particle_parameters()
         n_particles = self.data_object.get_n_atoms(0)
-        bond_list = self.get_bond_list()
 
         configurations = []
         for n, _ in enumerate(self._trajectory_steps_sampled):
@@ -872,14 +870,18 @@ class GromacsMDAnalysisParser(MappingParser):
                 ),
             )
             configurations.append(config)
-        configurations = representative_frames(configurations)
-        if configurations:
-            representative = configurations[-1]
-            representative['labels'] = labels
-            representative['sub_systems'] = self._subsystems_hierarchy or []
+
+        def shared_topology(_frame):
+            payload = {
+                'labels': self.get_particle_parameters(),
+                'sub_systems': self._subsystems_hierarchy or [],
+            }
+            bond_list = self.get_bond_list()
             if bond_list is not None:
-                representative['bond_list'] = bond_list
-        return configurations
+                payload['bond_list'] = bond_list
+            return payload
+
+        return representative_frames(configurations, shared=shared_topology)
 
     def get_force_field_contributions(self) -> list[dict[str, Any]]:
         """

@@ -32,17 +32,41 @@ explicit argument. For per-frame identity, the frame builder stamps a
 without mutable parser flags.
 
 **Keep transform logic in the transformer.** Derive values in annotated
-transformer functions driven by source mappings. Select the last retained
-geometry as representative before conversion, using the source-frame helper in
-`parsers/utils/frames.py`. Keep frame order and physical output references intact.
+transformer functions driven by source mappings. Prepare geometry source views
+with `representative_frames()` from `parsers/utils/frames.py` after filtering and
+sampling. Its default selects the last retained geometry; one existing explicit
+representative flag is honored. An index or selector can override that choice.
+Frame order and physical output references stay intact.
 
-**Store shared topology once.** When identity and topology are invariant across
-a configuration series, map particle identities, hierarchy and invariant bonds
-on its representative frame. Preserve genuine per-frame states or changing
-topology where the source provides them. Other schema producers may select a
-representative at another index. Avoid duplicating invariant particle records
-across every frame; use `tests/parsers/common.py::assert_identity_populated_once`
-in the relevant multi-frame tests.
+**Construct shared topology once.** When identity or topology is invariant,
+pass a `shared` factory to `representative_frames()`. It receives the selected
+source frame and constructs the fields to populate there once:
+
+```python
+frames = representative_frames(
+    source_frames,
+    shared=lambda frame: {'labels': frame['source_labels']},
+)
+```
+
+Annotations map the returned fields normally. Particle-state constructors,
+hierarchy builders and invariant bond readers can be called within the factory
+so they run only for the selected frame. Avoid constructing every frame's
+identity and removing it afterward.
+
+For source-specific selection, pass `representative=0`, another positive or
+negative index, or a selector receiving the retained frames. A selector may
+return `None` when no frame is suitable. Empty input does not run either
+callback; invalid indices or multiple flags without an explicit choice raise
+clear errors.
+
+The producer declares invariance. Populate frame-dependent states or changing
+topology normally and omit those fields from the shared factory. The helper
+preserves existing payloads and rejects shared assignments that would overwrite
+selected-frame fields. Source views are shallow and read-only within callbacks;
+do not mutate nested arrays or dictionaries. Use
+`tests/parsers/common.py::assert_identity_populated_once` for invariant-identity
+multi-frame tests, and explicit per-frame assertions for changing identity.
 
 **Consolidate test helpers.** Put shared test assertions in the existing suite
 module (`tests/parsers/common.py`) rather than adding standalone helper files.

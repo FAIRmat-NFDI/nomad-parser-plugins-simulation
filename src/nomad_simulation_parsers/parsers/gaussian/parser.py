@@ -264,20 +264,24 @@ class OutParser(MappingTextParser):
                     continue
 
                 positions = arr[:, -3:] * ureg.angstrom
-                atomic_numbers = arr[:, 1].astype(int) if arr.shape[1] > 1 else []
-                mapped_system = {'positions': positions}
-                mapped_system['particle_states'] = [
+                systems.append(
+                    {
+                        'positions': positions,
+                        'atomic_numbers': arr[:, 1] if arr.shape[1] > 1 else [],
+                    }
+                )
+        return representative_frames(
+            systems,
+            shared=lambda frame: {
+                'particle_states': [
                     {
                         'atomic_number': int(z),
                         'chemical_symbol': chemical_symbols[int(z)],
                     }
-                    for z in atomic_numbers
+                    for z in frame['atomic_numbers']
                 ]
-                systems.append(mapped_system)
-        systems = representative_frames(systems)
-        for system in systems[:-1]:
-            system.pop('particle_states', None)
-        return systems
+            },
+        )
 
 
 class GaussianArchiveWriter(ArchiveWriter):

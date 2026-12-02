@@ -247,3 +247,22 @@ class TestGeometryOptimizationMapping:
         assert 'steps' not in results
         assert results['final_force_maximum'] == pytest.approx(0.004)
         assert results['final_displacement_maximum'] == pytest.approx(0.01)
+
+
+@pytest.mark.unit
+@pytest.mark.parametrize('positions,expected', [([[0, 0, 0]], 0), (None, 1)])
+def test_shared_identity_preserves_partial_runs_and_valid_frame_selection(
+    monkeypatch, positions, expected
+):
+    parser = OutParser()
+    monkeypatch.setattr(
+        parser,
+        '_get_systems',
+        lambda source: [(['He'], positions, {}), (['He'], None, {})],
+    )
+    frames = parser.get_atoms({})
+    assert [i for i, frame in enumerate(frames) if frame['is_representative']] == [
+        expected
+    ]
+    assert frames[expected]['particle_states'] == [{'chemical_symbol': 'He'}]
+    assert 'particle_states' not in frames[1 - expected]
