@@ -3,8 +3,9 @@ from nomad_file_parser.text_parser import Quantity, TextParser
 
 
 def str_to_eigenvalues(val_in: str) -> dict[str, np.ndarray]:
-    rows = val_in[: val_in.rfind('\n \n')].strip().split('\n')
-    val = np.array([row.split() for row in rows], dtype=float).T
+    val = val_in[: val_in.rfind('\n \n')].strip()
+    val = np.array([v.split() for v in val.split('\n')], dtype=float)
+    val = np.transpose(val)
     occs = val[-1]
     eigs = val[-2]
 

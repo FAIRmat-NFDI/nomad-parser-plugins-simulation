@@ -3,7 +3,6 @@ from pathlib import Path
 from typing import Any, NotRequired, TypedDict
 
 import numpy as np
-import pint
 from nomad.datamodel.datamodel import EntryArchive
 from nomad.parsing import MatchingParser
 from nomad.units import ureg
@@ -313,10 +312,10 @@ class InfoParser(TextParser):
         scf_steps = source.get('groundstate', {}).get('scf_iteration', [])
         energies = []
         wall_times = []
-        delta_energies: list[pint.Quantity] = []
-        delta_potential: list[pint.Quantity] = []
-        delta_charge: list[pint.Quantity] = []
-        delta_force: list[pint.Quantity] = []
+        delta_energies = []
+        delta_potential = []
+        delta_charge = []
+        delta_force = []
 
         def safe_append(source, value_name, unit_conversion, out):
             # Append values only if they exist for the current step
@@ -485,15 +484,13 @@ class BandstructureXMLParser(XMLParser):
 
     def get_bandstructures(self, source: dict[str, Any]) -> list[dict[str, Any]]:
         # TODO determine format for spin pol case
-        energy_values = [
+        energies = [
             p['@eval'] for b in source['bandstructure']['band'] for p in b['point']
         ]
         n_spin = source.get('n_spin', self.n_spin)
         n_band = len(source['bandstructure']['band']) // n_spin
         n_kpoints = len(source['bandstructure']['band'][0]['point'])
-        energies = np.array(energy_values, dtype=float).reshape(
-            (n_spin, n_band, n_kpoints)
-        )
+        energies = np.array(energies, dtype=float).reshape((n_spin, n_band, n_kpoints))
         k_path = self.get_k_path(source)
         return [
             dict(
@@ -672,7 +669,7 @@ class SpeciesXMLParser(XMLParser):
             if item is not None and item.get('@l') is not None
         }
 
-        local_orbitals: dict[int, list[dict[str, Any]]] = {}
+        local_orbitals = {}
         for lo in as_list(basis.get('lo')):
             if lo is None or lo.get('@l') is None:
                 self.logger.warning(
@@ -719,8 +716,6 @@ class SpeciesXMLParser(XMLParser):
             return [item.get(key) for item in wf]
 
         orbital_type = orbital.get('@type')
-        if orbital_type is None:
-            return None
 
         n_terms = {
             'apw': 1,
@@ -776,13 +771,11 @@ class SpeciesXMLParser(XMLParser):
             orders = self._get_orbital_values(orbital, '@matchingOrder')
         else:
             orbital_type = orbital.get('@type')
-            if orbital_type is None:
-                return None
             orders = {
                 'apw': [0],
                 'lapw': [0, 1],
             }.get(orbital_type)
-            if orders is None:
+            if orders is None and orbital_type is not None:
                 self.logger.warning(
                     'Unknown exciting orbital type: %s',
                     orbital_type,
@@ -959,7 +952,6 @@ class ExcitingArchiveWriter(ArchiveWriter):
 
         # workflow section
         # populate geometry optimization if present
-        workflow: GeometryOptimization | SinglePoint
         if info_parser.text_parser.has_geometry_optimization():
             workflow = GeometryOptimization()
             workflow.method = GeometryOptimizationMethod()

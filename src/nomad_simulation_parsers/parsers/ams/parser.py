@@ -132,9 +132,7 @@ class MainfileParser(TextParser):
             occupations = source[2]
 
         nspin = max(len(energies), len(occupations))
-        eigenvalues: list[dict[str, np.ndarray | pint.Quantity]] = [
-            {} for _ in range(nspin)
-        ]
+        eigenvalues = [dict() for _ in range(nspin)]
         for n, energy in enumerate(energies):
             eigenvalues[n]['eigenvalues'] = energy
         for n, occupations in enumerate(occupations):
@@ -227,10 +225,10 @@ class MainfileParser(TextParser):
             return {}
 
         delta_energies_total = [abs(value) for value in energy_change]
-        scf_steps: dict[str, Any] = {'delta_energies_total': delta_energies_total}
+        scf_steps = {'delta_energies_total': delta_energies_total}
 
         scf_options = source.get('scf_options')
-        code_specific_quantities: dict[str, int | float] = {}
+        code_specific_quantities = {}
         if scf_options is not None:
             if not isinstance(scf_options, dict):
                 return scf_steps
@@ -259,11 +257,10 @@ class MainfileParser(TextParser):
         return float(convrg) * ureg.hartree
 
     def build_workflow(self, source: dict[str, Any]):
-        workflow: GeometryOptimization | SinglePoint
         if (geometry := source.get('geometry_optimization')) is not None:
             workflow = GeometryOptimization()
             workflow.method = GeometryOptimizationMethod()
-            targets: list[EnergyConvergenceTarget | ForceConvergenceTarget] = []
+            targets = []
             force_thr = geometry.get('convergence_tolerance_force_maximum')
             if force_thr is not None:
                 targets.append(

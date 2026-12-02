@@ -217,10 +217,13 @@ def str_to_gw_eigs(val_in: str) -> dict[str, np.ndarray]:
     """
     val = [v.split() for v in val_in.splitlines()]
     keys = val[0]
-    data = np.array(
-        [v for v in val[1:] if len(keys) == len(v) and v[0].isdecimal()], dtype=float
-    )
-    res = {key: column for key, column in zip(keys, data.T, strict=True)}
+    data = []
+    for v in val[1:]:
+        if len(keys) == len(v) and v[0].isdecimal():
+            data.append(v)
+    data = np.array(data, dtype=float)
+    data = np.transpose(data)
+    res = {keys[i]: data[i] for i in range(len(data))}
     return res
 
 
@@ -245,7 +248,7 @@ def str_to_md_calculation_info(val_in: str) -> dict[str, float | pint.Quantity]:
     """
     val = [v.strip() for v in val_in.strip().splitlines()]
     min_n = 2
-    res: dict[str, float | pint.Quantity] = {}
+    res = dict()
     for val_n in val:
         v = val_n.lstrip(' |').strip().split(':')
         if len(v) < min_n or not v[1]:

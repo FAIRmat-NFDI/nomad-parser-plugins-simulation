@@ -133,7 +133,7 @@ def _find_next_mo_header(tokens: list[str], start: int) -> int:
 
 
 def _read_mo_indices(tokens: list[str], start: int) -> tuple[list[int], int]:
-    mo_indices: list[int] = []
+    mo_indices = []
     for index, token in enumerate(tokens[start:], start):
         if not token.isdigit():
             return mo_indices, index
@@ -189,7 +189,7 @@ class OutParser(MappingTextParser):
         'auxjk_basis_set': 'auxiliary_scf',
         'auxc_basis_set': 'auxiliary_post_hf',
     }
-    _BASIS_SET_KEYS: dict[str | None, Any] = {
+    _BASIS_SET_KEYS = {
         **dict.fromkeys(
             ('HF', 'DFT', 'MultireferenceSCF', 'MultireferenceCI'),
             frozenset({'main_basis_set', 'auxj_basis_set', 'auxjk_basis_set'}),
@@ -204,7 +204,7 @@ class OutParser(MappingTextParser):
         super().__init__(
             logger=logger or get_logger(__name__), text_parser=OutReader(), **kwargs
         )
-        self._method: str | None = None
+        self._method = None
         self._geometry_optimization: bool | None = None
         self._single_points: list[dict[str, Any]] | None = None
 
@@ -366,7 +366,7 @@ class OutParser(MappingTextParser):
         if not xc:
             return {}
 
-        method: dict[str, str | dict[str, Any]] = {'xc': xc}
+        method = {'xc': xc}
         reference_form = self._dft_reference_form(scf_settings.get('hf_type'))
         if reference_form:
             method['reference_form'] = reference_form
@@ -386,7 +386,7 @@ class OutParser(MappingTextParser):
     def _collect_state_data(self, casscf: dict[str, Any]) -> dict[str, Any]:
         state_multiplicities = []
         n_roots_per_multiplicity = []
-        state_weights: list[float] = []
+        state_weights = []
         for block in casscf.get('block') or []:
             block_data = self._parser_results(block)
             multiplicity = self._to_scalar(block_data.get('multiplicity'))
@@ -571,7 +571,7 @@ class OutParser(MappingTextParser):
             method = self._normalize_localization_method(loc.get('type'))
             if not method:
                 continue
-            method_data: dict[str, str | int] = {'method': method}
+            method_data = {'method': method}
             orbital_range = loc.get('orbital_range')
             if isinstance(orbital_range, np.ndarray):
                 orbital_range = orbital_range.tolist()
@@ -683,10 +683,7 @@ class OutParser(MappingTextParser):
         if approximation is None:
             return None
 
-        model: dict[str, str | int] = {
-            'level': 'scalar',
-            'approximation': approximation,
-        }
+        model = {'level': 'scalar', 'approximation': approximation}
         dkh_order = self._to_scalar(
             relativistic.get('dkh_order') or scf_settings.get('dkh_order')
         )
@@ -712,7 +709,7 @@ class OutParser(MappingTextParser):
             name = self._to_scalar(names.get(key))
             if not isinstance(name, str) or not name.strip():
                 continue
-            component: dict[str, str | int] = {
+            component = {
                 'basis_set': name.strip(),
                 'type': 'GTO',
                 'role': role,
@@ -819,7 +816,7 @@ class OutParser(MappingTextParser):
             'time': ureg.second,
         }
 
-        iter_ret: dict[str, Any] = {}
+        iter_ret = {}
         for key, unit in valid_keys_units.items():
             iter_ret[key] = []
             for iter_block in iterations:

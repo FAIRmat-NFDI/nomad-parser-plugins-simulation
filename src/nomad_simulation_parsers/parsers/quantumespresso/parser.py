@@ -232,13 +232,9 @@ class MainfileXMLParser(XMLParser):
     def get_datetime(self, date: str, time: str) -> datetime:
         return datetime.strptime(f'{date}{time}'.replace(' ', ''), '%d%b%Y%H:%M:%S')
 
-    def apply_unit(self, value: np.ndarray | float | None, **kwargs) -> Any:
-        units = self.data.get('@Units')
-        name = kwargs.get('name')
-        if units is None or name is None or value is None:
-            return value
-        unit = self._units_map.get(units, {}).get(name)
-        if not unit:
+    def apply_unit(self, value: np.ndarray | float, **kwargs) -> Any:
+        unit = self._units_map.get(self.data.get('@Units'), {}).get(kwargs.get('name'))
+        if not unit or value is None:
             return value
         return value * ureg(unit)
 
@@ -291,7 +287,7 @@ class QuantumEspressoArchiveWriter(ArchiveWriter):
     simulation_parser = QuantumEspressoMetainfoParser()
     _text_parser = MainfileTextParser(text_parser=QuantumEspressoFileParser())
     _xml_parser = MainfileXMLParser()
-    _mainfile_parser: MainfileTextParser | MainfileXMLParser | None = None
+    _mainfile_parser = None
 
     def parse_program(self, archive: EntryArchive, index: int) -> None:
         mainfile_parser = self.mainfile_parser
@@ -377,7 +373,7 @@ class QuantumEspressoArchiveWriter(ArchiveWriter):
         parent_dir = os.path.dirname(parent_file)
         for result in metadata:
             # include only qe calculations
-            if 'quantumespresso' not in result.get('parser_name', ''):
+            if 'quantumespresso' not in result.get('parser_name'):
                 continue
 
             entry_id = result.get('entry_id')

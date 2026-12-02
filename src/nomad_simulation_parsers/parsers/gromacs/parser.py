@@ -40,7 +40,7 @@ class GromacsThermodynamicsParser(MappingParser):
     _trajectory_steps: list[int]
     _thermodynamic_steps: list[int]
 
-    def __init__(self, **kwargs: Any) -> None:
+    def __init__(self, **kwargs):
         self._trajectory_steps: list[int] = []
         self._thermodynamic_steps: list[int] = []
         super().__init__(**kwargs)
@@ -60,17 +60,18 @@ class GromacsThermodynamicsParser(MappingParser):
         'pV': 'pressure_volume_work',
     }
 
-    def get_outputs(self, source: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+    def get_outputs(self, source: dict[str, Any] = {}) -> list[dict[str, Any]]:
         def value_at(values: Any, index: int) -> Any:
             try:
                 return values[index]
             except (IndexError, KeyError, TypeError):
                 return None
 
+        outputs = []
         if not source:
             source = self.data
         times = source.get('Time', [])
-        outputs: list[dict[str, Any]] = []
+        outputs = []
         for n, step in enumerate(self._thermodynamic_steps):
             time = value_at(times, n)
             data: dict[str, Any] = dict(
@@ -122,7 +123,7 @@ class GromacsThermodynamicsParser(MappingParser):
 class GromacsLogParser(TextParser, GromacsThermodynamicsParser):
     _trajectory_steps_sampled: list[int]
 
-    def __init__(self, **kwargs: Any) -> None:
+    def __init__(self, **kwargs):
         self._trajectory_steps_sampled: list[int] = []
         self._FREE_ENERGY_CALC_TYPE_MAP = {
             'yes': 'alchemical',
@@ -601,7 +602,7 @@ class GromacsXVGParser(TextParser):
         # TODO incorporate x and y axis labels into the checks
         if not (r'dH/d\xl\f{}' in title and r'\xD\f{}H' in title):
             return {}
-        results: dict[str, dict[str, Any]] = {}
+        results = {}
 
         free_energy = results.setdefault('free_energy_calculations', {})
         columns = self.data.get('column_vals')
@@ -744,7 +745,7 @@ class GromacsMDAnalysisParser(MappingParser):
         - 'mass' (float, amu): particle mass when available from MDAnalysis
         - 'charge' (float, elementary charge): partial charge when available
         """
-        particles_info: dict[str, Any] = {}
+        particles_info = {}
         if self.data_object is not None:
             particles_info = self.data_object.get('atoms_info') or {}
         raw_names = particles_info.get('names', []) or []
@@ -959,7 +960,7 @@ class GromacsMDAnalysisParser(MappingParser):
             return []
 
         # Group interactions by type (bonds, angles, dihedrals, impropers)
-        grouped: dict[str, list[dict[str, Any]]] = {}
+        grouped = {}
         for interaction in interactions:
             int_type = interaction.get('type', 'unknown')
             if int_type not in grouped:

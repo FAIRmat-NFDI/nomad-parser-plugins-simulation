@@ -100,8 +100,8 @@ class FHIAimsOutMappingParser(TextMappingParser):
 
     def get_fhiaims_file(self, default: str) -> list[str]:
         maindir = os.path.dirname(self.filepath)
-        base, *ext_parts = default.split('.')
-        ext = '.'.join(ext_parts)
+        base, *ext = default.split('.')
+        ext = '.'.join(ext)
         base = base.lower()
         files = os.listdir(maindir)
         files = [os.path.basename(f) for f in files]
@@ -133,9 +133,9 @@ class FHIAimsOutMappingParser(TextMappingParser):
 
     def get_dos(
         self,
-        total_dos_files: tuple[list[str], list[str]],
-        atom_dos_files: tuple[list[str], list[str]],
-        species_dos_files: tuple[list[str], list[str]],
+        total_dos_files: list[list[str]],
+        atom_dos_files: list[list[str]],
+        species_dos_files: list[list[str]],
     ) -> list[dict[str, Any]]:
         # TODO implement separate dos parser
         def load_dos(dos_file: str) -> list[dict[str, Any]]:
@@ -157,7 +157,7 @@ class FHIAimsOutMappingParser(TextMappingParser):
                 for value in data[1:]
             ]
 
-        def get_pdos(dos_files: list[str], dos_labels: list[str], *, dos_type=str):
+        def get_pdos(dos_files: list[str], dos_labels: list[str], type=str):
             dos = []
             for dos_file in dos_files:
                 labels = [label for label in dos_labels if label in dos_file]
@@ -166,7 +166,7 @@ class FHIAimsOutMappingParser(TextMappingParser):
                     continue
                 for n, data in enumerate(pdos):
                     # TODO use these to link pdos to system
-                    data['type'] = dos_type
+                    data['type'] = type
                     data['label'] = labels[n % len(labels)]
                     data['spin'] = 1 if 'spin_dn' in dos_file else 0
                     data['orbital'] = n - 1 if n else None
@@ -176,11 +176,11 @@ class FHIAimsOutMappingParser(TextMappingParser):
         projected_dos = []
         # atom-projected dos
         if atom_dos_files:
-            projected_dos.extend(get_pdos(*atom_dos_files, dos_type='atom'))
+            projected_dos.extend(get_pdos(*atom_dos_files, type='atom'))
 
         # species-projected dos
         if species_dos_files:
-            projected_dos.extend(get_pdos(*species_dos_files, dos_type='species'))
+            projected_dos.extend(get_pdos(*species_dos_files, type='species'))
 
         # total dos
         total_dos = []
@@ -273,7 +273,7 @@ class FHIAimsOutMappingParser(TextMappingParser):
 
     def get_energies(self, source: dict[str, Any]) -> dict[str, Any]:
         total_keys = ['Total energy uncorrected', 'Total energy']
-        energies: dict[str, Any] = {}
+        energies = {}
         components = []
         if source is None:
             return energies
@@ -437,7 +437,7 @@ class FHIAimsOutMappingParser(TextMappingParser):
             if duration is not None:
                 durations.append(float(duration))
 
-        scf_steps: dict[str, Any] = {}
+        scf_steps = {}
         if delta_energies_total:
             scf_steps['delta_energies_total'] = delta_energies_total
         if delta_charge_abs:
@@ -588,7 +588,7 @@ class FHIAimsArchiveWriter(ArchiveWriter):
 
             # TODO put a try here, wait until archive is processed
             archive, forces = get_forces(
-                match.group(1), supercell, main_archive if n == 0 else None
+                match.group(1), supercell, self.archive if n == 0 else None
             )
             force_archives[f'supercell {n}'] = archive
             force_sets.append(forces)

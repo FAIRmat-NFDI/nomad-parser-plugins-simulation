@@ -499,7 +499,6 @@ class MainfileParser(TextParser):
                 return np.dot(xred, rprim.transpose())
             if natom == 1:  # handling exception
                 return np.array([[0.0, 0.0, 0.0]])
-            return None
 
         # initial system
         systems = [dict(cartesian_coordinates=get_positions())]
@@ -659,7 +658,7 @@ class MainfileParser(TextParser):
 
         energies_total = []
         delta_energies_total = []
-        extra_columns: dict[str, list[float]] = {}
+        extra_columns = {}
 
         for step in iterations:
             row = np.array(step, dtype=float).reshape(-1)
@@ -671,7 +670,7 @@ class MainfileParser(TextParser):
             for col_idx, val in enumerate(row[2:], start=3):
                 extra_columns.setdefault(f'column_{col_idx}', []).append(float(val))
 
-        scf_steps: dict[str, Any] = {'energies_total': energies_total}
+        scf_steps = {'energies_total': energies_total}
         if delta_energies_total:
             scf_steps['delta_energies_total'] = delta_energies_total
         if extra_columns:

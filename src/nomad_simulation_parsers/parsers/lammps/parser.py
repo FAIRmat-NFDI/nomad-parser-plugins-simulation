@@ -560,9 +560,8 @@ class LammpsArchiveWriter(MDParser):
                 # MDAnalysis is necessary to calculate rdf and atomsgroup
                 if index == 0:
                     self._mdanalysistraj_parser = traj_parser
-                fallback_parser = TrajParser()
-                fallback_parser.mainfile = traj_file
-                return fallback_parser
+                traj_parser = TrajParser()
+                traj_parser.mainfile = traj_file
 
             return traj_parser
 

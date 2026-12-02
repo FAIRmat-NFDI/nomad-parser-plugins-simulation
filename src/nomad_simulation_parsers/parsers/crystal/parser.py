@@ -85,7 +85,7 @@ class CrystalOutputParser(TextParser):
             labels_positions = self.data.get('labels_positions_restart')
 
         if labels_positions is None:
-            return None
+            return labels_positions
 
         positions = labels_positions[:, 4:7].astype(np.float64)
 
@@ -162,7 +162,7 @@ class CrystalOutputParser(TextParser):
         names = (
             xc
             for key in ('exchange', 'correlation', 'exchange_correlation')
-            for xc in self.libxc_map.get(source.get(key, ''), [])
+            for xc in self.libxc_map.get(source.get(key), [])
         )
         return [dict(name=xc) for xc in dict.fromkeys(names)]
 
@@ -208,11 +208,11 @@ class CrystalOutputParser(TextParser):
         if not energies_total:
             return {}
 
-        scf_steps: dict[str, Any] = {'energies_total': energies_total}
+        scf_steps = {'energies_total': energies_total}
         if delta_energies_total:
             scf_steps['delta_energies_total'] = delta_energies_total
 
-        code_specific_quantities: dict[str, int | list[float]] = {}
+        code_specific_quantities = {}
         n_scf_steps = source.get('number_of_scf_iterations')
         n_scf_steps_max = source.get('scf_max_iteration')
         if n_scf_steps is not None:
@@ -228,7 +228,6 @@ class CrystalOutputParser(TextParser):
         return scf_steps
 
     def build_workflow(self, source: dict[str, Any]):
-        workflow: GeometryOptimization | SinglePoint
         scf_threshold = source.get('scf_threshold_energy_change')
         if source.get('geo_opt') is not None:
             workflow = GeometryOptimization()

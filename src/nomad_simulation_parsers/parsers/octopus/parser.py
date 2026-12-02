@@ -212,7 +212,7 @@ class OctopusMainfileParser(TextParser):
         ev=ureg.eV, hartree=ureg.hartree, angstrom=ureg.angstrom, bohr=ureg.bohr
     )
     _info = None
-    _initial_system: dict[str, Any] | None = None
+    _initial_system = None
 
     def init_parser(self):
         self._info = None
@@ -264,12 +264,11 @@ class OctopusMainfileParser(TextParser):
         else:
             # we try to resolve from output string
             for key in ['exchange', 'correlation']:
-                val = theory_level.get(key)
-                if val is None or (functional := self._xc_functionals.get(val)) is None:
-                    continue
-                name, number = functional
-                xc_functionals.append(name.upper())
-                xc_int_sum += number
+                val = theory_level.get(key, None)
+                name, number = self._xc_functionals.get(val, (None, 0))
+                if name is not None:
+                    xc_functionals.append(name.upper())
+                    xc_int_sum += number
             # get it from log
             diff = xc_functional - xc_int_sum
             if diff > 0:
@@ -332,7 +331,7 @@ class OctopusMainfileParser(TextParser):
 
         if len(coordinates) == 0:
             self.logger.error('Error parsing atom positions and labels.')
-            return None
+            return
 
         cell = self.data.get('grid', {}).get('cell')
         if cell is not None:
@@ -446,9 +445,9 @@ class OctopusEigenvalueParser(TextParser):
             else None
         )
         reference_energy = fermi.to(self.unit) if fermi is not None else None
-        kpts, energies, occupations = list(zip(*[e for e in source if e is not None]))
-        eigs = np.transpose(energies, axes=(2, 0, 1))
-        occs = np.transpose(occupations, axes=(2, 0, 1))
+        kpts, eigs, occs = list(zip(*[e for e in source if e is not None]))
+        eigs = np.transpose(eigs, axes=(2, 0, 1))
+        occs = np.transpose(occs, axes=(2, 0, 1))
         return [
             dict(
                 eigenvalues=eig * self.unit,

@@ -22,7 +22,7 @@ class EigenvalueParser(TextParser):
                 else [float(v.rstrip(',')) for v in val[0]]
             )
             if len(val) == 1:
-                return None
+                return
 
             eigenvalues = np.array([[v[0], v[2], v[3]] for v in val[1:]], dtype=float)
             eigenvalues = np.transpose(eigenvalues)
@@ -206,7 +206,6 @@ class ControlParser(TextParser):
         except Exception:
             pass
 
-        output: Any
         value = value.strip()
         if value == '':
             output = 1
@@ -238,35 +237,37 @@ class ControlParser(TextParser):
             val = self.evaluate_value(sqrt.group(1))
             output = np.sqrt(val)
 
-        elif len(tokens := value.split('**')) > 1:
-            operands = [self.evaluate_value(v) for v in tokens]
-            val = operands[0]
-            for v in reversed(operands[1:]):
+        elif len(vals := value.split('**')) > 1:
+            vals = [self.evaluate_value(v) for v in vals]
+            val = vals[0]
+            for v in reversed(vals[1:]):
                 val = val**v
             output = val
 
-        elif len(tokens := value.split('*')) > 1:
-            operands = [self.evaluate_value(v) for v in tokens]
-            output = np.prod(operands)
+        elif len(vals := value.split('*')) > 1:
+            vals = [self.evaluate_value(v) for v in vals]
+            output = np.prod(vals)
 
-        elif len(tokens := value.split('/')) > 1:
-            operands = [self.evaluate_value(v) for v in tokens]
-            val = operands[0]
-            for v in operands[1:]:
+        elif len(vals := value.split('/')) > 1:
+            vals = [self.evaluate_value(v) for v in vals]
+            val = vals[0]
+            for v in vals[1:]:
                 val /= v
             output = val
 
         elif '+' in value:
-            operands = [self.evaluate_value(v) for v in value.split('+')]
+            vals = value.split('+')
+            vals = [self.evaluate_value(v) for v in vals]
             val = 0.0
-            for v in operands:
+            for v in vals:
                 val += v
             output = val
 
         elif '-' in value:
-            operands = [self.evaluate_value(v) for v in value.split('-')]
+            vals = value.split('-')
+            vals = [self.evaluate_value(v) for v in vals]
             val = 0.0
-            for v in operands:
+            for v in vals:
                 val -= v
             output = val
 

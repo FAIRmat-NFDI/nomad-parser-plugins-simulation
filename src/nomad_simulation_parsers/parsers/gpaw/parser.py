@@ -156,7 +156,7 @@ class GPWParser(MappingParser):
         return band_gaps
 
     def get_scf_steps(self) -> dict[str, Any]:
-        code_specific_quantities: dict[str, bool | float] = {}
+        code_specific_quantities = {}
         converged = self.data_object.parser.get_parameter('converged')
         if converged is not None:
             code_specific_quantities['converged'] = bool(converged)

@@ -339,12 +339,12 @@ class SCFSteps(outputs.SCFSteps):
 
 class TotalEnergy(properties.energies.TotalEnergy):
     # value is already defined in TotalEnergy since they use the same def
-    # get_value handles extraction from both sources
+    # get_energy function should be able to handle extraction from both sources
     add_mapping_annotation(
         properties.energies.TotalEnergy.value,
         XML_KEY,
         (
-            'get_value',
+            'get_data',
             ['.@'],
             dict(path='.i[?"@name"==\'e_fr_energy\'] | [0].__value'),
         ),
@@ -353,7 +353,7 @@ class TotalEnergy(properties.energies.TotalEnergy):
     add_mapping_annotation(
         properties.energies.TotalEnergy.value,
         OUTCAR_KEY,
-        ('get_value', ['.@'], dict(path='.energy_total')),
+        ('get_data', ['.@'], dict(path='.energy_total')),
         unit='eV',
     )
     add_mapping_annotation(

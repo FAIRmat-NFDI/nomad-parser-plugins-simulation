@@ -18,7 +18,7 @@ from .file_parser import GIPAWFileParser
 
 class GIPAWMainfileTextParser(MainfileTextParser):
     def get_gipaw_text(self, source: dict[str, Any]) -> list[dict[str, Any]]:
-        out: dict[str, Any] = {}
+        out = {}
         # magnetic shieldings
         ms_list = source.get('ms_list', None)
         if ms_list is not None:

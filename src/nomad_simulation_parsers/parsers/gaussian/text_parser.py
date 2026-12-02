@@ -1,7 +1,6 @@
 import re
 
 import numpy as np
-import pint
 from nomad.parsing.file_parser import Quantity, TextParser
 from nomad.units import ureg
 
@@ -57,8 +56,9 @@ class GaussianOutReader(TextParser):
                     fc[index - 1] += parsed[1:]
             return np.array(fc, dtype=float)
 
-        def str_to_units(unit: str) -> pint.Quantity:
-            """Map native Gaussian unit strings to Pint quantities."""
+        def str_to_units(unit: str) -> ureg.Unit:
+            """Map native Gaussian units to pint units.
+            Assumes lower case string input."""
             conv = (
                 (r'AMU', 'amu'),
                 (r'Dyne', 'dyne'),

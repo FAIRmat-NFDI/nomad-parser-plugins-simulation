@@ -12,10 +12,14 @@ def str_to_profiling(
     val_in: str,
 ) -> tuple[list[str], list[str], list[str], list[float], list[float], list[int]]:
     sections = val_in.strip().split('\n\n')
-    caller, category, function = [], [], []
-    cpu_time: list[float] = []
-    wall_time: list[float] = []
-    calls: list[int] = []
+    caller, category, function, cpu_time, wall_time, calls = (
+        [],
+        [],
+        [],
+        [],
+        [],
+        [],
+    )
     section_pattern = re.compile(r'(?:Called by ([\S\s]+?):|([\S\s]+?) routines)')
     function_pattern = re.compile(r'(\S+)\s*:')
     cpu_time_pattern = re.compile(

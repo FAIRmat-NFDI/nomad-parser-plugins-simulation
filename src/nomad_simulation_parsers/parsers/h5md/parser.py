@@ -11,7 +11,6 @@ from nomad_file_parser.mapping_parser import HDF5Parser, MetainfoParser, Path
 from structlog.stdlib import BoundLogger
 
 from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
-from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.parsers.utils.mdparserutils import MDParser
 from nomad_simulation_parsers.schema_packages import h5md
 
@@ -62,7 +61,7 @@ class H5MDH5Parser(HDF5Parser):
 
         enum_map = {'upper': str.upper, 'lower': str.lower}
 
-        if enum_spec is not None and enum_spec in enum_map and isinstance(value, str):
+        if enum_spec in enum_map and isinstance(value, str):
             return enum_map[enum_spec](value)
 
         return value
@@ -119,7 +118,7 @@ class H5MDH5Parser(HDF5Parser):
         return traj_data
 
     def get_step_data(self, data: dict[str, Any], step: int) -> dict[str, Any]:
-        step_data: dict[str, Any] = {}
+        step_data = {}
         value = self.get_value('value', data)
         steps = self.get_value('step', data)
         if value is None or steps is None:
@@ -491,7 +490,7 @@ class H5MDH5Parser(HDF5Parser):
 
 
 class H5MDArchiveWriter(MDParser):
-    def __init__(self, **kwargs: Any) -> None:
+    def __init__(self, **kwargs):
         self.h5_parser: H5MDH5Parser = H5MDH5Parser()
         self.simulation_parser = H5MDMetainfoParser()
         self.simulation_parser.max_nested_level = 10
@@ -553,6 +552,4 @@ class H5MDParser(MatchingParser):
         logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
-        self.archive_writer.write(
-            mainfile, archive, as_structured_logger(logger), child_archives or {}
-        )
+        self.archive_writer.write(mainfile, archive, logger, child_archives or {})

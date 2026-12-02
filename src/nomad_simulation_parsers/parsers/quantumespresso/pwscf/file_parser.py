@@ -23,9 +23,9 @@ def str_to_energy_contributions(val_in: str) -> dict[str, pint.Quantity]:
 
 
 def str_to_forces(val_in: str) -> pint.Quantity:
-    lines = val_in.strip().split('\n')
-    forces = [line.split('=')[1].split() for line in lines if 'force =' in line]
-    return np.array(forces, dtype=float) * ureg.rydberg / ureg.bohr
+    val = val_in.strip().split('\n')
+    val = [v.split('=')[1].split() for v in val if 'force =' in v]
+    return np.array(val, dtype=float) * ureg.rydberg / ureg.bohr
 
 
 def str_to_stress(val_in: str) -> tuple[pint.Quantity, pint.Quantity]:
@@ -40,8 +40,8 @@ def str_to_labels_positions(val_in: str) -> dict[str, Any]:
     out = dict()
     if units:
         out['units'] = units.group(1)
-    rows = [v.split()[:4] for v in val_in.strip().split('\n')[1:]]
-    val = np.transpose([v for v in rows if v[1][-1].isdecimal()])
+    val = [v.split()[:4] for v in val_in.strip().split('\n')[1:]]
+    val = np.transpose([v for v in val if v[1][-1].isdecimal()])
     out['labels'] = val[0]
     out['positions'] = np.array(val[1:], dtype=float).T
     return out

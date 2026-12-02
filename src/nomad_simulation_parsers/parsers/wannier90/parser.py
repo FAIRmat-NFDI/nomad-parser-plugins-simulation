@@ -18,7 +18,6 @@ from nomad_simulations.schema_packages.workflow import SinglePoint
 from nomad_simulations.schema_packages.workflow.dmft import DFTTBDMFTWorkflow
 from structlog.stdlib import BoundLogger
 
-from nomad_simulation_parsers.parsers import Wannier90ParserEntryPoint
 from nomad_simulation_parsers.parsers.utils.archive import (
     require_archive,
     require_archive_inputs,
@@ -306,8 +305,6 @@ class WInTextParser(TextParser):
 
             # Use global config for tolerance (instance-level tolerance would require
             # refactoring the mapping system to pass parser context)
-            if not isinstance(configuration, Wannier90ParserEntryPoint):
-                raise TypeError('Expected a Wannier90 parser entry point.')
             tolerance = configuration.equal_cell_positions_tolerance
 
             for n, pos in enumerate(positions):
@@ -559,7 +556,7 @@ class WannierArchiveWriter(ArchiveWriter):
 
         self.parse_workflow()
 
-        write_parsed_blocks(archive, self._parsed_text_parsers)
+        write_parsed_blocks(self.archive, self._parsed_text_parsers)
 
         # close parser contexts
         self.wout_parser.close()
@@ -613,8 +610,8 @@ class Wannier90Parser(MatchingParser):
     def parse(
         self,
         mainfile: str,
-        archive: EntryArchive,
-        logger: BoundLogger | None = None,
-        child_archives: dict[str, EntryArchive] | None = None,
+        archive: 'EntryArchive',
+        logger: 'BoundLogger',
+        child_archives: dict[str, 'EntryArchive'] = {},
     ) -> None:
         self.archive_writer.write(mainfile, archive, logger, child_archives)

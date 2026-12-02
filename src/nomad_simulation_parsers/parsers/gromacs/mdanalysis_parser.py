@@ -494,7 +494,7 @@ class GromacsMDAnalysisParser(MDAnalysisParser):
             particle_indices: Indices of particles in this system
             **kwargs: Additional attributes: composition_formula, is_representative, ...
         """
-        system: dict[str, Any] = {}
+        system = dict()
         system['name'] = str(name)
         system['branch_label'] = branch_label
         system['particle_indices'] = particle_indices

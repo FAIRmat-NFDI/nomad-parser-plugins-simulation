@@ -505,7 +505,7 @@ class OutcarParser(MappingTextParser):
             species = species.tolist()
         if len(ions) != len(species):
             return []
-        atoms: list[dict[str, str]] = []
+        atoms = []
         for n_ions, species_info in zip(ions, species):
             if (
                 not isinstance(species_info, str)
@@ -538,7 +538,6 @@ class OutcarArchiveWriter(ArchiveWriter):
         ]
 
     def _build_workflow(self, parameters: dict[str, Any]):
-        workflow: GeometryOptimization | SinglePoint
         nsw = parameters.get('NSW')
         ibrion = -1 if nsw == 0 else parameters.get('IBRION', -1)
 
@@ -554,7 +553,7 @@ class OutcarArchiveWriter(ArchiveWriter):
 
         workflow = GeometryOptimization()
         workflow.method = GeometryOptimizationMethod()
-        convergence_targets: list[EnergyConvergenceTarget | ForceConvergenceTarget] = []
+        convergence_targets = []
         threshold = parameters.get('EDIFFG')
         if threshold is not None:
             if threshold > 0:
