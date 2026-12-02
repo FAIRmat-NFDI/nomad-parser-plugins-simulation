@@ -35,6 +35,8 @@ jobs:
           python-version: '3.11'
       - name: Install test dependencies
         run: uv sync --extra dev --extra md --locked
+      - name: Run type check
+        run: uv run mypy
       - name: Run unit tests
         run: uv run pytest tests -m 'unit and not large_fixture' -q
       - name: Run integration tests for changed parsers
