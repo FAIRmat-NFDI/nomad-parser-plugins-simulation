@@ -44,6 +44,7 @@ def test_model_systems_keep_file_order_when_steps_repeat_or_decrease(tmp_path, s
 
     systems = archive.data.model_system
     assert len(systems) == 2
+    assert [system.step for system in systems] == list(steps)
     assert [system.positions[0][0].to('angstrom').magnitude for system in systems] == [
         pytest.approx(1.0),
         pytest.approx(4.0),
@@ -56,9 +57,42 @@ def test_model_systems_keep_file_order_when_steps_repeat_or_decrease(tmp_path, s
     normalize_all(normalized, logger=get_logger(__name__))
     normalized_systems = normalized.data.model_system
     assert len(normalized_systems) == 2
+    assert [system.step for system in normalized_systems] == list(steps)
     assert normalized_systems[1].positions[0][0].to('angstrom').magnitude == (
         pytest.approx(4.0)
     )
+
+
+@pytest.mark.integration
+def test_sampling_selects_the_last_retained_frame_after_step_restart(tmp_path):
+    mainfile = tmp_path / 'log.lammps'
+    mainfile.write_text(
+        'LAMMPS (test)\nunits real\n'
+        'dump 1 all custom 1 trajectory.lammpstrj id type x y z\n'
+        'run 20\n'
+    )
+    (tmp_path / 'trajectory.lammpstrj').write_text(
+        ''.join(
+            _dump_frame(step, position)
+            for step, position in zip([10, 10, 0, 5], [1, 2, 3, 4], strict=True)
+        )
+    )
+    parser = LammpsParser()
+    parser.archive_writer.cum_max_atoms = 2
+    archive = EntryArchive()
+
+    parser.parse(str(mainfile), archive, get_logger(__name__))
+
+    restored = EntryArchive.m_from_dict(archive.m_to_dict())
+    systems = restored.data.model_system
+    assert [system.step for system in systems] == [10, 0]
+    assert [system.positions[0][0].to('angstrom').magnitude for system in systems] == (
+        pytest.approx([1, 3])
+    )
+    assert not systems[0].is_representative
+    assert not systems[0].particle_states
+    assert systems[1].is_representative
+    assert len(systems[1].particle_states) == 1
 
 
 @pytest.mark.integration

@@ -118,7 +118,7 @@ class TestLammpsPolymerMeltArchive(LammpsParserIntegrationSuite):
         self.assert_identity_populated_once(archive)
 
     def test_polymer_occurrences_share_type_names(self, archive):
-        group = archive.data.model_system[0].sub_systems[0]
+        group = archive.data.model_system[-1].sub_systems[0]
         molecules = group.sub_systems
 
         assert group.name == 'group_molecule_1'

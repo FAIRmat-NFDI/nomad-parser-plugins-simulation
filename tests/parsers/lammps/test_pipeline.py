@@ -80,7 +80,7 @@ class TestLammpsPipeline(SimulationParserPipelineTestSuite):
         assert len(normalized.workflow2.results.radial_distribution_functions) == 1
 
     def test_hexane_molecule_names_identify_types(self, hexane_archive):
-        groups = hexane_archive.data.model_system[0].sub_systems
+        groups = hexane_archive.data.model_system[-1].sub_systems
 
         assert len(groups) == 2
         assert sorted(len(group.sub_systems) for group in groups) == [18, 18]
@@ -144,7 +144,7 @@ def test_results_topology_preserves_molecule_occurrences(request, archive_fixtur
     archive = request.getfixturevalue(archive_fixture)
     expected_counts = {
         group.sub_systems[0].name: len(group.sub_systems)
-        for group in archive.data.model_system[0].sub_systems
+        for group in archive.data.model_system[-1].sub_systems
     }
 
     normalized = normalize_archive(archive)

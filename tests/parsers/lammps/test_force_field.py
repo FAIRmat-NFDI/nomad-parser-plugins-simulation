@@ -155,7 +155,9 @@ def test_hexane_force_field_preserves_distinct_types_and_interactions(hexane_arc
         restored_parameters.particle_parameters[0]
         .species_scope[0]
         .m_path()
-        .startswith('/data/model_system/0/particle_states/')
+        .startswith(
+            f'/data/model_system/{len(restored.data.model_system) - 1}/particle_states/'
+        )
     )
 
 
