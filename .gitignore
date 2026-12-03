@@ -116,6 +116,9 @@ venv.bak/
 .spyderproject
 .spyproject
 
+# vim
+*.sw?
+
 # Rope project settings
 .ropeproject
 
@@ -133,6 +136,9 @@ dmypy.json
 # MDAnalysis temporary/cache artifacts under tests data
 tests/data/**/*.lock
 tests/data/**/*.npz
+
+# VASP generates when running tests locally
+.volumes/
 
 # Parser-output snapshots are generated in CI, never tracked
 target_snapshots.json
