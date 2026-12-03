@@ -419,21 +419,25 @@ class InfoParser(TextParser):
         Returns:
             A one-element list with the `KMesh` `grid`, `n_total_points`,
             `n_reduced_points` and `dimensionality` when `initialization` holds a
-            `kpoint_grid`; `n_reduced_points` awaits its `KMesh` quantity and is
-            `None` when the reduced count is absent.
-            An empty list, so that no `KMesh` is created, when the grid is absent.
+            `kpoint_grid`; `n_reduced_points` is `None` when the reduced count is
+            absent.
+            A one-element list with only `n_reduced_points` when the grid is absent
+            but the reduced count is present.
+            An empty list, so that no `KMesh` is created, when both are absent.
+            `n_reduced_points` awaits its `KMesh` quantity and is dropped until then.
         """
         grid = initialization.get('kpoint_grid')
-        if grid is None:
+        n_reduced_points = initialization.get('x_exciting_number_kpoints')
+        if grid is None and n_reduced_points is None:
             return []
-        return [
-            {
-                'grid': grid,
-                'n_total_points': int(np.prod(grid)),
-                'n_reduced_points': initialization.get('x_exciting_number_kpoints'),
-                'dimensionality': len(grid),
-            }
-        ]
+        k_mesh = {'n_reduced_points': n_reduced_points}
+        if grid is not None:
+            k_mesh.update(
+                grid=grid,
+                n_total_points=int(np.prod(grid)),
+                dimensionality=len(grid),
+            )
+        return [k_mesh]
 
 
 class InputXMLParser(XMLParser):

@@ -251,14 +251,17 @@ class TestInfoParserMapping:
                     }
                 ],
             ),
-            ({'x_exciting_number_kpoints': 8}, []),
+            ({'x_exciting_number_kpoints': 8}, [{'n_reduced_points': 8}]),
             ({}, []),
         ],
         ids=['cubic-grid', 'anisotropic-grid', 'gamma-only', 'no-grid', 'empty'],
     )
     def test_maps_k_mesh(self, initialization, expected):
         k_mesh = InfoParser().get_k_mesh(initialization)
-        assert [{**mesh, 'grid': list(mesh['grid'])} for mesh in k_mesh] == expected
+        for mesh in k_mesh:
+            if 'grid' in mesh:
+                mesh['grid'] = list(mesh['grid'])
+        assert k_mesh == expected
 
 
 @pytest.mark.unit
