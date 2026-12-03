@@ -1139,25 +1139,9 @@ class GromacsArchiveWriter(MDParser):
         self._simulation_parser.annotation_key = gromacs.EDR_KEY
         self._edr_parser.convert(self._simulation_parser)
 
-        # parse mdanalysis trajectory files (model_system data only)
-        # Use update_mode='replace' to avoid merging the old plain-key dicts that
-        # LOG/EDR from_dict wrote into target.data back into the root. ForceField
-        # contributions are handled by a dedicated pass below, not here.
+        # Merge topology and trajectory data into the log and EDR archive.
         self._simulation_parser.annotation_key = gromacs.TPR_KEY
-        self._mdanalysis_parser.convert(self._simulation_parser, update_mode='replace')
-
-        # ForceField contributions: target model_method[0] directly, mirroring
-        # the XVG/FEP pattern. This avoids depending on from_dict's in-place
-        # sub-section update behaviour to preserve numerical_settings across passes.
-        # The Simulation-level TPR pass above has no Simulation->model_method
-        # mapping for TPR_KEY, so it does not traverse model_method; this pass
-        # is authoritative for ForceField content.
-        if self.archive.data.model_method:
-            self._simulation_parser.data_object = self.archive.data.model_method[0]
-            self._simulation_parser.annotation_key = gromacs.TPR_KEY
-            self._simulation_parser.mapper = None
-            self._mdanalysis_parser.convert(self._simulation_parser)
-            self._simulation_parser.data_object = self.archive.data
+        self._mdanalysis_parser.convert(self._simulation_parser)
 
     def write_to_archive(self):
         self._simulation_parser.logger = self.logger

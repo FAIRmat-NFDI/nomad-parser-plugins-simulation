@@ -220,10 +220,6 @@ class Simulation(general.Simulation):
     add_mapping_annotation(
         general.Simulation.model_system, TPR_KEY, ('get_configurations', [])
     )
-    # The LOG pass on archive.data creates ForceField in model_method via
-    # ModelMethod polymorphism. ForceField-specific TPR contributions are then
-    # applied by a dedicated pass in parser.py that targets model_method[0]
-    # directly; they do not come from the Simulation-level TPR pass here.
 
 
 add_mapping_annotation(Outputs.m_def, LOG_KEY, ('get_outputs', []))
@@ -512,18 +508,7 @@ add_mapping_annotation(geometry_optimization.GeometryOptimization.m_def, EDR_KEY
 add_mapping_annotation(molecular_dynamics.MolecularDynamics.m_def, LOG_KEY, '@')
 
 
-# Force Field
-# LOG pass on archive.data (Simulation):
-# - ForceField.m_def has LOG_KEY '@': LOG pass creates ForceField in model_method
-#   via ModelMethod polymorphism; ForceCalculations populated via numerical_settings
-#   recursion (ForceCalculations.m_def has LOG_KEY '@').
-# TPR contributions pass in parser.py:
-# - After the Simulation-level TPR pass (model_system only), parser.py targets
-#   model_method[0] (the existing ForceField instance) directly as data_object and
-#   runs a dedicated convert with TPR_KEY. This mirrors the XVG/FEP pattern and
-#   avoids depending on from_dict's in-place sub-section update behaviour.
-# ParticleParametersContainer is populated through numerical_settings in the same
-# direct TPR pass.
+# The LOG and TPR passes populate the same force field through model_method.
 class ForceField(force_field.ForceField):
     add_mapping_annotation(
         force_field.ForceField.contributions,
@@ -576,6 +561,8 @@ add_mapping_annotation(force_field.ForceCalculations.m_def, LOG_KEY, '@')
 add_mapping_annotation(
     force_field.ParticleParametersContainer.m_def,
     TPR_KEY,
+    # Per-type parameters belong to the topology, not to individual potentials.
+    #'.atoms_info && [@] || `[]`',
     '@',
     update_mode='append',
 )
@@ -584,7 +571,6 @@ add_mapping_annotation(
     TPR_KEY,
     ('get_particle_parameters_by_type', []),
 )
-add_mapping_annotation(force_field.ParticleParameters.m_def, TPR_KEY, '@')
 add_mapping_annotation(
     force_field.ParticleParameters.particle_type,
     TPR_KEY,
