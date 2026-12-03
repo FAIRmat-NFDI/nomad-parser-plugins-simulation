@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 
 from nomad_simulation_parsers.parsers.vasp.chgcar_parser import CHGCARFileParser
@@ -29,6 +31,19 @@ def chgcar_parser():
 
 @pytest.mark.unit
 class TestOutcarReader:
+    def test_google_re2_on_real_outcar(self):
+        re2 = pytest.importorskip('re2')
+        mainfile = Path(__file__).resolve().parents[2] / 'data/vasp/AgAc_relax/OUTCAR'
+        parser = OutcarTextParser(re_module=re2)
+        parser.mainfile = str(mainfile)
+
+        source = parser.to_dict()
+
+        assert source['header']['version'] == '5.3.2'
+        assert source['nbands'] == 15
+        assert len(source['calculation'][0]['scf_iteration']) == 11
+        assert_approx(source['calculation'][0]['energies']['energy_total'], -6.97148118)
+
     def test_reads_mock_header(self, tmp_path, outcar_parser):
         contents = (
             ' vasp.5.3.2 13Sep12 (build Apr 01 2013 09:32:17) complex\n\n'

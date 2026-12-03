@@ -75,10 +75,10 @@ class VASPMetainfoParser(MetainfoParser):
 
 
 class OutcarTextParser(TextParser):
-    def __init__(self):
+    def __init__(self, re_module=None):
         self._chemical_symbols = None
 
-        super().__init__(None)
+        super().__init__(None, re_module=re_module)
 
     def init_quantities(self):
         def str_to_array(val_in):

@@ -378,7 +378,7 @@ class OutParser(TextParser):
                 str_operation=lambda x: x == 'enabled',
             ),
             Quantity(
-                'x_ams_max_scc_cycles', r'Maximum SCC cycles \ſ*(\d+)', dtype=np.int32
+                'x_ams_max_scc_cycles', r'Maximum SCC cycles \s*(\d+)', dtype=np.int32
             ),
             Quantity(
                 'x_ams_scc_charge_convergence',

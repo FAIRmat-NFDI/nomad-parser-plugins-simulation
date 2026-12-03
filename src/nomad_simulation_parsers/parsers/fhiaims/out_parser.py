@@ -1295,7 +1295,7 @@ class FHIAimsOutFileParserLine(TextParser):
             Quantity(
                 'force_maximum',
                 [
-                    rf'\ſ*Maximum force component is +({RE_FLOAT}) *eV/A\.',
+                    rf'\s*Maximum force component is +({RE_FLOAT}) *eV/A\.',
                 ],
                 dtype=float,
                 unit='eV/angstrom',

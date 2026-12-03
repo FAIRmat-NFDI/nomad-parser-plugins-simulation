@@ -721,7 +721,7 @@ class OutReader(TextParser):
             ),
             Quantity(
                 'molecular_orbital_coefficients',
-                r'MOLECULAR ORBITALS\s*\-+([\s\S]+?)(?=\n\s*\*{10})',
+                r'MOLECULAR ORBITALS\s*\-+([\s\S]+?)(\*{10})',
                 convert=False,
             ),
             Quantity(
