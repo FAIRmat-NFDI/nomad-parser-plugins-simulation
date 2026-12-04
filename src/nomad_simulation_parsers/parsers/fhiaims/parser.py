@@ -699,14 +699,12 @@ class FHIAimsArchiveWriter(ArchiveWriter):
             gw_archive.workflow2.name = 'GW'
 
             # DFT-GW workflow
-            gw_workflow_archive = child_archives.get('GW_workflow')
-            if gw_workflow_archive is not None:
-                gw_workflow_archive.workflow2 = DFTGWWorkflow(
-                    tasks=[
-                        TaskReference(task=main_archive.workflow2),
-                        TaskReference(task=gw_archive.workflow2),
-                    ]
-                )
+            child_archives['GW_workflow'].workflow2 = DFTGWWorkflow(
+                tasks=[
+                    TaskReference(task=main_archive.workflow2),
+                    TaskReference(task=gw_archive.workflow2),
+                ]
+            )
 
         write_parsed_blocks(main_archive, text_parsers)
 
@@ -721,37 +719,33 @@ class FHIAimsArchiveWriter(ArchiveWriter):
             except Exception:
                 self.logger.error('Failed to run phonopy.')
             # link calculations and phonon workflow
-            phonon_workflow_archive = child_archives.get('phonon_workflow')
-            phonon_workflow = None
-            if phonon_workflow_archive is not None:
-                phonon_workflow = Phonon(
-                    # unit cell
-                    inputs=[
-                        Link(
-                            name='Input system',
-                            section=phonon_archive.data.model_system[0],
+            phonon_workflow = Phonon(
+                # unit cell
+                inputs=[
+                    Link(
+                        name='Input system',
+                        section=phonon_archive.data.model_system[0],
+                    )
+                ],
+                tasks=[
+                    # SimulationTask(name='Supercell generation'),
+                    *[
+                        SimulationTaskReference(
+                            task=a.workflow2,
                         )
+                        for k, a in force_archives.items()
+                        if a.workflow2
                     ],
-                    tasks=[
-                        # SimulationTask(name='Supercell generation'),
-                        *[
-                            SimulationTaskReference(
-                                task=a.workflow2,
-                            )
-                            for k, a in force_archives.items()
-                            if a.workflow2
-                        ],
-                        SimulationTaskReference(task=phonon_archive.workflow2),
-                    ],
-                )
-                phonon_workflow_archive.workflow2 = phonon_workflow
-                phonon_workflow.tasks[0].inputs.extend(phonon_workflow.inputs)
+                    SimulationTaskReference(task=phonon_archive.workflow2),
+                ],
+            )
+            child_archives['phonon_workflow'].workflow2 = phonon_workflow
+            phonon_workflow.tasks[0].inputs.extend(phonon_workflow.inputs)
             for archive in force_archives.values():
                 if not archive.workflow2:
                     continue
                 archive.workflow2.normalize(archive, self.logger)
-                if phonon_workflow is not None:
-                    phonon_workflow.tasks[0].outputs.extend(archive.workflow2.inputs)
+                phonon_workflow.tasks[0].outputs.extend(archive.workflow2.inputs)
 
         # close file contexts
         out_parser.close()
