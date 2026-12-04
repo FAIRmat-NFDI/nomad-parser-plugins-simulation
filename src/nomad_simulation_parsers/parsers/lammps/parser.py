@@ -398,15 +398,12 @@ class LammpsArchiveWriter(MDParser):
     def _parse_molecular_hierarchy(self, simulation: Simulation) -> None:
         """Parse molecular hierarchy (molecule groups, molecules, residues)."""
 
-        systems = representative_frames(
-            {'system': system, 'is_representative': system.is_representative}
-            for system in simulation.model_system
-        )
-        representative_system = next(
-            (frame['system'] for frame in systems if frame['is_representative']), None
-        )
-        if representative_system is None:
+        systems = simulation.model_system
+        if not systems:
             return
+        representative_system = next(
+            (system for system in systems if system.is_representative), systems[-1]
+        )
 
         def _get_particles_info() -> dict | None:
             """Get particle information from the first frame."""
