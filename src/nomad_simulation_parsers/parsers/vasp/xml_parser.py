@@ -31,7 +31,7 @@ from nomad_simulation_parsers.parsers.utils.general import (
 )
 from nomad_simulation_parsers.schema_packages import vasp
 
-from .common import functional_key_from_params
+from .common import functional_key_from_params, source_records
 from .outcar_parser import OutcarArchiveWriter
 
 N_SPIN_CHANNELS = 2
@@ -360,15 +360,33 @@ class VasprunParser(XMLParser):
             workflow.method.single_point_convergence_targets = sp_convergence
         return workflow
 
-    def get_configurations(self, calculations: Any = None) -> list[Any]:
-        # Stamp each frame with its index so the identity transformer attaches
-        # `particle_states` to the first (topology) frame only; later ionic steps
-        # carry positions/cell only (FAIRmat-NFDI/nomad-simulations#474).
-        calculations = as_list(calculations)
-        for index, calculation in enumerate(calculations):
-            if hasattr(calculation, '__setitem__'):
-                calculation['frame_index'] = index
-        return calculations
+    def _source_records(self, calculations):
+        nsw = self._get_parameter('NSW', section='ionic')
+        ibrion = self._get_parameter('IBRION', section='ionic')
+        optimization = nsw != 0 and ibrion is not None and int(ibrion) not in [-1, 0]
+        return source_records(
+            calculations,
+            geometry_keys=['structure'],
+            output_keys=['energy', 'varray', 'eigenvalues', 'scstep', 'dos'],
+            optimization=optimization,
+        )
+
+    def get_configurations(self, calculations: Any = None) -> list[dict[str, Any]]:
+        return [
+            record
+            for record in self._source_records(calculations)
+            if record['_has_geometry']
+        ]
+
+    def get_output_records(self, source: Any, trajectory: bool = False) -> list:
+        nsw = self._get_parameter('NSW', section='ionic')
+        ibrion = self._get_parameter('IBRION', section='ionic')
+        optimization = nsw != 0 and ibrion is not None and int(ibrion) not in [-1, 0]
+        if optimization != trajectory:
+            return []
+        return [
+            record for record in self._source_records(source) if record['_has_output']
+        ]
 
     def get_atoms(
         self, arrays: Any = None, frame_index: int = 0

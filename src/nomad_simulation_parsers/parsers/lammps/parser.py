@@ -10,7 +10,7 @@ from nomad_simulations.schema_packages.force_field import ForceField
 from nomad_simulations.schema_packages.general import Program, Simulation
 from nomad_simulations.schema_packages.model_method import ModelMethod
 from nomad_simulations.schema_packages.model_system import ModelSystem
-from nomad_simulations.schema_packages.outputs import TrajectoryOutputs, WorkflowOutputs
+from nomad_simulations.schema_packages.outputs import TrajectoryOutputs
 from nomad_simulations.schema_packages.properties.energies import (
     BaseEnergy,
     KineticEnergy,
@@ -348,7 +348,7 @@ class LammpsArchiveWriter(MDParser):
             }
             source_step = self._source_trajectory_step(traj_n)
             model_system = (
-                ModelSystem(time_step=source_step) if source_step is not None else None
+                ModelSystem(step=source_step) if source_step is not None else None
             )
             self.parse_trajectory_step(
                 particles_dict, simulation, model_system=model_system
@@ -600,7 +600,7 @@ class LammpsArchiveWriter(MDParser):
             for frame_index, system in zip(
                 frame_indices, simulation.model_system, strict=True
             ):
-                step = system.time_step
+                step = system.step
                 if step is None:
                     continue
                 if step in system_by_step:
@@ -613,7 +613,7 @@ class LammpsArchiveWriter(MDParser):
 
     @staticmethod
     def _set_thermo_energies(
-        output: WorkflowOutputs,
+        output: TrajectoryOutputs,
         values: dict[str, tuple[str, float]],
         energy_unit: Any,
     ) -> None:
@@ -668,7 +668,7 @@ class LammpsArchiveWriter(MDParser):
 
     @staticmethod
     def _set_thermo_properties(
-        output: WorkflowOutputs,
+        output: TrajectoryOutputs,
         values: dict[str, tuple[str, float]],
         units: dict[str, Any],
     ) -> set[str]:
@@ -692,7 +692,7 @@ class LammpsArchiveWriter(MDParser):
 
     def _set_thermo_forces(
         self,
-        output: WorkflowOutputs,
+        output: TrajectoryOutputs,
         frame_index: int,
         system: ModelSystem,
     ) -> None:
@@ -753,11 +753,6 @@ class LammpsArchiveWriter(MDParser):
             if isinstance(self.archive.workflow2, MolecularDynamics)
             else None
         )
-        output_type = (
-            TrajectoryOutputs
-            if isinstance(self.archive.workflow2, MolecularDynamics)
-            else WorkflowOutputs
-        )
         energy_unit = units['energy']
         temperature_unit = units['temperature']
         unsupported_columns: set[str] = set()
@@ -776,16 +771,15 @@ class LammpsArchiveWriter(MDParser):
                 continue
             step = int(raw_step)
             values = {key.lower(): (key, value) for key, value in record.items()}
-            output = output_type(step=step)
+            output = TrajectoryOutputs(step=step)
             if step_counts[step] == 1 and step in system_by_step:
                 frame_index, system = system_by_step[step]
                 output.model_system_ref = system
                 self._set_thermo_forces(output, frame_index, system)
-            if isinstance(output, TrajectoryOutputs):
-                if 'time' in values:
-                    output.time = values['time'][1] * units['time']
-                elif has_known_origin and timestep is not None:
-                    output.time = step * timestep
+            if 'time' in values:
+                output.time = values['time'][1] * units['time']
+            elif has_known_origin and timestep is not None:
+                output.time = step * timestep
 
             if 'temp' in values:
                 output.temperatures.append(
@@ -812,9 +806,8 @@ class LammpsArchiveWriter(MDParser):
                 'volume',
                 'density',
                 'enthalpy',
+                'time',
             }
-            if isinstance(output, TrajectoryOutputs):
-                supported.add('time')
             unsupported_columns.update(
                 name
                 for key, (name, _) in values.items()

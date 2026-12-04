@@ -32,7 +32,7 @@ from nomad_simulation_parsers.parsers.utils.general import (
 from nomad_simulation_parsers.schema_packages import vasp
 
 from .chgcar_parser import CHGCARParser
-from .common import functional_key_from_params
+from .common import functional_key_from_params, source_records
 from .doscar_parser import DOSCARParser
 
 RE_N = r'[\n\r]'
@@ -175,6 +175,7 @@ class OutcarTextParser(TextParser):
         ]
 
         calculation_quantities = [
+            Quantity('ionic_step', r'Iteration\s+(\d+)\(\s*1\s*\)', dtype=int),
             Quantity(
                 'scf_iteration',
                 r'Iteration\s*\d+\(\s*\d+\s*\)([\s\S]+?energy\(sigma\->0\)\s*=\s*.+)',
@@ -474,19 +475,39 @@ class OutcarParser(MappingTextParser):
             scf_steps['durations'] = durations
         return scf_steps
 
-    def get_configurations(self, calculations: Any = None) -> list[Any]:
-        # Stamp each frame with its index so the identity transformer attaches
-        # `particle_states` to the first (topology) frame only; later ionic steps
-        # carry positions/cell only (FAIRmat-NFDI/nomad-simulations#474).
-        if calculations is None:
-            return []
-        calculations = (
-            calculations if isinstance(calculations, list) else [calculations]
+    def _source_records(self, calculations):
+        parameters = self.data.get('parameters', {})
+        ibrion = -1 if parameters.get('NSW') == 0 else parameters.get('IBRION', -1)
+        optimization = ibrion not in [-1, 0]
+        return source_records(
+            calculations,
+            geometry_keys=['positions_forces', 'lattice_vectors'],
+            output_keys=[
+                'energies',
+                'positions_forces',
+                'scf_iteration',
+                'eigenvalues',
+            ],
+            optimization=optimization,
+            step_key='ionic_step',
         )
-        for index, calculation in enumerate(calculations):
-            if hasattr(calculation, '__setitem__'):
-                calculation['frame_index'] = index
-        return calculations
+
+    def get_configurations(self, calculations: Any = None) -> list[dict[str, Any]]:
+        return [
+            record
+            for record in self._source_records(calculations)
+            if record['_has_geometry']
+        ]
+
+    def get_output_records(self, source: Any, trajectory: bool = False) -> list:
+        parameters = self.data.get('parameters', {})
+        ibrion = -1 if parameters.get('NSW') == 0 else parameters.get('IBRION', -1)
+        optimization = ibrion not in [-1, 0]
+        if optimization != trajectory:
+            return []
+        return [
+            record for record in self._source_records(source) if record['_has_output']
+        ]
 
     def get_atoms(
         self, ions: Any = None, species: Any = None, frame_index: int = 0
@@ -604,13 +625,23 @@ class OutcarArchiveWriter(ArchiveWriter):
 
         # parse CHGCAR
         archive_data_parser.annotation_key = vasp.CHGCAR_KEY
-        chgcar_parser = CHGCARParser(logger=self.logger)
+        chgcar_parser = CHGCARParser(
+            logger=self.logger,
+            output_kind='trajectory'
+            if isinstance(self.archive.workflow2, GeometryOptimization)
+            else 'static',
+        )
         chgcar_parser.filepath = self.mainfile
         chgcar_parser.convert(archive_data_parser)
 
         # parse DOSCAR
         archive_data_parser.annotation_key = vasp.DOSCAR_KEY
-        doscar_parser = DOSCARParser(logger=self.logger)
+        doscar_parser = DOSCARParser(
+            logger=self.logger,
+            output_kind='trajectory'
+            if isinstance(self.archive.workflow2, GeometryOptimization)
+            else 'static',
+        )
         doscar_parser.filepath = self.mainfile
         doscar_parser.convert(archive_data_parser)
 

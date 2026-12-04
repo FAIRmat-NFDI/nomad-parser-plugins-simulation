@@ -887,7 +887,6 @@ class OutParser(MappingTextParser):
         return {
             'is_converged': converged,
             'n_steps': n_steps,
-            'steps': list(range(n_steps)),
             'final_force_maximum': last_cycle.get('geom_opt_max_gradient'),
             'final_displacement_maximum': last_cycle.get('geom_opt_max_displacement'),
         }

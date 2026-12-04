@@ -244,6 +244,6 @@ class TestGeometryOptimizationMapping:
         results = parser.get_geometry_optimization_results(source)
         assert results['is_converged'] is is_converged
         assert results['n_steps'] == 2
-        assert results['steps'] == [0, 1]
+        assert 'steps' not in results
         assert results['final_force_maximum'] == pytest.approx(0.004)
         assert results['final_displacement_maximum'] == pytest.approx(0.01)
