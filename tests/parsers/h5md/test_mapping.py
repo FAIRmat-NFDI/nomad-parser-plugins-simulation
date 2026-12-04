@@ -209,6 +209,37 @@ class TestH5MDMapping:
         assert [item['step'] for item in result] == [1, 2, 3]
         assert [item['time'].to('ps').magnitude for item in result] == [0.5, 1.0, 1.5]
 
+    def test_maps_only_unambiguous_saved_structure_references(self):
+        parser = H5MDH5Parser(
+            data={
+                'particles': {
+                    'all': {
+                        'position': {
+                            'step': {'__value': [0, 10, 10]},
+                            'time': {'__value': [0.0, 1.0, 2.0], '@unit': 'ps'},
+                            'value': {
+                                '__value': [[[0, 0, 0]], [[1, 0, 0]], [[2, 0, 0]]]
+                            },
+                        }
+                    }
+                }
+            }
+        )
+        parser.trajectory_steps = [0, 10]
+        source = {
+            'energies': {
+                '@type': 'configurational',
+                'step': {'__value': [0, 5, 10]},
+                'time': {'__value': [0, 1, 2], '@unit': 'ps'},
+            }
+        }
+        records = parser.get_output_steps(source)
+        assert [record.get('model_system_ref') for record in records] == [
+            '/data/model_system/0',
+            None,
+            None,
+        ]
+
     def test_maps_observable_contributions_at_a_step(self):
         parser = H5MDH5Parser(
             data={

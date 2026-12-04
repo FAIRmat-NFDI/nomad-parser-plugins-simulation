@@ -85,7 +85,9 @@ class H5MDH5Parser(HDF5Parser):
         velocities = self.get_source(source, 'velocity')
         velocities = self.get_value('value', velocities)
 
-        if not (len(steps) == len(times) == len(positions)):
+        if any(value is None for value in [steps, times, positions]) or not (
+            len(steps) == len(times) == len(positions)
+        ):
             self.logger.error('Trajectory data length mismatch')
             return []
 
@@ -104,7 +106,9 @@ class H5MDH5Parser(HDF5Parser):
                 'time': times[n],
                 'n_particles': len(positions[n]) if len(positions) != 0 else [],
                 'positions': positions[n] if len(positions) != 0 else [],
-                'velocities': velocities[n] if len(velocities) != 0 else [],
+                'velocities': velocities[n]
+                if velocities is not None and len(velocities)
+                else [],
             }
             # Add cell/lattice data for each frame
             cell_data = self.get_cell_data({'step': step})
@@ -132,7 +136,7 @@ class H5MDH5Parser(HDF5Parser):
 
     def get_cell_data(self, source: dict[str, Any]) -> dict[str, Any]:
         step = source.get('step')
-        if not step:
+        if step is None:
             return {}
         particles = self.data.get('particles', {}).get('all')
         if particles is None:
@@ -236,7 +240,32 @@ class H5MDH5Parser(HDF5Parser):
 
             return [{'step': step, 'time': time} for step, time in output_steps.items()]
 
-        return get_observable_steps(source, output_steps)
+        observations = get_observable_steps(source, output_steps)
+        position_source = self.get_source(self.data, 'particles.all.position')
+        position_steps = self.get_value('step', position_source)
+        position_times = self.get_value('time', position_source)
+        positions = self.get_value('value', position_source)
+        velocities = self.get_value(
+            'value', self.get_source(self.data, 'particles.all.velocity')
+        )
+        candidates = {}
+        if (
+            all(
+                value is not None
+                for value in [position_steps, position_times, positions]
+            )
+            and len(position_steps) == len(position_times) == len(positions)
+            and (velocities is None or len(velocities) == len(positions))
+        ):
+            selected = set(self.trajectory_steps)
+            selected_steps = (step for step in position_steps if step in selected)
+            for index, step in enumerate(selected_steps):
+                candidates.setdefault(step, []).append(index)
+        for observation in observations:
+            matches = candidates.get(observation['step'], [])
+            if len(matches) == 1:
+                observation['model_system_ref'] = f'/data/model_system/{matches[0]}'
+        return observations
 
     def get_contributions(
         self, source: dict[str, Any], **kwargs

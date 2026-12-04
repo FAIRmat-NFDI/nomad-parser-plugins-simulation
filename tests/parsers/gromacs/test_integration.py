@@ -1,11 +1,14 @@
 import MDAnalysis
 import numpy as np
 import pytest
+from nomad.datamodel import EntryArchive
 from nomad.units import ureg
+from nomad.utils import get_logger
 from nomad_simulations.schema_packages.force_field import (
     ForceCalculations,
     ParticleParametersContainer,
 )
+from nomad_simulations.schema_packages.outputs import TrajectoryOutputs
 from nomad_simulations.schema_packages.particle_state import AtomState, CGBeadState
 from packaging.version import Version
 
@@ -20,6 +23,68 @@ from tests.parsers.common import (
 class GromacsParserIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuite):
     expected_program_name = 'GROMACS'
     required_simulation_sections = ('model_method', 'model_system', 'outputs')
+
+
+@pytest.mark.integration
+class TestGromacsTrajectoryOutputs:
+    def test_sparse_energy_samples_link_only_to_saved_coordinates(
+        self, fe_test_archive
+    ):
+        archive = EntryArchive.m_from_dict(fe_test_archive.m_to_dict())
+        assert len(archive.data.model_system) == 2
+        assert [output.step for output in archive.data.outputs] == [0, 5, 10, 15, 20]
+        assert all(system.time is not None for system in archive.data.model_system)
+        for output, index in zip(archive.data.outputs, [0, None, None, None, 1]):
+            output.normalize(archive, get_logger(__name__))
+            if index is None:
+                assert output.model_system_ref is None
+            else:
+                assert (
+                    output.model_system_ref.m_resolved()
+                    is archive.data.model_system[index]
+                )
+
+    def test_minimization_results_keep_source_step_energy_alignment(
+        self, polymer_melt_archive
+    ):
+        archive = EntryArchive.m_from_dict(polymer_melt_archive.m_to_dict())
+        source_steps = [output.step for output in archive.data.outputs]
+        source_energies = archive.workflow2.results.energies.to(
+            'joule'
+        ).magnitude.copy()
+        archive.workflow2.normalize(archive, get_logger(__name__))
+        assert [
+            task.outputs[0].section.step for task in archive.workflow2.tasks
+        ] == source_steps
+        assert not hasattr(archive.workflow2.results, 'steps')
+        assert_approx(
+            archive.workflow2.results.energies.to('joule').magnitude,
+            source_energies,
+        )
+
+    @pytest.mark.parametrize(
+        'archive_fixture', ['fe_test_archive', 'polymer_melt_archive']
+    )
+    @pytest.mark.parametrize('with_def_id', [False, True])
+    def test_trajectory_output_round_trip(self, request, archive_fixture, with_def_id):
+        archive = request.getfixturevalue(archive_fixture)
+        restored = EntryArchive.m_from_dict(archive.m_to_dict(with_def_id=with_def_id))
+
+        assert restored.workflow2.m_def is archive.workflow2.m_def
+        assert len(restored.data.outputs) == len(archive.data.outputs)
+        for source, output in zip(archive.data.outputs, restored.data.outputs):
+            assert type(output) is TrajectoryOutputs
+            assert output.step == source.step
+            assert output.time == source.time
+            assert output.total_energies[0].value == source.total_energies[0].value
+            if source.model_system_ref is None:
+                assert output.model_system_ref is None
+            else:
+                index = source.model_system_ref.m_parent_index
+                assert (
+                    output.model_system_ref.m_resolved()
+                    is restored.data.model_system[index]
+                )
 
 
 @pytest.mark.integration

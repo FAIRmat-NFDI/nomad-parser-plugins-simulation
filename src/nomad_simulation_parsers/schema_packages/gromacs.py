@@ -119,6 +119,7 @@ add_mapping_annotation(
 add_mapping_annotation(model_system.ModelSystem.n_particles, TPR_KEY, '.n_particles')
 add_mapping_annotation(model_system.ModelSystem.velocities, TPR_KEY, '.velocities')
 add_mapping_annotation(model_system.ModelSystem.positions, TPR_KEY, '.positions')
+add_mapping_annotation(model_system.ModelSystem.time, TPR_KEY, '.time')
 add_mapping_annotation(model_system.ModelSystem.bond_list, TPR_KEY, '.bond_list')
 
 

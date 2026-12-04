@@ -43,6 +43,29 @@ class VASPOutputs(outputs.Outputs):
     add_mapping_annotation(charge_density, CHGCAR_KEY, '.values')
 
 
+class TrajectoryOutputs(VASPOutputs, outputs.TrajectoryOutputs):
+    """Optimization output retaining VASP sidecar properties."""
+
+
+for key in [XML_KEY, XML2_KEY, OUTCAR_KEY, CHGCAR_KEY, DOSCAR_KEY]:
+    source = '.@' if key in [CHGCAR_KEY, DOSCAR_KEY] else '.calculation'
+    for output_type, trajectory in [(VASPOutputs, False), (TrajectoryOutputs, True)]:
+        add_mapping_annotation(
+            output_type.m_def,
+            key,
+            ('get_output_records', [source], dict(trajectory=trajectory)),
+            **(
+                {'update_mode': 'merge@last'} if key in [CHGCAR_KEY, DOSCAR_KEY] else {}
+            ),
+        )
+    if key in [XML_KEY, XML2_KEY, OUTCAR_KEY]:
+        add_mapping_annotation(
+            outputs.Outputs.model_system_ref, key, '.model_system_ref'
+        )
+        add_mapping_annotation(outputs.TrajectoryOutputs.step, key, '.source_step')
+        add_mapping_annotation(model_system.ModelSystem.step, key, '.source_step')
+
+
 add_mapping_annotation(general.Simulation.program, XML_KEY, '.generator')
 add_mapping_annotation(general.Simulation.program, OUTCAR_KEY, '.header')
 
@@ -64,18 +87,6 @@ add_mapping_annotation(
     [XML_KEY, OUTCAR_KEY],
     ('get_configurations', ['.calculation']),
 )
-add_mapping_annotation(
-    general.Simulation.outputs, [XML_KEY, XML2_KEY, OUTCAR_KEY], '.calculation'
-)
-add_mapping_annotation(
-    general.Simulation.outputs, DOSCAR_KEY, '.@', update_mode='merge@last'
-)
-
-
-# VASPOutputs
-add_mapping_annotation(VASPOutputs.m_def, CHGCAR_KEY, '.@', update_mode='merge@last')
-
-
 # general.Program
 add_mapping_annotation(
     general.Program.name, XML_KEY, '.i[?"@name"==\'program\'] | [0].__value'

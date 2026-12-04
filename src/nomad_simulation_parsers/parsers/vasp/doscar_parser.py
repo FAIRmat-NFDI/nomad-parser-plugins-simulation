@@ -5,7 +5,8 @@ from typing import Any
 
 import numpy as np
 from nomad_file_parser import FileParser
-from nomad_file_parser.mapping_parser import MappingParser
+
+from .common import VASPSidecarParser
 
 
 class DOSCARFileParser(FileParser):
@@ -125,7 +126,7 @@ class DOSCARFileParser(FileParser):
             self._results['projected_dos'].append(pdos_dict)
 
 
-class DOSCARParser(MappingParser):
+class DOSCARParser(VASPSidecarParser):
     """Mapping parser for the DOSCAR associated with a VASP calculation."""
 
     def load_file(self) -> FileParser | None:
@@ -140,13 +141,6 @@ class DOSCARParser(MappingParser):
         doscar_parser = DOSCARFileParser()
         doscar_parser.mainfile = doscar_path
         return doscar_parser
-
-    def to_dict(self, **kwargs) -> dict:
-        if not self.data_object:
-            return {}
-
-        self.data_object.parse()
-        return self.data_object._results or {}
 
     def get_dos(
         self, total: np.ndarray, projected: list[dict[str, Any]]
