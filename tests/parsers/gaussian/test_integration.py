@@ -5,6 +5,7 @@ from tests.parsers.common import SimulationParserTestSuite, approx, assert_appro
 
 class GaussianParserIntegrationSuite(SimulationParserTestSuite):
     expected_program_name = 'Gaussian'
+    DEFAULT_TOPOLOGY = -1
 
 
 class TestAlSCFArchive(GaussianParserIntegrationSuite):

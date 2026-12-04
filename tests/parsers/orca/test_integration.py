@@ -27,6 +27,7 @@ class OrcaParserIntegrationSuite(SimulationParserTestSuite):
     so lattice vectors and periodic boundary conditions are not required)."""
 
     expected_program_name = 'ORCA'
+    DEFAULT_TOPOLOGY = -1
 
 
 class TestRIMP2Water(OrcaParserIntegrationSuite):
@@ -305,6 +306,7 @@ class OrcaGeometryOptimizationSuite(OrcaParserIntegrationSuite, WorkflowTestSuit
 
         assert workflow.results.is_converged is self.is_converged
         assert workflow.results.n_steps == self.n_steps
+        assert list(workflow.results.steps) == list(range(self.n_steps))
         assert workflow.results.final_force_maximum.to('hartree / bohr').magnitude == (
             approx(self.final_force)
         )

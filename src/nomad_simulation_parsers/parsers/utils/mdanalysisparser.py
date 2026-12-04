@@ -515,7 +515,7 @@ class MDAnalysisParser(FileParser):
 
     def get_frame_data(self, frame_index) -> dict:
         """
-        Returns positions, velocities, lattice_vectors and physical time in a single
+        Returns positions, velocities and lattice_vectors for frame_index in a single
         trajectory seek. Callers that need all three quantities should prefer this over
         calling get_positions/get_velocities/get_lattice_vectors individually.
         """
@@ -531,7 +531,6 @@ class MDAnalysisParser(FileParser):
                 else None
             ),
             lattice_vectors=lv * ureg.angstrom if lv is not None else None,
-            time=frame.time * ureg.picosecond,
         )
 
     def get_positions(self, frame_index):

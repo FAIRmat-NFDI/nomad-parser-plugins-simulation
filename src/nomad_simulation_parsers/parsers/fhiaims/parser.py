@@ -447,49 +447,22 @@ class FHIAimsOutMappingParser(TextMappingParser):
         return scf_steps
 
     def get_sections(self, source: dict[str, Any], **kwargs) -> list[dict[str, Any]]:
-        """Select source records before enriching them with association metadata."""
-        optimization = bool(source.get('geometry_optimization'))
-        if (
-            kwargs.get('trajectory') is not None
-            and kwargs['trajectory'] != optimization
-        ):
-            return []
         result = []
-        system_index = -1
         include = kwargs.get('include')
-        structure_keys = ['lattice_vectors', 'structure']
-        structure_view = include and set(include).issubset(
-            [*structure_keys, 'sub_structure']
-        )
         for name in self._section_names:
             for data in source.get(name, []):
-                has_structure = any(
-                    key in data.keys() and data.get(key, self.data.get(key)) is not None
-                    for key in structure_keys
-                )
-                if structure_view and not has_structure:
-                    continue
-                if has_structure:
-                    system_index += 1
-                selected = {}
+                res = {}
                 for key in data.keys():
                     if include and key not in include:
                         continue
-                    value = data.get(key, self.data.get(key))
-                    if value is not None:
-                        selected[key] = value
-                # Association metadata must not create an otherwise absent section.
-                if not selected:
-                    continue
-                if optimization:
-                    selected['source_step'] = (
-                        0 if name == 'full_scf' else data.get('optimization_step')
-                    )
-                if has_structure:
-                    selected['model_system_ref'] = f'/data/model_system/{system_index}'
-                selected['frame_index'] = len(result)
-                result.append(selected)
-        if structure_view:
+                    val = data.get(key, self.data.get(key))
+                    if val is not None:
+                        res[key] = val
+                if res:
+                    result.append(res)
+        if include and set(include).issubset(
+            {'lattice_vectors', 'structure', 'sub_structure'}
+        ):
             return representative_frames(result)
         return result
 

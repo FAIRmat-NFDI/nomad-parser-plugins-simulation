@@ -1,16 +1,11 @@
 import numpy as np
 import pytest
-from nomad_simulations.schema_packages.general import Simulation
 
 from nomad_simulation_parsers.parsers.vasp.chgcar_parser import CHGCARParser
 from nomad_simulation_parsers.parsers.vasp.common import functional_key_from_params
 from nomad_simulation_parsers.parsers.vasp.doscar_parser import DOSCARParser
-from nomad_simulation_parsers.parsers.vasp.outcar_parser import (
-    OutcarParser,
-    VASPMetainfoParser,
-)
+from nomad_simulation_parsers.parsers.vasp.outcar_parser import OutcarParser
 from nomad_simulation_parsers.parsers.vasp.xml_parser import VasprunParser
-from nomad_simulation_parsers.schema_packages import vasp
 from tests.parsers.common import assert_approx
 
 
@@ -79,12 +74,7 @@ class TestOutcarMapping:
             {'name': 'a', 'value': 1}
         ]
         assert parser.get_functional_key({'GGA': 'PE'}) == 'PBE'
-        assert (
-            parser.get_configurations({'lattice_vectors': [[1, 0, 0]]})[0][
-                'frame_index'
-            ]
-            == 0
-        )
+        assert parser.get_configurations({'step': 1})[0]['is_representative'] is True
         assert parser.get_atoms([2, 1], [['PAW', 'Si'], ['PAW', 'O']]) == [
             {'label': 'Si'},
             {'label': 'Si'},
@@ -265,10 +255,7 @@ class TestVasprunMapping:
             'EDIFF': 0.0001,
         }
         assert parser.get_functional_key() == 'PBE'
-        assert (
-            parser.get_configurations({'structure': {'varray': {}}})[0]['frame_index']
-            == 0
-        )
+        assert parser.get_configurations({'step': 1})[0]['is_representative'] is True
         assert parser.get_atoms(
             [{'@name': 'atoms', 'set': {'rc': [{'c': ['Si']}, {'c': ['O']}]}}]
         ) == [{'label': 'Si'}, {'label': 'O'}]
@@ -313,80 +300,3 @@ class TestVasprunMapping:
         assert parser.get_energy_contributions(
             [{'@name': 'a'}, {'@name': 'b'}], exclude=['b']
         ) == [{'@name': 'a'}]
-
-
-@pytest.mark.unit
-@pytest.mark.parametrize('kind', ['static', 'trajectory'])
-def test_sidecar_without_main_output_keeps_real_data_and_unknown_associations(kind):
-
-    source = DOSCARParser(
-        data={
-            '_output_kind': kind,
-            'energies': np.array([-1.0, 1.0]),
-            'total_dos': np.array([[1.0, 2.0], [0.0, 0.0]]),
-            'projected_dos': [],
-        }
-    )
-    target = VASPMetainfoParser(
-        data_object=Simulation(name='producer title'), annotation_key=vasp.DOSCAR_KEY
-    )
-    source.convert(target, debug=True)
-    assert len(target.data_object.outputs) == 1
-    output = target.data_object.outputs[0]
-    expected = vasp.TrajectoryOutputs if kind == 'trajectory' else vasp.VASPOutputs
-    assert output.m_def is expected.m_def
-    assert output.electronic_dos
-    assert target.data_object.name == 'producer title'
-    assert output.model_system_ref is None
-    assert not target.data_object.model_system
-    assert getattr(output, 'step', None) is None
-
-
-@pytest.mark.unit
-def test_empty_sidecar_creates_no_placeholder_output():
-
-    target = VASPMetainfoParser(
-        data_object=Simulation(), annotation_key=vasp.DOSCAR_KEY
-    )
-    DOSCARParser(data={}).convert(target, debug=True)
-    assert not target.data_object.outputs
-
-
-@pytest.mark.unit
-def test_xml_source_step_is_independent_of_filtered_archive_index(monkeypatch):
-    parser = VasprunParser()
-    monkeypatch.setattr(
-        parser,
-        '_get_parameter',
-        lambda name, section=None: 2 if name == 'IBRION' else 4,
-    )
-    source = [{}, {'structure': {'varray': {}}, 'energy': {'value': 1}}]
-    records = parser.get_configurations(source)
-    assert len(records) == 1
-    assert records[0]['source_step'] == 1
-    assert records[0]['model_system_ref'] == '/data/model_system/0'
-    assert source == [{}, {'structure': {'varray': {}}, 'energy': {'value': 1}}]
-
-
-@pytest.mark.unit
-def test_xml_sparse_source_records_do_not_invent_structures(monkeypatch):
-    parser = VasprunParser()
-    monkeypatch.setattr(
-        parser,
-        '_get_parameter',
-        lambda name, section=None: 2 if name == 'IBRION' else 4,
-    )
-    source = [
-        {'structure': {'varray': {}}, 'energy': {'value': 1}},
-        {'energy': {'value': 2}},
-        {'structure': {'varray': {}}},
-        {'unused_metadata': 3},
-    ]
-    systems = parser.get_configurations(source)
-    outputs = parser.get_output_records(source, trajectory=True)
-    assert [record['source_step'] for record in systems] == [0, 2]
-    assert [record['source_step'] for record in outputs] == [0, 1]
-    assert [record.get('model_system_ref') for record in outputs] == [
-        '/data/model_system/0',
-        None,
-    ]

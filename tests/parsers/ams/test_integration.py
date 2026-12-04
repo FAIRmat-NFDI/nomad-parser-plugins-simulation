@@ -9,6 +9,7 @@ def approx(value, abs=0, rel=1e-6):
 
 class AMSParserIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuite):
     expected_program_name = 'AMS'
+    DEFAULT_TOPOLOGY = -1
 
 
 class TestSCFArchive(AMSParserIntegrationSuite):

@@ -13,6 +13,7 @@ LOGGER = get_logger(__name__)
 
 class LammpsParserIntegrationSuite(SimulationParserTestSuite):
     expected_program_name = 'LAMMPS'
+    DEFAULT_TOPOLOGY = -1
     required_simulation_sections = ('model_method', 'model_system')
 
 

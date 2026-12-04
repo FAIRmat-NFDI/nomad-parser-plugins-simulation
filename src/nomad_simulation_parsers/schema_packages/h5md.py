@@ -208,8 +208,6 @@ add_mapping_annotation(
 )
 
 add_mapping_annotation(ModelSystem.positions, HDF5_KEY, '.positions')
-add_mapping_annotation(ModelSystem.step, HDF5_KEY, '.step')
-add_mapping_annotation(ModelSystem.time, HDF5_KEY, '.time')
 add_mapping_annotation(ModelSystem.is_representative, HDF5_KEY, '.is_representative')
 
 add_mapping_annotation(ModelSystem.velocities, HDF5_KEY, '.velocities')
@@ -450,9 +448,6 @@ add_mapping_annotation(
 add_mapping_annotation(TrajectoryOutputs.step, HDF5_KEY, '.step')
 
 add_mapping_annotation(TrajectoryOutputs.time, HDF5_KEY, '.time')
-add_mapping_annotation(
-    TrajectoryOutputs.model_system_ref, HDF5_KEY, '.model_system_ref'
-)
 
 ### SUBSECTIONS
 

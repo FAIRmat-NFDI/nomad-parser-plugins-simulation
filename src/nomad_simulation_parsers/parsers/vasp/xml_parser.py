@@ -32,7 +32,7 @@ from nomad_simulation_parsers.parsers.utils.general import (
 )
 from nomad_simulation_parsers.schema_packages import vasp
 
-from .common import functional_key_from_params, source_records
+from .common import functional_key_from_params
 from .outcar_parser import OutcarArchiveWriter
 
 N_SPIN_CHANNELS = 2
@@ -361,33 +361,14 @@ class VasprunParser(XMLParser):
             workflow.method.single_point_convergence_targets = sp_convergence
         return workflow
 
-    def _source_records(self, calculations):
-        nsw = self._get_parameter('NSW', section='ionic')
-        ibrion = self._get_parameter('IBRION', section='ionic')
-        optimization = nsw != 0 and ibrion is not None and int(ibrion) not in [-1, 0]
-        return source_records(
-            calculations,
-            geometry_keys=['structure'],
-            output_keys=['energy', 'varray', 'eigenvalues', 'scstep', 'dos'],
-            optimization=optimization,
-        )
-
     def get_configurations(self, calculations: Any = None) -> list[dict[str, Any]]:
-        return representative_frames(
-            record
-            for record in self._source_records(calculations)
-            if record['_has_geometry']
+        calculations = as_list(calculations)
+        records = (
+            {key: calculation.get(key) for key in calculation.keys()}
+            for calculation in calculations
+            if hasattr(calculation, 'keys')
         )
-
-    def get_output_records(self, source: Any, trajectory: bool = False) -> list:
-        nsw = self._get_parameter('NSW', section='ionic')
-        ibrion = self._get_parameter('IBRION', section='ionic')
-        optimization = nsw != 0 and ibrion is not None and int(ibrion) not in [-1, 0]
-        if optimization != trajectory:
-            return []
-        return [
-            record for record in self._source_records(source) if record['_has_output']
-        ]
+        return representative_frames(records)
 
     def get_atoms(
         self, arrays: Any = None, is_representative: bool = True

@@ -3,7 +3,6 @@ from unittest.mock import patch
 
 import numpy as np
 import pytest
-from nomad.units import ureg
 
 from nomad_simulation_parsers.parsers.gromacs.mdp_parser import (
     GromacsMdpParser as GromacsMdpFileParser,
@@ -49,7 +48,6 @@ class StubTrajectory:
             'positions': self.get_positions(index),
             'velocities': self.get_velocities(index),
             'lattice_vectors': self.get_lattice_vectors(index),
-            'time': index * ureg.picosecond,
         }
 
     def get_interactions(self):
@@ -133,19 +131,6 @@ class TestGromacsMDAnalysisMapping:
         assert configurations[0]['positions'].shape == (2, 3)
         assert_approx(configurations[-1]['bond_list'], [[0, 1]])
         assert 'bond_list' not in configurations[0]
-        assert [config['time'].to('ps').magnitude for config in configurations] == [
-            0,
-            1,
-        ]
-
-    @pytest.mark.parametrize('integrator', ['l-bfgs', 'cg', 'steep'])
-    def test_minimization_coordinates_do_not_claim_physical_time(
-        self, parser, integrator
-    ):
-        parser.data_object = StubTrajectory()
-        parser._trajectory_steps_sampled = [0, 1]
-        parser.input_parameters = {'integrator': integrator}
-        assert all(config['time'] is None for config in parser.get_configurations())
 
     def test_uses_only_explicit_topology_elements(self, parser):
         parser.data_object = StubParticleInfoDataObject(

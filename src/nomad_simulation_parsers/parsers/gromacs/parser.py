@@ -586,7 +586,6 @@ class GromacsXVGParser(TextParser):
         # Offset within energy_cols (columns[:, 1:]) where ΔH differences start.
         self._XVG_DIFF_OFFSET = 2
         self._results_cache: dict[str, Any] | None = None
-        self.input_parameters: dict[str, Any] = {}
         super().__init__(**kwargs)
 
     def to_dict(self, **kwargs) -> dict[str, Any]:
@@ -664,7 +663,6 @@ class GromacsMDAnalysisParser(MappingParser):
         self._thermodynamic_steps: list[int] = []
         self._subsystems_hierarchy: list[dict[str, Any]] = []
         self._particle_state_payloads: list[dict[str, Any]] | None = None
-        self.input_parameters: dict[str, Any] = {}
         super().__init__(**kwargs)
 
     def to_dict(self, **kwargs) -> dict[str | int, Any]:
@@ -862,12 +860,6 @@ class GromacsMDAnalysisParser(MappingParser):
                 positions=frame_data['positions'],
                 velocities=frame_data['velocities'],
                 lattice_vectors=frame_data['lattice_vectors'],
-                time=(
-                    frame_data.get('time')
-                    if self.input_parameters.get('integrator', 'md').lower()
-                    not in ['l-bfgs', 'cg', 'steep']
-                    else None
-                ),
             )
             configurations.append(config)
 
@@ -1179,7 +1171,6 @@ class GromacsArchiveWriter(MDParser):
             **self._mdp_parser.data_object.get('input_parameters', {}),
         }
         self._xvg_parser.input_parameters = self.input_parameters
-        self._mdanalysis_parser.input_parameters = self.input_parameters
 
         # determine sampled trajectory steps
         n_frames = self._mdanalysis_parser.data_object.get('n_frames', 0)

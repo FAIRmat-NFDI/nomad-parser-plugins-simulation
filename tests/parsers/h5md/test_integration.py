@@ -1,8 +1,5 @@
 import numpy as np
-import pytest
-from nomad.datamodel import EntryArchive
 
-from nomad_simulation_parsers.schema_packages.h5md import TrajectoryOutputs
 from tests.parsers.common import (
     SimulationParserTestSuite,
     WorkflowTestSuite,
@@ -13,6 +10,7 @@ from tests.parsers.common import (
 
 class H5MDParserIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuite):
     expected_program_name = 'OpenMM'
+    DEFAULT_TOPOLOGY = -1
     workflow_name = 'MolecularDynamics'
     require_lattice_vectors = True
     require_periodic_boundary_conditions = True
@@ -21,26 +19,6 @@ class H5MDParserIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuite):
 
 class TestH5MDArchive(H5MDParserIntegrationSuite):
     archive_fixture = 'h5md_archive'
-
-    @pytest.mark.parametrize('with_def_id', [False, True])
-    def test_trajectory_round_trip(self, archive, with_def_id):
-        restored = EntryArchive.m_from_dict(archive.m_to_dict(with_def_id=with_def_id))
-
-        assert len(restored.data.outputs) == 5
-        for index, output in enumerate(restored.data.outputs):
-            source = archive.data.outputs[index]
-            assert type(output) is TrajectoryOutputs
-            assert output.step == index
-            assert output.time.to('ps').magnitude == approx(index)
-            assert (
-                output.model_system_ref.m_resolved()
-                is restored.data.model_system[index]
-            )
-            assert output.total_energies[0].value == source.total_energies[0].value
-            assert (
-                output.custom_outputs[0].m_to_dict()
-                == source.custom_outputs[0].m_to_dict()
-            )
 
     def test_h5md_archive_contract(self, archive):  # noqa: PLR0915
         simulation = archive.data
@@ -55,14 +33,6 @@ class TestH5MDArchive(H5MDParserIntegrationSuite):
 
         systems = simulation.model_system
         assert len(systems) == 5
-        assert all(system.step is not None for system in systems)
-        assert all(system.time is not None for system in systems)
-        for system in systems:
-            matches = [
-                output for output in simulation.outputs if output.step == system.step
-            ]
-            for output in matches:
-                assert output.time == system.time
         assert systems[0].n_particles == 728
         assert systems[0].positions.shape == (728, 3)
         assert systems[0].velocities.shape == (728, 3)

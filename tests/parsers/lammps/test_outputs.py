@@ -4,7 +4,10 @@ import pytest
 from nomad.client import normalize_all
 from nomad.datamodel import EntryArchive, EntryMetadata
 from nomad.utils import get_logger
-from nomad_simulations.schema_packages.outputs import TrajectoryOutputs
+from nomad_simulations.schema_packages.outputs import (
+    TrajectoryOutputs,
+    WorkflowOutputs,
+)
 
 from nomad_simulation_parsers.parsers.lammps.file_parsers import LogParser
 from tests.parsers.lammps.conftest import DATA_DIR, parse_lammps
@@ -43,7 +46,7 @@ def test_hexane_thermo_outputs_keep_values_and_system_links(hexane_archive):
     systems = hexane_archive.data.model_system
 
     assert len(outputs) == len(systems) == 201
-    assert systems[21].step == 8400
+    assert systems[21].time_step == 8400
     assert outputs[0].step == 0
     assert outputs[-1].step == 80000
     assert outputs[21].model_system_ref is systems[21]
@@ -73,7 +76,7 @@ def test_methyl_thermo_outputs_do_not_invent_unsampled_systems(
 
     assert len(outputs) == 301
     assert len(systems) == 4
-    assert [system.step for system in systems] == [0, 10000, 20000, 30000]
+    assert [system.time_step for system in systems] == [0, 10000, 20000, 30000]
     assert outputs[0].step == 0
     assert outputs[-1].step == 30000
     assert [
@@ -110,7 +113,9 @@ def test_dcd_frame_ordinals_are_not_assumed_to_be_lammps_steps(
 ):
     assert len(methane_dcd_archive.data.outputs) == 201
     assert len(methane_dcd_archive.data.model_system) == 201
-    assert all(system.step is None for system in methane_dcd_archive.data.model_system)
+    assert all(
+        system.time_step is None for system in methane_dcd_archive.data.model_system
+    )
     assert all(
         output.model_system_ref is None for output in methane_dcd_archive.data.outputs
     )
@@ -222,7 +227,7 @@ def test_explicit_thermo_time_survives_reset_steps(tmp_path):
 
 
 @pytest.mark.integration
-def test_minimization_thermo_rows_use_generic_trajectory_outputs(tmp_path):
+def test_minimization_thermo_rows_are_not_labeled_as_md_trajectory(tmp_path):
     mainfile = tmp_path / 'log.lammps'
     mainfile.write_text(
         'LAMMPS (test)\nunits metal\nminimize 1e-4 1e-6 10 100\n'
@@ -235,8 +240,10 @@ def test_minimization_thermo_rows_use_generic_trajectory_outputs(tmp_path):
 
     assert archive.workflow2 is None
     assert [output.step for output in archive.data.outputs] == [0, 2]
-    assert all(isinstance(output, TrajectoryOutputs) for output in archive.data.outputs)
-    assert all(output.time is None for output in archive.data.outputs)
+    assert all(isinstance(output, WorkflowOutputs) for output in archive.data.outputs)
+    assert not any(
+        isinstance(output, TrajectoryOutputs) for output in archive.data.outputs
+    )
     assert archive.data.outputs[1].total_energies[0].value.to(
         'electron_volt'
     ).magnitude == pytest.approx(-5)

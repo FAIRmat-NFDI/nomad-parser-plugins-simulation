@@ -45,13 +45,15 @@ now verifies ordered custom/multi thermo records, temperature, energy,
 pressure, volume, density and enthalpy units, elapsed CPU seconds, and
 force-bearing dump frames, real-fixture output counts, sparse links to
 genuinely matching dump steps, log-only serialization, and non-MD
-`TrajectoryOutputs` with optional physical time. Dump-backed systems record
-source `step` values for exact, unique output matching. For DCD/XYZ, the reader reports frame ordinals
+`WorkflowOutputs`. Dump-backed systems record source `time_step` values for
+exact, unique output matching. For DCD/XYZ, the reader reports frame ordinals
 rather than source LAMMPS steps, so the parser leaves those links unset. The
-schema preserves these explicit references without inferring positional matches.
-This branch requires the trajectory and reference behavior in
-`nomad-simulations` PR #572; the lockfile must be refreshed after the paired
-schema changes merge. Unrecognized
+shared normalizer can still apply its positional fallback when the two series
+have equal length; those inferred links are not source-step verified. These
+typed thermodynamic subsections and
+step-aware normalization of sparse output/system references are available in
+merged `nomad-simulations` PR #544. The lockfile pins a merged schema revision
+for CI. Unrecognized
 thermo columns remain explicitly warned about; extra force-only dump frames
 without a matching thermo step are not yet promoted to separate outputs.
 `test_force_field.py` checks the bundled hexane log/data/dump for separate

@@ -11,6 +11,7 @@ from tests.parsers.common import (
 
 class QuantumEspressoIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuite):
     expected_program_name = 'Quantum Espresso'
+    DEFAULT_TOPOLOGY = -1
     identity_policy = 'once'
     require_lattice_vectors = True
     require_periodic_boundary_conditions = True

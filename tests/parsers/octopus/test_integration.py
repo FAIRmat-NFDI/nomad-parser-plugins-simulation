@@ -115,7 +115,7 @@ class TestFeSpinpolArchive(OctopusParserIntegrationSuite):
         assert simulation.program.version == 'mimus'
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[-1].particle_states
+            for state in simulation.model_system[0].particle_states
         ] == ['Fe', 'Fe']
         assert_approx(
             simulation.model_system[0].lattice_vectors.to('angstrom').magnitude,

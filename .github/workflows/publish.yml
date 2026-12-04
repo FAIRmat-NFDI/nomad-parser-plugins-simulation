@@ -1,0 +1,119 @@
+name: Build and Publish Python Package
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # setuptools-scm needs the release tag and history
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - name: Install build tools
+        run: python -m pip install build twine packaging
+      - name: Build sdist and wheel
+        run: python -m build
+      - name: Check distribution metadata and README
+        run: python -m twine check --strict dist/*
+      - name: Store distributions for inspection and publishing
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: python-package-distributions
+          path: dist/
+          if-no-files-found: error
+      - name: Check PyPI dependency and release version requirements
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          python - <<'PY'
+          import os
+          from email.parser import BytesParser
+          from pathlib import Path
+          from zipfile import ZipFile
+
+          from packaging.requirements import Requirement
+          from packaging.version import Version
+
+          wheel, = Path('dist').glob('*.whl')
+          with ZipFile(wheel) as archive:
+              metadata_path, = (
+                  name for name in archive.namelist()
+                  if name.endswith('.dist-info/METADATA')
+              )
+              metadata = BytesParser().parsebytes(archive.read(metadata_path))
+          direct_urls = [
+              requirement for requirement in metadata.get_all('Requires-Dist', [])
+              if Requirement(requirement).url
+          ]
+          if direct_urls:
+              raise SystemExit(
+                  'PyPI rejects direct URL dependencies, including extras:\n'
+                  + '\n'.join(direct_urls)
+              )
+          tag = os.environ.get('RELEASE_TAG')
+          if tag:
+              version = Version(metadata['Version'])
+              if version.local or version != Version(tag):
+                  raise SystemExit(
+                      f'Built version {version} must match release tag {tag} '
+                      'and must not contain a local version suffix.'
+                  )
+          print(f"Validated {metadata['Name']} {metadata['Version']}")
+          PY
+
+  test-install:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        distribution: [wheel, sdist]
+    steps:
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: python-package-distributions
+          path: dist/
+      # No source checkout or development registry: exercise the public package.
+      - name: Install wheel with MD dependencies from public PyPI
+        if: matrix.distribution == 'wheel'
+        run: |
+          wheel=(dist/*.whl)
+          python -m pip install --index-url https://pypi.org/simple "${wheel[0]}[md]"
+      - name: Install sdist with MD dependencies from public PyPI
+        if: matrix.distribution == 'sdist'
+        run: |
+          sdist=(dist/*.tar.gz)
+          python -m pip install --index-url https://pypi.org/simple "${sdist[0]}[md]"
+      - name: Check installed dependencies and command
+        run: |
+          python -m pip check
+          nomad-sim-parser --help
+
+  publish:
+    if: github.event_name == 'release'
+    needs: [build, test-install]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/p/nomad-simulation-parsers
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: python-package-distributions
+          path: dist/
+      - name: Publish with PyPI Trusted Publishing
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # release/v1

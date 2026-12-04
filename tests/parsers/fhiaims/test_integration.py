@@ -3,10 +3,7 @@ import importlib
 import numpy as np
 import pytest
 from nomad.client import parse as client_parse
-from nomad.datamodel import EntryArchive
-from nomad.utils import get_logger
 
-from nomad_simulation_parsers.schema_packages.fhiaims import TrajectoryOutputs
 from tests.parsers.common import (
     SimulationParserTestSuite,
     WorkflowTestSuite,
@@ -18,6 +15,7 @@ from tests.parsers.fhiaims.conftest import DATA_DIR, parse_fhiaims
 
 class FHIAimsParserIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuite):
     expected_program_name = 'FHI-aims'
+    DEFAULT_TOPOLOGY = -1
     require_lattice_vectors = True
     require_periodic_boundary_conditions = True
     required_simulation_sections = None
@@ -190,33 +188,6 @@ class TestSiGeometryOptimization(FHIAimsParserIntegrationSuite):
     archive_fixture = 'si_geomopt_archive'
     workflow_name = 'GeometryOptimization'
     required_simulation_sections = ('model_method', 'model_system', 'outputs')
-
-    @pytest.mark.parametrize('with_def_id', [False, True])
-    def test_optimization_steps_and_configuration_references(
-        self, archive, with_def_id
-    ):
-        restored = EntryArchive.m_from_dict(archive.m_to_dict(with_def_id=with_def_id))
-        assert [output.step for output in restored.data.outputs] == [0, 1, 2, 3, 4]
-        assert [system.step for system in restored.data.model_system] == [
-            0,
-            1,
-            2,
-            3,
-            4,
-            None,
-        ]
-        for index, output in enumerate(restored.data.outputs):
-            assert isinstance(output, TrajectoryOutputs)
-            output.normalize(restored, get_logger(__name__))
-            assert output.time is None
-            assert (
-                output.model_system_ref.m_resolved()
-                is restored.data.model_system[index]
-            )
-
-        restored.workflow2.normalize(restored, get_logger(__name__))
-        for task, output in zip(restored.workflow2.tasks, restored.data.outputs):
-            assert task.outputs[0].section.m_resolved() is output
 
     @pytest.mark.integration
     def test_archive_contract(self, archive):

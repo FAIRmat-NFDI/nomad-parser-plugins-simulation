@@ -48,8 +48,6 @@ def test_mapping_places_identity_on_last_retained_geometry(mapped_archive, with_
     assert not first.particle_states and not first.is_representative
     assert last.particle_states[0].chemical_symbol == 'He'
     assert last.is_representative
-    assert archive.data.outputs[0].step == 20
-    assert archive.data.outputs[0].model_system_ref is None
 
 
 @pytest.mark.pipeline
