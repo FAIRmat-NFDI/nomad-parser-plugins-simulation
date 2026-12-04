@@ -148,7 +148,7 @@ def str_to_species_in(val_in: str) -> list[dict[str, Any]]:
             for j in range(n_gaussians):
                 v.extend(val[i + j + 1].lstrip('|').split())
         parsed_value = v[0] if len(v) == 1 else v
-        if fields[0] in species:
+        if k in species:
             species[k].append(parsed_value)
         else:
             species[k] = [parsed_value]
