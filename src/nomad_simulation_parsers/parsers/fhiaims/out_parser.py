@@ -217,9 +217,10 @@ def str_to_gw_eigs(val_in: str) -> dict[str, np.ndarray]:
     """
     val = [v.split() for v in val_in.splitlines()]
     keys = val[0]
-    data = np.array(
-        [v for v in val[1:] if len(keys) == len(v) and v[0].isdecimal()], dtype=float
-    )
+    rows = [v for v in val[1:] if len(keys) == len(v) and v[0].isdecimal()]
+    if not rows:
+        return {}
+    data = np.array(rows, dtype=float)
     res = {key: column for key, column in zip(keys, data.T, strict=True)}
     return res
 
