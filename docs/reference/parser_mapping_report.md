@@ -271,7 +271,7 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 | `single_point.band_gap_info.energy_highest_occupied` | Mapped | `single_point`<br>`get_band_gaps(energy_highest_occupied)` |
 | `single_point.band_gap_info.energy_lowest_unoccupied` | Mapped | `single_point`<br>`get_band_gaps(energy_lowest_unoccupied)` |
 | `single_point.band_gap_info.value` | Mapped | `single_point`<br>`get_band_gaps(value)` |
-| `geometry_optimization` | Mapped | `geometry_optimization.step`<br>`geometry_optimization.step  molecular_dynamics.step  single_point`<br>`geometry_optimization.step  molecular_dynamics.step  single_point.labels_positions`<br>`geometry_optimization.step molecular_dynamics.step  single_point.band_gap  band_gap_info  band_energy_ranges.spin_channel`<br>`geometry_optimization.step molecular_dynamics.step  single_point.band_gap  band_gap_info  band_energy_ranges.value`<br>`geometry_optimization.step molecular_dynamics.step  single_point.code_specific_quantities`<br>`geometry_optimization.step molecular_dynamics.step  single_point.delta_energies_total`<br>`geometry_optimization.step molecular_dynamics.step  single_point.eigenvalues  band_energy_ranges.eigenvalues`<br>`geometry_optimization.step molecular_dynamics.step  single_point.eigenvalues  band_energy_ranges.occupations`<br>`geometry_optimization.step molecular_dynamics.step  single_point.energies.value  energy_total`<br>`geometry_optimization.step molecular_dynamics.step  single_point.forces.value  forces_total`<br>`geometry_optimization.step molecular_dynamics.step  single_point.total_dos.energies`<br>`geometry_optimization.step molecular_dynamics.step  single_point.total_dos.spin_channel`<br>`geometry_optimization.step molecular_dynamics.step  single_point.total_dos.value`<br>`geometry_optimization.step molecular_dynamics.step  single_point.value  energy_total`<br>`geometry_optimization.step molecular_dynamics.step  single_point.value  forces_total` |
+| `geometry_optimization` | Mapped | `geometry_optimization.step`<br>`geometry_optimization.step  molecular_dynamics.step  single_point`<br>`geometry_optimization.step  molecular_dynamics.step  single_point.frame_index`<br>`geometry_optimization.step  molecular_dynamics.step  single_point.labels_positions`<br>`geometry_optimization.step molecular_dynamics.step  single_point`<br>`geometry_optimization.step molecular_dynamics.step  single_point.band_gap  band_gap_info  band_energy_ranges`<br>`geometry_optimization.step molecular_dynamics.step  single_point.band_gap  band_gap_info  band_energy_ranges.spin_channel`<br>`geometry_optimization.step molecular_dynamics.step  single_point.band_gap  band_gap_info  band_energy_ranges.value`<br>`geometry_optimization.step molecular_dynamics.step  single_point.code_specific_quantities`<br>`geometry_optimization.step molecular_dynamics.step  single_point.delta_energies_total`<br>`geometry_optimization.step molecular_dynamics.step  single_point.eigenvalues  band_energy_ranges`<br>`geometry_optimization.step molecular_dynamics.step  single_point.eigenvalues  band_energy_ranges.eigenvalues`<br>`geometry_optimization.step molecular_dynamics.step  single_point.eigenvalues  band_energy_ranges.occupations`<br>`geometry_optimization.step molecular_dynamics.step  single_point.energies`<br>`geometry_optimization.step molecular_dynamics.step  single_point.energies.value  energy_total`<br>`geometry_optimization.step molecular_dynamics.step  single_point.forces`<br>`geometry_optimization.step molecular_dynamics.step  single_point.forces.value  forces_total`<br>`geometry_optimization.step molecular_dynamics.step  single_point.total_dos`<br>`geometry_optimization.step molecular_dynamics.step  single_point.total_dos.energies`<br>`geometry_optimization.step molecular_dynamics.step  single_point.total_dos.spin_channel`<br>`geometry_optimization.step molecular_dynamics.step  single_point.total_dos.value`<br>`geometry_optimization.step molecular_dynamics.step  single_point.value  energy_total`<br>`geometry_optimization.step molecular_dynamics.step  single_point.value  forces_total` |
 | `geometry_optimization.labels_positions` | Unmapped | — |
 | `geometry_optimization.lattice_vectors` | Mapped | `get_periodic_boundary_conditions(lattice_vectors)` |
 | `geometry_optimization.band_engine_input` | Unmapped | — |
@@ -651,7 +651,7 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 
 ## Crystal / OUT
 
-**Summary:** 20 mapped, 105 unmapped quantities (16.00% coverage).
+**Summary:** 23 mapped, 102 unmapped quantities (18.40% coverage).
 
 | File-parser quantity | Status | Archive mapper source |
 | --- | --- | --- |
@@ -668,10 +668,10 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 | `dftd3` | Unmapped | — |
 | `dftd3.version` | Unmapped | — |
 | `grimme` | Unmapped | — |
-| `dft` | Mapped | `dft.name` |
-| `dft.exchange` | Unmapped | — |
-| `dft.correlation` | Unmapped | — |
-| `dft.exchange_correlation` | Unmapped | — |
+| `dft` | Mapped | `dft`<br>`dft.name` |
+| `dft.exchange` | Mapped | `dft` |
+| `dft.correlation` | Mapped | `dft` |
+| `dft.exchange_correlation` | Mapped | `dft` |
 | `program_version` | Mapped | `program_version` |
 | `distribution` | Unmapped | — |
 | `start_timestamp` | Mapped | `start_timestamp` |
@@ -798,59 +798,59 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 
 ## Exciting / INFO.OUT
 
-**Summary:** 64 mapped, 82 unmapped quantities (43.84% coverage).
+**Summary:** 88 mapped, 58 unmapped quantities (60.27% coverage).
 
 | File-parser quantity | Status | Archive mapper source |
 | --- | --- | --- |
 | `program_version` | Mapped | `program_version` |
 | `hash_id` | Mapped | `hash_id` |
-| `initialization` | Mapped | `initialization.dimensionality`<br>`initialization.grid`<br>`initialization.n_total_points`<br>`initialization.smearing_kind`<br>`initialization.smearing_width`<br>`initialization.species`<br>`initialization.species.dimensionality`<br>`initialization.species.file`<br>`initialization.species.grid`<br>`initialization.species.muffin_tin_radius`<br>`initialization.species.n_total_points`<br>`initialization.x_exciting_lmaxapw`<br>`initialization.x_exciting_number_of_atoms`<br>`initialization.x_exciting_rgkmax`<br>`initialization.x_exciting_spin_treatment`<br>`initialization.x_exciting_unit_cell_volume`<br>`initialization.xc_functional.dimensionality`<br>`initialization.xc_functional.file`<br>`initialization.xc_functional.grid`<br>`initialization.xc_functional.n_total_points`<br>`initialization.xc_functional.type`<br>`initialization.xc_functional.type.libxc` |
-| `initialization.lattice_vectors` | Mapped | `lattice_vectors`<br>`get_configurations(lattice_vectors)` |
-| `initialization.lattice_vectors_reciprocal` | Unmapped | — |
-| `initialization.x_exciting_unit_cell_volume` | Mapped | `initialization.x_exciting_unit_cell_volume` |
-| `initialization.x_exciting_brillouin_zone_volume` | Unmapped | — |
-| `initialization.x_exciting_number_of_atoms` | Mapped | `initialization.x_exciting_number_of_atoms` |
-| `initialization.x_exciting_spin_treatment` | Mapped | `initialization.x_exciting_spin_treatment` |
-| `initialization.x_exciting_number_of_bravais_lattice_symmetries` | Unmapped | — |
-| `initialization.x_exciting_number_of_crystal_symmetries` | Unmapped | — |
-| `initialization.kpoint_grid` | Unmapped | — |
-| `initialization.x_exciting_number_kpoints` | Unmapped | — |
-| `initialization.x_exciting_rgkmax` | Mapped | `initialization.x_exciting_rgkmax` |
-| `initialization.x_exciting_species_rtmin` | Unmapped | — |
-| `initialization.x_exciting_gkmax` | Unmapped | — |
-| `initialization.x_exciting_gmaxvr` | Unmapped | — |
-| `initialization.x_exciting_gvector_size` | Unmapped | — |
-| `initialization.x_exciting_gvector_total` | Unmapped | — |
-| `initialization.x_exciting_lmaxapw` | Mapped | `initialization.x_exciting_lmaxapw` |
-| `initialization.x_exciting_nuclear_charge` | Unmapped | — |
-| `initialization.x_exciting_electronic_charge` | Unmapped | — |
-| `initialization.x_exciting_core_charge_initial` | Unmapped | — |
-| `initialization.x_exciting_valence_charge_initial` | Unmapped | — |
-| `initialization.x_exciting_wigner_radius` | Unmapped | — |
-| `initialization.x_exciting_empty_states` | Unmapped | — |
-| `initialization.x_exciting_valence_states` | Unmapped | — |
-| `initialization.x_exciting_hamiltonian_size` | Unmapped | — |
-| `initialization.x_exciting_pw` | Unmapped | — |
-| `initialization.x_exciting_lo` | Unmapped | — |
-| `initialization.smearing_kind` | Mapped | `initialization.smearing_kind` |
-| `initialization.smearing_width` | Mapped | `initialization.smearing_width` |
-| `initialization.species` | Mapped | `initialization.species`<br>`initialization.species.dimensionality`<br>`initialization.species.file`<br>`initialization.species.grid`<br>`initialization.species.muffin_tin_radius`<br>`initialization.species.n_total_points`<br>`get_configurations(species)` |
-| `initialization.species.number` | Mapped | `initialization.species` |
-| `initialization.species.symbol` | Mapped | `initialization.species` |
-| `initialization.species.file` | Mapped | `initialization.species`<br>`initialization.species.file` |
-| `initialization.species.name` | Mapped | `initialization.species` |
-| `initialization.species.nuclear_charge` | Mapped | `initialization.species` |
-| `initialization.species.electronic_charge` | Mapped | `initialization.species` |
-| `initialization.species.atomic_mass` | Mapped | `initialization.species` |
-| `initialization.species.muffin_tin_radius` | Mapped | `initialization.species`<br>`initialization.species.muffin_tin_radius` |
-| `initialization.species.radial_points` | Mapped | `initialization.species` |
-| `initialization.species.positions_format` | Mapped | `initialization.species`<br>`get_configurations(positions_format)` |
-| `initialization.species.positions` | Mapped | `initialization.species`<br>`positions`<br>`get_configurations(positions)` |
-| `initialization.potential_mixing` | Unmapped | — |
-| `initialization.xc_functional` | Mapped | `initialization.xc_functional.dimensionality`<br>`initialization.xc_functional.file`<br>`initialization.xc_functional.grid`<br>`initialization.xc_functional.n_total_points`<br>`initialization.xc_functional.type`<br>`initialization.xc_functional.type.libxc` |
-| `initialization.xc_functional.type` | Mapped | `initialization.xc_functional.type`<br>`initialization.xc_functional.type.libxc` |
-| `initialization.xc_functional.name_reference` | Unmapped | — |
-| `initialization.xc_functional.parameters` | Unmapped | — |
+| `initialization` | Mapped | `initialization`<br>`initialization.dimensionality`<br>`initialization.grid`<br>`initialization.n_total_points`<br>`initialization.smearing_kind`<br>`initialization.smearing_width`<br>`initialization.species`<br>`initialization.species.dimensionality`<br>`initialization.species.file`<br>`initialization.species.grid`<br>`initialization.species.muffin_tin_radius`<br>`initialization.species.n_total_points`<br>`initialization.x_exciting_lmaxapw`<br>`initialization.x_exciting_number_of_atoms`<br>`initialization.x_exciting_rgkmax`<br>`initialization.x_exciting_spin_treatment`<br>`initialization.x_exciting_unit_cell_volume`<br>`initialization.xc_functional`<br>`initialization.xc_functional.dimensionality`<br>`initialization.xc_functional.file`<br>`initialization.xc_functional.grid`<br>`initialization.xc_functional.n_total_points`<br>`initialization.xc_functional.type`<br>`initialization.xc_functional.type.libxc` |
+| `initialization.lattice_vectors` | Mapped | `initialization`<br>`lattice_vectors`<br>`get_configurations(lattice_vectors)` |
+| `initialization.lattice_vectors_reciprocal` | Mapped | `initialization` |
+| `initialization.x_exciting_unit_cell_volume` | Mapped | `initialization`<br>`initialization.x_exciting_unit_cell_volume` |
+| `initialization.x_exciting_brillouin_zone_volume` | Mapped | `initialization` |
+| `initialization.x_exciting_number_of_atoms` | Mapped | `initialization`<br>`initialization.x_exciting_number_of_atoms` |
+| `initialization.x_exciting_spin_treatment` | Mapped | `initialization`<br>`initialization.x_exciting_spin_treatment` |
+| `initialization.x_exciting_number_of_bravais_lattice_symmetries` | Mapped | `initialization` |
+| `initialization.x_exciting_number_of_crystal_symmetries` | Mapped | `initialization` |
+| `initialization.kpoint_grid` | Mapped | `initialization` |
+| `initialization.x_exciting_number_kpoints` | Mapped | `initialization` |
+| `initialization.x_exciting_rgkmax` | Mapped | `initialization`<br>`initialization.x_exciting_rgkmax` |
+| `initialization.x_exciting_species_rtmin` | Mapped | `initialization` |
+| `initialization.x_exciting_gkmax` | Mapped | `initialization` |
+| `initialization.x_exciting_gmaxvr` | Mapped | `initialization` |
+| `initialization.x_exciting_gvector_size` | Mapped | `initialization` |
+| `initialization.x_exciting_gvector_total` | Mapped | `initialization` |
+| `initialization.x_exciting_lmaxapw` | Mapped | `initialization`<br>`initialization.x_exciting_lmaxapw` |
+| `initialization.x_exciting_nuclear_charge` | Mapped | `initialization` |
+| `initialization.x_exciting_electronic_charge` | Mapped | `initialization` |
+| `initialization.x_exciting_core_charge_initial` | Mapped | `initialization` |
+| `initialization.x_exciting_valence_charge_initial` | Mapped | `initialization` |
+| `initialization.x_exciting_wigner_radius` | Mapped | `initialization` |
+| `initialization.x_exciting_empty_states` | Mapped | `initialization` |
+| `initialization.x_exciting_valence_states` | Mapped | `initialization` |
+| `initialization.x_exciting_hamiltonian_size` | Mapped | `initialization` |
+| `initialization.x_exciting_pw` | Mapped | `initialization` |
+| `initialization.x_exciting_lo` | Mapped | `initialization` |
+| `initialization.smearing_kind` | Mapped | `initialization`<br>`initialization.smearing_kind` |
+| `initialization.smearing_width` | Mapped | `initialization`<br>`initialization.smearing_width` |
+| `initialization.species` | Mapped | `initialization`<br>`initialization.species`<br>`initialization.species.dimensionality`<br>`initialization.species.file`<br>`initialization.species.grid`<br>`initialization.species.muffin_tin_radius`<br>`initialization.species.n_total_points`<br>`get_configurations(species)` |
+| `initialization.species.number` | Mapped | `initialization`<br>`initialization.species` |
+| `initialization.species.symbol` | Mapped | `initialization`<br>`initialization.species` |
+| `initialization.species.file` | Mapped | `initialization`<br>`initialization.species`<br>`initialization.species.file` |
+| `initialization.species.name` | Mapped | `initialization`<br>`initialization.species` |
+| `initialization.species.nuclear_charge` | Mapped | `initialization`<br>`initialization.species` |
+| `initialization.species.electronic_charge` | Mapped | `initialization`<br>`initialization.species` |
+| `initialization.species.atomic_mass` | Mapped | `initialization`<br>`initialization.species` |
+| `initialization.species.muffin_tin_radius` | Mapped | `initialization`<br>`initialization.species`<br>`initialization.species.muffin_tin_radius` |
+| `initialization.species.radial_points` | Mapped | `initialization`<br>`initialization.species` |
+| `initialization.species.positions_format` | Mapped | `initialization`<br>`initialization.species`<br>`get_configurations(positions_format)` |
+| `initialization.species.positions` | Mapped | `initialization`<br>`initialization.species`<br>`positions`<br>`get_configurations(positions)` |
+| `initialization.potential_mixing` | Mapped | `initialization` |
+| `initialization.xc_functional` | Mapped | `initialization`<br>`initialization.xc_functional`<br>`initialization.xc_functional.dimensionality`<br>`initialization.xc_functional.file`<br>`initialization.xc_functional.grid`<br>`initialization.xc_functional.n_total_points`<br>`initialization.xc_functional.type`<br>`initialization.xc_functional.type.libxc` |
+| `initialization.xc_functional.type` | Mapped | `initialization`<br>`initialization.xc_functional`<br>`initialization.xc_functional.type`<br>`initialization.xc_functional.type.libxc` |
+| `initialization.xc_functional.name_reference` | Mapped | `initialization`<br>`initialization.xc_functional` |
+| `initialization.xc_functional.parameters` | Mapped | `initialization`<br>`initialization.xc_functional` |
 | `groundstate` | Mapped | `get_scf_steps(groundstate)` |
 | `groundstate.scf_iteration` | Mapped | `get_configurations(scf_iteration)` |
 | `groundstate.scf_iteration.energy_total` | Mapped | `energy_total`<br>`get_scf_steps(energy_total)` |
@@ -966,7 +966,7 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 
 ## FHI-aims / output
 
-**Summary:** 85 mapped, 134 unmapped quantities (38.81% coverage).
+**Summary:** 55 mapped, 165 unmapped quantities (25.00% coverage).
 
 | File-parser quantity | Status | Archive mapper source |
 | --- | --- | --- |
@@ -1029,51 +1029,51 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 | `gw_self_consistency` | Unmapped | — |
 | `gw_eigenvalues` | Unmapped | — |
 | `lattice_vectors` | Mapped | `lattice_vectors`<br>`get_periodic_boundary_conditions(lattice_vectors)` |
-| `structure` | Mapped | `structure.positions`<br>`structure.velocities` |
-| `structure.labels` | Unmapped | — |
+| `structure` | Mapped | `structure.labels`<br>`structure.positions`<br>`structure.velocities` |
+| `structure.labels` | Mapped | `structure.labels` |
 | `structure.positions` | Mapped | `structure.positions` |
 | `structure.positions` | Mapped | `structure.positions` |
 | `structure.velocities` | Mapped | `structure.velocities` |
 | `lattice_vectors_reciprocal` | Unmapped | — |
 | `full_scf` | Unmapped | — |
-| `full_scf.self_consistency` | Mapped | `get_scf_steps(self_consistency)` |
+| `full_scf.self_consistency` | Unmapped | — |
 | `full_scf.self_consistency.date_time` | Unmapped | — |
 | `full_scf.self_consistency.eigenvalues` | Mapped | `eigenvalues` |
-| `full_scf.self_consistency.eigenvalues.kpoints` | Mapped | `get_band_gaps(kpoints)`<br>`get_band_structures(kpoints)`<br>`get_eigenvalues(kpoints)` |
-| `full_scf.self_consistency.eigenvalues.occupation_eigenvalue` | Mapped | `get_band_gaps(occupation_eigenvalue)`<br>`get_band_structures(occupation_eigenvalue)`<br>`get_eigenvalues(occupation_eigenvalue)` |
-| `full_scf.self_consistency.energy_components` | Mapped | `get_energies(energy_components)` |
+| `full_scf.self_consistency.eigenvalues.kpoints` | Unmapped | — |
+| `full_scf.self_consistency.eigenvalues.occupation_eigenvalue` | Unmapped | — |
+| `full_scf.self_consistency.energy_components` | Unmapped | — |
 | `full_scf.self_consistency.forces` | Mapped | `forces` |
 | `full_scf.self_consistency.stress_tensor` | Unmapped | — |
 | `full_scf.self_consistency.pressure` | Unmapped | — |
-| `full_scf.self_consistency.scf_convergence` | Mapped | `get_scf_steps(scf_convergence)` |
+| `full_scf.self_consistency.scf_convergence` | Unmapped | — |
 | `full_scf.self_consistency.humo` | Unmapped | — |
 | `full_scf.self_consistency.lumo` | Unmapped | — |
 | `full_scf.self_consistency.fermi_level` | Unmapped | — |
 | `full_scf.self_consistency.fermi_level` | Unmapped | — |
-| `full_scf.self_consistency.time_calculation` | Mapped | `get_scf_steps(time_calculation)` |
-| `full_scf.self_consistency` | Mapped | `get_scf_steps(self_consistency)` |
-| `full_scf.self_consistency.scf_convergence` | Mapped | `get_scf_steps(scf_convergence)` |
+| `full_scf.self_consistency.time_calculation` | Unmapped | — |
+| `full_scf.self_consistency` | Unmapped | — |
+| `full_scf.self_consistency.scf_convergence` | Unmapped | — |
 | `full_scf.structure` | Unmapped | — |
-| `full_scf.structure.labels` | Unmapped | — |
+| `full_scf.structure.labels` | Mapped | `structure.labels` |
 | `full_scf.structure.positions` | Mapped | `structure.positions` |
 | `full_scf.structure.positions` | Mapped | `structure.positions` |
 | `full_scf.structure.velocities` | Mapped | `structure.velocities` |
 | `full_scf.structure` | Unmapped | — |
-| `full_scf.structure.labels` | Unmapped | — |
+| `full_scf.structure.labels` | Mapped | `structure.labels` |
 | `full_scf.structure.positions` | Mapped | `structure.positions` |
 | `full_scf.structure.positions` | Mapped | `structure.positions` |
 | `full_scf.structure.velocities` | Mapped | `structure.velocities` |
 | `full_scf.lattice_vectors` | Mapped | `lattice_vectors`<br>`get_periodic_boundary_conditions(lattice_vectors)` |
-| `full_scf.energy` | Mapped | `get_energies(energy)` |
-| `full_scf.energy_components` | Mapped | `get_energies(energy_components)` |
+| `full_scf.energy` | Unmapped | — |
+| `full_scf.energy_components` | Unmapped | — |
 | `full_scf.energy_xc` | Unmapped | — |
 | `full_scf.eigenvalues` | Mapped | `eigenvalues` |
-| `full_scf.eigenvalues.kpoints` | Mapped | `get_band_gaps(kpoints)`<br>`get_band_structures(kpoints)`<br>`get_eigenvalues(kpoints)` |
-| `full_scf.eigenvalues.occupation_eigenvalue` | Mapped | `get_band_gaps(occupation_eigenvalue)`<br>`get_band_structures(occupation_eigenvalue)`<br>`get_eigenvalues(occupation_eigenvalue)` |
+| `full_scf.eigenvalues.kpoints` | Unmapped | — |
+| `full_scf.eigenvalues.occupation_eigenvalue` | Unmapped | — |
 | `full_scf.forces` | Mapped | `forces` |
 | `full_scf.forces_raw` | Unmapped | — |
 | `full_scf.force_maximum` | Unmapped | — |
-| `full_scf.time_calculation` | Mapped | `get_scf_steps(time_calculation)` |
+| `full_scf.time_calculation` | Unmapped | — |
 | `full_scf.total_dos_files` | Unmapped | — |
 | `full_scf.atom_projected_dos_files` | Unmapped | — |
 | `full_scf.species_projected_dos_files` | Unmapped | — |
@@ -1082,45 +1082,46 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 | `full_scf.vdW_TS.atom_hirshfeld` | Unmapped | — |
 | `full_scf.converged` | Unmapped | — |
 | `full_scf.date_time` | Unmapped | — |
-| `geometry_optimization` | Unmapped | — |
-| `geometry_optimization.self_consistency` | Mapped | `get_scf_steps(self_consistency)` |
+| `geometry_optimization` | Mapped | `get_sections(geometry_optimization)` |
+| `geometry_optimization.optimization_step` | Mapped | `get_sections(optimization_step)` |
+| `geometry_optimization.self_consistency` | Unmapped | — |
 | `geometry_optimization.self_consistency.date_time` | Unmapped | — |
 | `geometry_optimization.self_consistency.eigenvalues` | Mapped | `eigenvalues` |
-| `geometry_optimization.self_consistency.eigenvalues.kpoints` | Mapped | `get_band_gaps(kpoints)`<br>`get_band_structures(kpoints)`<br>`get_eigenvalues(kpoints)` |
-| `geometry_optimization.self_consistency.eigenvalues.occupation_eigenvalue` | Mapped | `get_band_gaps(occupation_eigenvalue)`<br>`get_band_structures(occupation_eigenvalue)`<br>`get_eigenvalues(occupation_eigenvalue)` |
-| `geometry_optimization.self_consistency.energy_components` | Mapped | `get_energies(energy_components)` |
+| `geometry_optimization.self_consistency.eigenvalues.kpoints` | Unmapped | — |
+| `geometry_optimization.self_consistency.eigenvalues.occupation_eigenvalue` | Unmapped | — |
+| `geometry_optimization.self_consistency.energy_components` | Unmapped | — |
 | `geometry_optimization.self_consistency.forces` | Mapped | `forces` |
 | `geometry_optimization.self_consistency.stress_tensor` | Unmapped | — |
 | `geometry_optimization.self_consistency.pressure` | Unmapped | — |
-| `geometry_optimization.self_consistency.scf_convergence` | Mapped | `get_scf_steps(scf_convergence)` |
+| `geometry_optimization.self_consistency.scf_convergence` | Unmapped | — |
 | `geometry_optimization.self_consistency.humo` | Unmapped | — |
 | `geometry_optimization.self_consistency.lumo` | Unmapped | — |
 | `geometry_optimization.self_consistency.fermi_level` | Unmapped | — |
 | `geometry_optimization.self_consistency.fermi_level` | Unmapped | — |
-| `geometry_optimization.self_consistency.time_calculation` | Mapped | `get_scf_steps(time_calculation)` |
-| `geometry_optimization.self_consistency` | Mapped | `get_scf_steps(self_consistency)` |
-| `geometry_optimization.self_consistency.scf_convergence` | Mapped | `get_scf_steps(scf_convergence)` |
+| `geometry_optimization.self_consistency.time_calculation` | Unmapped | — |
+| `geometry_optimization.self_consistency` | Unmapped | — |
+| `geometry_optimization.self_consistency.scf_convergence` | Unmapped | — |
 | `geometry_optimization.structure` | Unmapped | — |
-| `geometry_optimization.structure.labels` | Unmapped | — |
+| `geometry_optimization.structure.labels` | Mapped | `structure.labels` |
 | `geometry_optimization.structure.positions` | Mapped | `structure.positions` |
 | `geometry_optimization.structure.positions` | Mapped | `structure.positions` |
 | `geometry_optimization.structure.velocities` | Mapped | `structure.velocities` |
 | `geometry_optimization.structure` | Unmapped | — |
-| `geometry_optimization.structure.labels` | Unmapped | — |
+| `geometry_optimization.structure.labels` | Mapped | `structure.labels` |
 | `geometry_optimization.structure.positions` | Mapped | `structure.positions` |
 | `geometry_optimization.structure.positions` | Mapped | `structure.positions` |
 | `geometry_optimization.structure.velocities` | Mapped | `structure.velocities` |
 | `geometry_optimization.lattice_vectors` | Mapped | `lattice_vectors`<br>`get_periodic_boundary_conditions(lattice_vectors)` |
-| `geometry_optimization.energy` | Mapped | `get_energies(energy)` |
-| `geometry_optimization.energy_components` | Mapped | `get_energies(energy_components)` |
+| `geometry_optimization.energy` | Unmapped | — |
+| `geometry_optimization.energy_components` | Unmapped | — |
 | `geometry_optimization.energy_xc` | Unmapped | — |
 | `geometry_optimization.eigenvalues` | Mapped | `eigenvalues` |
-| `geometry_optimization.eigenvalues.kpoints` | Mapped | `get_band_gaps(kpoints)`<br>`get_band_structures(kpoints)`<br>`get_eigenvalues(kpoints)` |
-| `geometry_optimization.eigenvalues.occupation_eigenvalue` | Mapped | `get_band_gaps(occupation_eigenvalue)`<br>`get_band_structures(occupation_eigenvalue)`<br>`get_eigenvalues(occupation_eigenvalue)` |
+| `geometry_optimization.eigenvalues.kpoints` | Unmapped | — |
+| `geometry_optimization.eigenvalues.occupation_eigenvalue` | Unmapped | — |
 | `geometry_optimization.forces` | Mapped | `forces` |
 | `geometry_optimization.forces_raw` | Unmapped | — |
 | `geometry_optimization.force_maximum` | Unmapped | — |
-| `geometry_optimization.time_calculation` | Mapped | `get_scf_steps(time_calculation)` |
+| `geometry_optimization.time_calculation` | Unmapped | — |
 | `geometry_optimization.total_dos_files` | Unmapped | — |
 | `geometry_optimization.atom_projected_dos_files` | Unmapped | — |
 | `geometry_optimization.species_projected_dos_files` | Unmapped | — |
@@ -1130,44 +1131,44 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 | `geometry_optimization.converged` | Unmapped | — |
 | `geometry_optimization.date_time` | Unmapped | — |
 | `molecular_dynamics` | Unmapped | — |
-| `molecular_dynamics.self_consistency` | Mapped | `get_scf_steps(self_consistency)` |
+| `molecular_dynamics.self_consistency` | Unmapped | — |
 | `molecular_dynamics.self_consistency.date_time` | Unmapped | — |
 | `molecular_dynamics.self_consistency.eigenvalues` | Mapped | `eigenvalues` |
-| `molecular_dynamics.self_consistency.eigenvalues.kpoints` | Mapped | `get_band_gaps(kpoints)`<br>`get_band_structures(kpoints)`<br>`get_eigenvalues(kpoints)` |
-| `molecular_dynamics.self_consistency.eigenvalues.occupation_eigenvalue` | Mapped | `get_band_gaps(occupation_eigenvalue)`<br>`get_band_structures(occupation_eigenvalue)`<br>`get_eigenvalues(occupation_eigenvalue)` |
-| `molecular_dynamics.self_consistency.energy_components` | Mapped | `get_energies(energy_components)` |
+| `molecular_dynamics.self_consistency.eigenvalues.kpoints` | Unmapped | — |
+| `molecular_dynamics.self_consistency.eigenvalues.occupation_eigenvalue` | Unmapped | — |
+| `molecular_dynamics.self_consistency.energy_components` | Unmapped | — |
 | `molecular_dynamics.self_consistency.forces` | Mapped | `forces` |
 | `molecular_dynamics.self_consistency.stress_tensor` | Unmapped | — |
 | `molecular_dynamics.self_consistency.pressure` | Unmapped | — |
-| `molecular_dynamics.self_consistency.scf_convergence` | Mapped | `get_scf_steps(scf_convergence)` |
+| `molecular_dynamics.self_consistency.scf_convergence` | Unmapped | — |
 | `molecular_dynamics.self_consistency.humo` | Unmapped | — |
 | `molecular_dynamics.self_consistency.lumo` | Unmapped | — |
 | `molecular_dynamics.self_consistency.fermi_level` | Unmapped | — |
 | `molecular_dynamics.self_consistency.fermi_level` | Unmapped | — |
-| `molecular_dynamics.self_consistency.time_calculation` | Mapped | `get_scf_steps(time_calculation)` |
-| `molecular_dynamics.self_consistency` | Mapped | `get_scf_steps(self_consistency)` |
-| `molecular_dynamics.self_consistency.scf_convergence` | Mapped | `get_scf_steps(scf_convergence)` |
+| `molecular_dynamics.self_consistency.time_calculation` | Unmapped | — |
+| `molecular_dynamics.self_consistency` | Unmapped | — |
+| `molecular_dynamics.self_consistency.scf_convergence` | Unmapped | — |
 | `molecular_dynamics.structure` | Unmapped | — |
-| `molecular_dynamics.structure.labels` | Unmapped | — |
+| `molecular_dynamics.structure.labels` | Mapped | `structure.labels` |
 | `molecular_dynamics.structure.positions` | Mapped | `structure.positions` |
 | `molecular_dynamics.structure.positions` | Mapped | `structure.positions` |
 | `molecular_dynamics.structure.velocities` | Mapped | `structure.velocities` |
 | `molecular_dynamics.structure` | Unmapped | — |
-| `molecular_dynamics.structure.labels` | Unmapped | — |
+| `molecular_dynamics.structure.labels` | Mapped | `structure.labels` |
 | `molecular_dynamics.structure.positions` | Mapped | `structure.positions` |
 | `molecular_dynamics.structure.positions` | Mapped | `structure.positions` |
 | `molecular_dynamics.structure.velocities` | Mapped | `structure.velocities` |
 | `molecular_dynamics.lattice_vectors` | Mapped | `lattice_vectors`<br>`get_periodic_boundary_conditions(lattice_vectors)` |
-| `molecular_dynamics.energy` | Mapped | `get_energies(energy)` |
-| `molecular_dynamics.energy_components` | Mapped | `get_energies(energy_components)` |
+| `molecular_dynamics.energy` | Unmapped | — |
+| `molecular_dynamics.energy_components` | Unmapped | — |
 | `molecular_dynamics.energy_xc` | Unmapped | — |
 | `molecular_dynamics.eigenvalues` | Mapped | `eigenvalues` |
-| `molecular_dynamics.eigenvalues.kpoints` | Mapped | `get_band_gaps(kpoints)`<br>`get_band_structures(kpoints)`<br>`get_eigenvalues(kpoints)` |
-| `molecular_dynamics.eigenvalues.occupation_eigenvalue` | Mapped | `get_band_gaps(occupation_eigenvalue)`<br>`get_band_structures(occupation_eigenvalue)`<br>`get_eigenvalues(occupation_eigenvalue)` |
+| `molecular_dynamics.eigenvalues.kpoints` | Unmapped | — |
+| `molecular_dynamics.eigenvalues.occupation_eigenvalue` | Unmapped | — |
 | `molecular_dynamics.forces` | Mapped | `forces` |
 | `molecular_dynamics.forces_raw` | Unmapped | — |
 | `molecular_dynamics.force_maximum` | Unmapped | — |
-| `molecular_dynamics.time_calculation` | Mapped | `get_scf_steps(time_calculation)` |
+| `molecular_dynamics.time_calculation` | Unmapped | — |
 | `molecular_dynamics.total_dos_files` | Unmapped | — |
 | `molecular_dynamics.atom_projected_dos_files` | Unmapped | — |
 | `molecular_dynamics.species_projected_dos_files` | Unmapped | — |
@@ -1199,8 +1200,8 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 | `program_version` | Mapped | `program_version` |
 | `datetime` | Mapped | `datetime` |
 | `x_lobster_code` | Mapped | `x_lobster_code` |
-| `x_lobster_basis` | Mapped | `x_lobster_basis.x_lobster_basis_species` |
-| `x_lobster_basis.x_lobster_basis_species` | Mapped | `x_lobster_basis.x_lobster_basis_species` |
+| `x_lobster_basis` | Mapped | `x_lobster_basis`<br>`x_lobster_basis.x_lobster_basis_species` |
+| `x_lobster_basis.x_lobster_basis_species` | Mapped | `x_lobster_basis`<br>`x_lobster_basis.x_lobster_basis_species` |
 | `spilling` | Mapped | `spilling` |
 | `spilling.abs_total_spilling` | Mapped | `spilling` |
 | `spilling.abs_charge_spilling` | Mapped | `spilling` |
@@ -2926,18 +2927,19 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 | `chi_bare_pGv` | Unmapped | — |
 | `chi_bare_vGv` | Unmapped | — |
 | `efg` | Unmapped | — |
-| `hyperfine_dipolar` | Mapped | `hyperfine_dipolar.value` |
-| `hyperfine_fermi_contact` | Mapped | `hyperfine_fermi_contact.value` |
+| `hyperfine_dipolar` | Mapped | `hyperfine_dipolar`<br>`hyperfine_dipolar.value` |
+| `hyperfine_fermi_contact` | Mapped | `hyperfine_fermi_contact`<br>`hyperfine_fermi_contact.value` |
 | `delta_g_total_paratec` | Unmapped | — |
 | `delta_g_total` | Unmapped | — |
 
 ## VASP / OUTCAR
 
-**Summary:** 22 mapped, 8 unmapped quantities (73.33% coverage).
+**Summary:** 25 mapped, 6 unmapped quantities (80.65% coverage).
 
 | File-parser quantity | Status | Archive mapper source |
 | --- | --- | --- |
-| `calculation` | Mapped | `calculation`<br>`calculation.delta_energies_total`<br>`calculation.durations`<br>`calculation.eigenvalues`<br>`calculation.energies`<br>`calculation.energies.name`<br>`calculation.energies_total`<br>`calculation.forces`<br>`calculation.lattice_vectors`<br>`calculation.name`<br>`calculation.positions_forces` |
+| `calculation` | Mapped | `calculation`<br>`calculation.delta_energies_total`<br>`calculation.durations`<br>`calculation.eigenvalues`<br>`calculation.energies`<br>`calculation.energies.name`<br>`calculation.energies_total`<br>`calculation.forces`<br>`calculation.frame_index`<br>`calculation.lattice_vectors`<br>`calculation.model_system_ref`<br>`calculation.name`<br>`calculation.positions_forces`<br>`calculation.source_step` |
+| `calculation.ionic_step` | Mapped | `calculation` |
 | `calculation.scf_iteration` | Mapped | `calculation` |
 | `calculation.scf_iteration.energy_total` | Mapped | `calculation` |
 | `calculation.scf_iteration.energy_entropy0` | Mapped | `calculation` |
@@ -2958,9 +2960,9 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 | `calculation.time` | Mapped | `calculation` |
 | `header` | Mapped | `header` |
 | `parameters` | Mapped | `parameters` |
-| `ions_per_type` | Unmapped | — |
-| `species` | Unmapped | — |
-| `kpoints` | Mapped | `kpoints.multiplicities`<br>`kpoints.points`<br>`kpoints.weights` |
+| `ions_per_type` | Mapped | `ions_per_type` |
+| `species` | Mapped | `species` |
+| `kpoints` | Mapped | `kpoints`<br>`kpoints.multiplicities`<br>`kpoints.points`<br>`kpoints.weights` |
 | `nbands` | Unmapped | — |
 | `lattice_vectors` | Unmapped | — |
 | `positions` | Unmapped | — |
@@ -3204,7 +3206,7 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 
 ## Wannier90 / wout
 
-**Summary:** 14 mapped, 9 unmapped quantities (60.87% coverage).
+**Summary:** 16 mapped, 7 unmapped quantities (69.57% coverage).
 
 | File-parser quantity | Status | Archive mapper source |
 | --- | --- | --- |
@@ -3214,13 +3216,13 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 | `structure` | Mapped | `structure`<br>`structure.positions` |
 | `structure.labels` | Mapped | `structure` |
 | `structure.positions` | Mapped | `structure`<br>`structure.positions` |
-| `k_mesh` | Mapped | `k_mesh.grid`<br>`k_mesh.k_points`<br>`k_mesh.n_points` |
-| `k_mesh.n_points` | Mapped | `k_mesh.n_points` |
-| `k_mesh.grid` | Mapped | `k_mesh.grid` |
-| `k_mesh.k_points` | Mapped | `k_mesh.k_points` |
-| `k_line_path` | Mapped | `k_line_path.names`<br>`k_line_path.values` |
-| `k_line_path.high_symm_name` | Unmapped | — |
-| `k_line_path.high_symm_value` | Unmapped | — |
+| `k_mesh` | Mapped | `k_mesh`<br>`k_mesh.grid`<br>`k_mesh.k_points`<br>`k_mesh.n_points` |
+| `k_mesh.n_points` | Mapped | `k_mesh`<br>`k_mesh.n_points` |
+| `k_mesh.grid` | Mapped | `k_mesh`<br>`k_mesh.grid` |
+| `k_mesh.k_points` | Mapped | `k_mesh`<br>`k_mesh.k_points` |
+| `k_line_path` | Mapped | `k_line_path`<br>`k_line_path.names`<br>`k_line_path.values` |
+| `k_line_path.high_symm_name` | Mapped | `k_line_path` |
+| `k_line_path.high_symm_value` | Mapped | `k_line_path` |
 | `Nwannier` | Unmapped | — |
 | `Nband` | Unmapped | — |
 | `Niter` | Mapped | `Niter` |
