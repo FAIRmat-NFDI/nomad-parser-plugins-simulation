@@ -115,10 +115,7 @@ def add_mapping_annotations(
     annotation_key: str | Sequence[str],
     mappers: dict[
         Section | Quantity | SubSection,
-        str
-        | tuple[str, list[str]]
-        | tuple[str, list[str], dict[str, Any]]
-        | Mapper,
+        str | tuple[str, list[str]] | tuple[str, list[str], dict[str, Any]] | Mapper,
     ],
     **kwargs,
 ) -> None:
