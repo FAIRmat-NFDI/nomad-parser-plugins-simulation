@@ -34,9 +34,9 @@ without mutable parser flags.
 **Keep transform logic in the transformer.** Derive values in annotated
 transformer functions driven by source mappings. Prepare geometry source views
 with `representative_frames()` from `parsers/utils/frames.py` after filtering and
-sampling. Its default selects the last retained geometry; one existing explicit
-representative flag is honored. An index or selector can override that choice.
-Frame order and physical output references stay intact.
+sampling. Its default selects the last retained geometry. The helper sets the
+flags from the parser's choice, and the schema validates the selection during
+normalization. Frame order and physical output references stay intact.
 
 **Construct shared topology once.** When identity or topology is invariant,
 pass a `shared` factory to `representative_frames()`. It receives the selected
@@ -54,11 +54,9 @@ hierarchy builders and invariant bond readers can be called within the factory
 so they run only for the selected frame. Avoid constructing every frame's
 identity and removing it afterward.
 
-For source-specific selection, pass `representative=0`, another positive or
-negative index, or a selector receiving the retained frames. A selector may
-return `None` when no frame is suitable. Empty input does not run either
-callback; invalid indices or multiple flags without an explicit choice raise
-clear errors.
+For source-specific selection, use `representative_index` to pass an index into
+the retained frames. Use `None` when no frame is suitable. The helper returns
+immediately for empty input and raises on an invalid index into a nonempty list.
 
 The producer declares invariance. Populate frame-dependent states or changing
 topology normally and omit those fields from the shared factory. The helper

@@ -1,6 +1,6 @@
 """Selection metadata for source configurations before archive conversion."""
 
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping
 from operator import index as integer_index
 from types import MappingProxyType
 from typing import Any
@@ -9,18 +9,14 @@ from typing import Any
 def representative_frames(
     frames: Iterable[Mapping[str, Any]],
     *,
-    representative: int
-    | Callable[[Sequence[Mapping[str, Any]]], int | None]
-    | None = None,
+    representative_index: int | None = -1,
     shared: Callable[[Mapping[str, Any]], Mapping[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     """Select a representative and construct its explicitly shared source data.
 
-    Call after geometry filtering/sampling. By default, honor one existing
-    ``is_representative`` flag, otherwise select the last retained frame.
-    Multiple flags require an explicit selection. ``representative`` can be a
-    positive/negative index or a selector returning an index; a selector may
-    return None when no frame is suitable. Explicit selection overrides flags.
+    Call after filtering and sampling. The default selects the last retained
+    frame. Pass an explicit index for a source-specific choice or ``None`` when
+    no frame is suitable. The chosen index determines the returned flags.
 
     ``shared`` receives a read-only view of the selected source frame and is
     called once, after selection. It returns new source fields for annotations
@@ -28,47 +24,31 @@ def representative_frames(
     identity/topology is preserved when the caller populates it normally.
     No invariance is inferred, and no existing payload is stripped or moved.
 
-    Empty input skips both callbacks. An explicit index into empty input is
-    invalid. Views are shallow: source dictionaries and array objects retain
-    their contents, and callbacks must not mutate nested source data.
+    Empty input returns immediately. The read-only view is shallow, so the
+    factory must treat nested source data as read-only too.
     """
     result = [dict(frame) for frame in frames]
     if not result:
-        if representative is not None and not callable(representative):
-            raise IndexError('Representative index is outside the retained frames.')
         return result
 
-    if callable(representative):
-        selected = representative(tuple(MappingProxyType(frame) for frame in result))
-    elif representative is not None:
-        selected = representative
-    else:
-        flagged = [
-            i for i, frame in enumerate(result) if frame.get('is_representative')
-        ]
-        if len(flagged) > 1:
-            raise ValueError(
-                'Multiple representative frames; provide an explicit selection.'
-            )
-        selected = flagged[0] if flagged else len(result) - 1
-
-    if selected is not None:
-        selected = integer_index(selected)
-        if not -len(result) <= selected < len(result):
+    if representative_index is not None:
+        representative_index = integer_index(representative_index)
+        if not -len(result) <= representative_index < len(result):
             raise IndexError('Representative index is outside the retained frames.')
-        selected %= len(result)
+        representative_index %= len(result)
     for index, frame in enumerate(result):
-        frame['is_representative'] = index == selected
+        frame['is_representative'] = index == representative_index
 
-    if selected is not None and shared is not None:
-        payload = shared(MappingProxyType(result[selected]))
+    if representative_index is not None and shared is not None:
+        representative = result[representative_index]
+        payload = shared(MappingProxyType(representative))
         if not isinstance(payload, Mapping):
             raise TypeError('Shared source data must be a mapping.')
-        conflicts = result[selected].keys() & payload.keys()
+        conflicts = representative.keys() & payload.keys()
         if conflicts:
             raise ValueError(
                 'Shared source data would overwrite existing frame fields: '
                 + ', '.join(sorted(conflicts))
             )
-        result[selected].update(payload)
+        representative.update(payload)
     return result

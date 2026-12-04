@@ -250,19 +250,22 @@ class TestGeometryOptimizationMapping:
 
 
 @pytest.mark.unit
-@pytest.mark.parametrize('positions,expected', [([[0, 0, 0]], 0), (None, 1)])
+@pytest.mark.parametrize(
+    'systems,expected',
+    [
+        ([(['He'], [[0, 0, 0]], {}), (['He'], None, {})], 0),
+        ([(['He'], None, {}), (['He'], None, {})], 1),
+        ([([], None, {}), ([], None, {})], None),
+    ],
+)
 def test_shared_identity_preserves_partial_runs_and_valid_frame_selection(
-    monkeypatch, positions, expected
+    monkeypatch, systems, expected
 ):
     parser = OutParser()
-    monkeypatch.setattr(
-        parser,
-        '_get_systems',
-        lambda source: [(['He'], positions, {}), (['He'], None, {})],
-    )
+    monkeypatch.setattr(parser, '_get_systems', lambda source: systems)
     frames = parser.get_atoms({})
-    assert [i for i, frame in enumerate(frames) if frame['is_representative']] == [
-        expected
-    ]
-    assert frames[expected]['particle_states'] == [{'chemical_symbol': 'He'}]
-    assert 'particle_states' not in frames[1 - expected]
+    selected = [i for i, frame in enumerate(frames) if frame['is_representative']]
+    with_identity = [i for i, frame in enumerate(frames) if 'particle_states' in frame]
+    assert selected == with_identity == ([] if expected is None else [expected])
+    if expected is not None:
+        assert frames[expected]['particle_states'] == [{'chemical_symbol': 'He'}]

@@ -67,11 +67,11 @@ def test_results_hierarchy_uses_the_mapped_representative_geometry(mapped_archiv
 
 @pytest.mark.unit
 class TestRepresentativeSourceFrames:
-    def test_constructs_shared_payload_once_on_an_existing_selection(self):
-        positions = [[0, 0, 0]]
+    def test_constructs_shared_payload_once_on_the_last_retained_frame(self):
+        positions = [[1, 0, 0]]
         source = [
-            {'positions': positions, 'step': 5, 'is_representative': True},
-            {'positions': [[1, 0, 0]], 'step': 10},
+            {'positions': [[0, 0, 0]], 'step': 5, 'is_representative': True},
+            {'positions': positions, 'step': 10},
         ]
         calls = []
 
@@ -80,18 +80,19 @@ class TestRepresentativeSourceFrames:
             return {'particle_states': [{'chemical_symbol': 'He'}]}
 
         frames = representative_frames(iter(source), shared=shared)
-        assert calls == [5]
-        assert frames[0]['positions'] is positions
-        assert 'particle_states' in frames[0] and 'particle_states' not in frames[1]
-        assert 'particle_states' not in source[0]
+        assert calls == [10]
+        assert frames[1]['positions'] is positions
+        assert 'particle_states' not in frames[0] and 'particle_states' in frames[1]
+        assert 'particle_states' not in source[1]
+        assert source[0]['is_representative']
         assert 'is_representative' not in source[1]
-        assert [frame['is_representative'] for frame in frames] == [True, False]
+        assert [frame['is_representative'] for frame in frames] == [False, True]
 
     @pytest.mark.parametrize('selection,expected', [(0, 0), (-1, 2), (-2, 1)])
     def test_explicit_selection_overrides_flags(self, selection, expected):
         frames = representative_frames(
             [{'is_representative': True}, {}, {}],
-            representative=selection,
+            representative_index=selection,
             shared=lambda frame: {'identity': 'shared'},
         )
         assert [i for i, frame in enumerate(frames) if frame['is_representative']] == [
@@ -100,17 +101,6 @@ class TestRepresentativeSourceFrames:
         assert [i for i, frame in enumerate(frames) if 'identity' in frame] == [
             expected
         ]
-
-    def test_selector_can_skip_an_incomplete_last_frame(self):
-        frames = representative_frames(
-            [{'usable': True}, {'usable': False}],
-            representative=lambda frames: next(
-                i for i, frame in enumerate(frames) if frame['usable']
-            ),
-            shared=lambda frame: {'identity': 'He'},
-        )
-        assert frames[0]['is_representative'] and 'identity' in frames[0]
-        assert not frames[1]['is_representative'] and 'identity' not in frames[1]
 
     def test_preserves_genuine_per_frame_identity_and_references(self):
         state_a, state_b, reference = object(), object(), object()
@@ -128,28 +118,19 @@ class TestRepresentativeSourceFrames:
         assert frames[1]['shared_bonds'] == [(0, 1)]
         assert not frames[0]['is_representative'] and frames[1]['is_representative']
 
-    @pytest.mark.parametrize(
-        'source,selection', [([], None), ([{}], lambda frames: None)]
-    )
-    def test_no_selected_frame_does_not_call_shared_factory(self, source, selection):
+    def test_no_selected_frame_does_not_call_shared_factory(self):
         def shared(frame):
             pytest.fail('No shared payload should be constructed.')
 
-        frames = representative_frames(source, representative=selection, shared=shared)
-        assert not any(frame['is_representative'] for frame in frames)
+        frames = representative_frames(
+            [{'is_representative': True}], representative_index=None, shared=shared
+        )
+        assert frames == [{'is_representative': False}]
 
-    def test_multiple_flags_require_a_deliberate_choice(self):
-        source = [{'is_representative': True}, {'is_representative': True}]
-        with pytest.raises(ValueError, match='Multiple representative frames'):
-            representative_frames(source)
-        frames = representative_frames(source, representative=-1)
-        assert [frame['is_representative'] for frame in frames] == [False, True]
-        assert all(frame['is_representative'] for frame in source)
-
-    @pytest.mark.parametrize('source,selection', [([{}], 1), ([{}], -2), ([], 0)])
-    def test_invalid_selection_is_diagnosed(self, source, selection):
+    @pytest.mark.parametrize('selection', [1, -2])
+    def test_invalid_selection_is_diagnosed(self, selection):
         with pytest.raises(IndexError, match='outside the retained frames'):
-            representative_frames(source, representative=selection)
+            representative_frames([{}], representative_index=selection)
 
     def test_conflicting_shared_data_is_not_overwritten(self):
         source = [{'particle_states': ['reported']}]
@@ -174,11 +155,8 @@ class TestRepresentativeSourceFrames:
         with pytest.raises(TypeError, match='must be a mapping'):
             representative_frames([{}], shared=lambda frame: payload)
 
-    def test_empty_input_skips_a_custom_selector(self):
-        def unexpected(frames):
-            pytest.fail('A callback ran for empty input.')
+    def test_empty_input_skips_the_shared_factory(self):
+        def unexpected(frame):
+            pytest.fail('A factory ran for empty input.')
 
-        assert (
-            representative_frames([], representative=unexpected, shared=unexpected)
-            == []
-        )
+        assert representative_frames([], shared=unexpected) == []
