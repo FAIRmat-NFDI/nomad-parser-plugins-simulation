@@ -158,44 +158,6 @@ def get_unit(
             density=ureg.ag / ureg.nm**dimension,
         )
 
-    # TODO: Add support for lj systems
-    # elif units_type == 'lj':
-    #    units = dict(
-    #        mass=ureg('dimensionless'),
-    #        distance=ureg('dimensionless'),
-    #        time=ureg('dimensionless'),
-    #        energy=ureg('dimensionless'),
-    #        velocity=ureg('dimensionless'),
-    #        force=ureg('dimensionless'),
-    #        torque=ureg('dimensionless'),
-    #        temperature=ureg('dimensionless'),
-    #        pressure=ureg('dimensionless'),
-    #        dynamic_viscosity=ureg('dimensionless'),
-    #        charge=ureg('dimensionless'),
-    #        dipole=ureg('dimensionless'),
-    #        electric_field=ureg('dimensionless'),
-    #        density=ureg('dimensionless'),
-    #    )
-    #
-    # ! Temporary, untested fix
-    # LJ units according to the LAMMPS documentation
-    elif units_type == 'lj':
-        units = dict(
-            mass=1,
-            distance=1,
-            time=1,
-            energy=1,
-            velocity=1,
-            force=1,
-            torque=1,
-            temperature=1,
-            pressure=1,
-            dynamic_viscosity=1,
-            charge=1,
-            dipole=1,
-            electric_field=1,
-            density=1,
-        )
     else:
         units = dict()
 
@@ -565,6 +527,78 @@ class LogParser(TextParser):
 
         return data
 
+    def get_thermodynamic_blocks(  # noqa: PLR0912, PLR0915
+        self,
+    ) -> list[list[dict[str, float]]]:
+        """Read ordered thermo records grouped by output block.
+
+        Values are raw LAMMPS numbers; the archive writer applies the resolved
+        physical units. Each returned list contains the records from one block.
+        """
+        if not self.mainfile or not os.path.isfile(self.mainfile):
+            return []
+
+        number = r'[-+]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?'
+        multi_step = re.compile(r'^\s*-+\s*Step\s+([+-]?\d+)\b')
+        multi_values = re.compile(rf'([A-Za-z_]\w*)\s*=\s*({number})')
+        blocks: list[list[dict[str, float]]] = []
+        block: list[dict[str, float]] = []
+        columns: list[str] | None = None
+        multi_record: dict[str, float] | None = None
+
+        def finish_record() -> None:
+            nonlocal multi_record
+            if multi_record is not None and len(multi_record) > 1:
+                block.append(multi_record)
+            multi_record = None
+
+        def finish_block() -> None:
+            nonlocal columns
+            finish_record()
+            if block:
+                blocks.append(block.copy())
+                block.clear()
+            columns = None
+
+        with open(self.mainfile, encoding='utf-8', errors='replace') as source:
+            for line in source:
+                if line.lstrip().startswith('Loop time'):
+                    finish_block()
+                    continue
+
+                step_match = multi_step.match(line)
+                if step_match:
+                    columns = None
+                    finish_record()
+                    multi_record = {'Step': float(step_match.group(1))}
+                    for key, value in multi_values.findall(line[step_match.end() :]):
+                        multi_record[key] = float(value)
+                    continue
+
+                fields = line.split()
+                if fields and fields[0] == 'Step' and len(fields) > 1:
+                    finish_record()
+                    columns = fields
+                    continue
+
+                if columns is not None:
+                    if len(fields) == len(columns):
+                        try:
+                            values = [float(value) for value in fields]
+                        except ValueError:
+                            values = []
+                        if values and np.isfinite(values).all():
+                            block.append(dict(zip(columns, values, strict=True)))
+                            continue
+                    columns = None
+
+                if multi_record is not None:
+                    for key, value in multi_values.findall(line):
+                        multi_record[key] = float(value)
+
+        finish_block()
+        return blocks
+
     # TODO: move to utils
     def find_best_matching_file(
         self, traj_files: list[str], mainfile_basename: str
@@ -685,22 +719,23 @@ class LogParser(TextParser):
                 file_header_str = ''
             return re.search(regex_pattern, file_header_str)
 
-        read_data = self.get('read_data')
-        # TODO: Check in with Leo on the reasoning behind this change
-        # # Chop out 'CPU' before, then just check none
-        # if read_data is not None:
-        #     try:
-        #         read_data.remove('CPU')
-        #     except Exception:
-        #         pass
-        if read_data is None or 'CPU' in read_data:
+        read_data = self.get('read_data') or []
+        if isinstance(read_data, str):
+            read_data = [read_data]
+        # Ignore spurious `read_data CPU` matches from runtime output.
+        read_data = [file for file in read_data if file != 'CPU']
+        if not read_data:
             self.logger.warning(self._file_scan_warning.format('Data'))
+            data_files = []
             for ext in self._data_file_patterns:
-                data_files = search_files(
-                    pattern=f'*{ext}*',
-                    basedir=self.maindir,
-                    deep=False,  # Only search current directory
+                data_files.extend(
+                    search_files(
+                        pattern=f'*{ext}*',
+                        basedir=self.maindir,
+                        deep=False,  # Only search current directory
+                    )
                 )
+            data_files = list(dict.fromkeys(data_files))
             if not data_files:
                 # Search any file for the LAMMPS data file header.
                 # Fallback to the LAMMPS input structure, if no run data file is found.

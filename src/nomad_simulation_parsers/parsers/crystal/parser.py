@@ -138,7 +138,7 @@ class CrystalOutputParser(TextParser):
             # Example: 238 -> 38 (Sr), and ghost atoms remain 0.
             normalized = raw % 100
             if normalized == 0:
-                return None
+                return 0
 
             if 0 < normalized < len(chemical_symbols):
                 return normalized
@@ -156,7 +156,9 @@ class CrystalOutputParser(TextParser):
 
         return atoms or None
 
-    def get_xc_functionals(self, source: dict[str, Any]) -> list[dict[str, Any]]:
+    def get_xc_functionals(self, source: dict[str, Any] | None) -> list[dict[str, Any]]:
+        if source is None:
+            return []
         # `dict.fromkeys` deduplicates in first-seen order; a set's iteration
         # order varies between processes.
         names = (

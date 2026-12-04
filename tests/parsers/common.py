@@ -71,6 +71,8 @@ class _SimulationParserSuite:
 
     archive_fixture: str
     expected_program_name: str
+    DEFAULT_REPRESENTATIVE = -1
+    DEFAULT_TOPOLOGY = 0
 
     @pytest.fixture(scope='class')
     @classmethod
@@ -89,9 +91,6 @@ class SimulationParserTestSuite(_SimulationParserSuite):
     required_simulation_sections = ('model_method', 'model_system', 'outputs')
     require_lattice_vectors = False
     require_periodic_boundary_conditions = False
-
-    DEFAULT_REPRESENTATIVE = -1
-    DEFAULT_TOPOLOGY = 0
 
     def assert_identity_populated_once(
         self, archive: EntryArchive, topology_index: int | None = None
@@ -160,15 +159,28 @@ class SimulationParserTestSuite(_SimulationParserSuite):
         ):
             assert representative.lattice_vectors is not None
 
-    @pytest.mark.integration
-    def test_topology_frame_is_complete(self, archive):
-        """Topology frame must contain per-particle identity."""
+    def _test_topology_frame_has_particle_states(self, validator, archive):
         required_sections = self.required_simulation_sections or ()
         if 'model_system' not in required_sections:
             pytest.skip('model-system contract is not required for this parser case')
         topology = archive.data.model_system[self.DEFAULT_TOPOLOGY]
         assert topology.particle_states
-        assert all(state.get_label() is not None for state in topology.particle_states)
+        assert all(validator(state) for state in topology.particle_states)
+
+    @pytest.mark.integration
+    def test_topology_frame_is_complete(self, archive):
+        """Topology frame must contain per-particle identity."""
+        self._test_topology_frame_has_particle_states(
+            (lambda state: state.get_label() is not None), archive
+        )
+
+    def _test_topology_frame_has_numbers(self, archive):
+        """For special parsers/cases where topology frame contain atomic numbers
+        and not labels. Can be used to override the default
+        test_topology_frame_is_complete() in subclasses in a consistent way."""
+        self._test_topology_frame_has_particle_states(
+            (lambda state: state.atomic_number is not None), archive
+        )
 
     @pytest.mark.integration
     def test_particle_numbers_match(self, archive):
@@ -221,13 +233,23 @@ class WorkflowTestSuite(_SimulationParserSuite):
 class SimulationParserPipelineTestSuite(_SimulationParserSuite):
     """Common NOMAD normalization compatibility contract for a parser."""
 
-    @pytest.mark.pipeline
-    def test_normalizer_consumes_archive(self, archive):
+    composition_formula: str | None = None
+    chemical_formula: str | None = None
+
+    @pytest.fixture(scope='class')
+    @classmethod
+    def normalized_archive(cls, archive: EntryArchive) -> EntryArchive:
         normalized = EntryArchive.m_from_dict(archive.m_to_dict())
         normalized.metadata = EntryMetadata()
-
         normalize_all(normalized, logger=get_logger(__name__))
+        normalize_all(
+            normalized, logger=get_logger(__name__)
+        )  # TODO FAIRmat-NFDI/nomad-simulations/issues/576
+        return normalized
 
+    @pytest.mark.pipeline
+    def test_normalizer_consumes_archive(self, normalized_archive):
+        normalized = normalized_archive
         representative_index = normalized.data.representative_system_index
         assert representative_index is not None
         assert (
@@ -238,3 +260,18 @@ class SimulationParserPipelineTestSuite(_SimulationParserSuite):
         assert normalized.data.model_system[representative_index].is_representative
         assert normalized.results is not None
         assert normalized.results.properties is not None
+
+    @pytest.mark.pipeline
+    def test_composition_formula(self, normalized_archive):
+        if self.composition_formula is None:
+            pytest.skip('composition formula contract is not set for this case')
+        topology = normalized_archive.data.model_system[self.DEFAULT_TOPOLOGY]
+        assert topology.composition_formula == self.composition_formula
+
+    @pytest.mark.pipeline
+    def test_chemical_formula(self, normalized_archive):
+        if self.chemical_formula is None:
+            pytest.skip('chemical formula contract is not set for this case')
+        topology = normalized_archive.data.model_system[self.DEFAULT_TOPOLOGY]
+        assert topology.chemical_formula is not None
+        assert topology.chemical_formula.hill == self.chemical_formula
