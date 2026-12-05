@@ -40,7 +40,7 @@ class GromacsThermodynamicsParser(MappingParser):
     _trajectory_steps: list[int]
     _thermodynamic_steps: list[int]
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         self._trajectory_steps: list[int] = []
         self._thermodynamic_steps: list[int] = []
         super().__init__(**kwargs)
@@ -60,18 +60,17 @@ class GromacsThermodynamicsParser(MappingParser):
         'pV': 'pressure_volume_work',
     }
 
-    def get_outputs(self, source: dict[str, Any] = {}) -> list[dict[str, Any]]:
+    def get_outputs(self, source: dict[str, Any] | None = None) -> list[dict[str, Any]]:
         def value_at(values: Any, index: int) -> Any:
             try:
                 return values[index]
             except (IndexError, KeyError, TypeError):
                 return None
 
-        outputs = []
         if not source:
             source = self.data
         times = source.get('Time', [])
-        outputs = []
+        outputs: list[dict[str, Any]] = []
         for n, step in enumerate(self._thermodynamic_steps):
             time = value_at(times, n)
             data: dict[str, Any] = dict(
@@ -123,7 +122,7 @@ class GromacsThermodynamicsParser(MappingParser):
 class GromacsLogParser(TextParser, GromacsThermodynamicsParser):
     _trajectory_steps_sampled: list[int]
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         self._trajectory_steps_sampled: list[int] = []
         self._FREE_ENERGY_CALC_TYPE_MAP = {
             'yes': 'alchemical',
@@ -189,8 +188,11 @@ class GromacsLogParser(TextParser, GromacsThermodynamicsParser):
         ]
         return [dict(pbc=pbc) for _ in self._trajectory_steps_sampled]
 
-    def get_outputs(self) -> list[dict[str, Any]]:
-        data = {}
+    def get_outputs(self, source: dict[str, Any] | None = None) -> list[dict[str, Any]]:
+        if source is not None:
+            return super().get_outputs(source)
+
+        data: dict[str, list[float | None]] = {}
         steps = self.data.get('step', [])
         n_steps = len(self._thermodynamic_steps)
         for n, step in enumerate(steps):
@@ -557,7 +559,7 @@ class GromacsMDPParser(TextParser):
 
 class GromacsEDRParser(GromacsThermodynamicsParser):
     # Fallback parser
-    edr_parser: GromacsEDRFileParser = None
+    edr_parser: GromacsEDRFileParser | None = None
 
     def to_dict(self, **kwargs) -> dict[str | int, Any]:
         if self.data_object is not None:
@@ -569,13 +571,13 @@ class GromacsEDRParser(GromacsThermodynamicsParser):
         raise NotImplementedError
 
     def load_file(self) -> Any:
-        if self.filepath:
+        if self.edr_parser is not None and self.filepath:
             self.edr_parser.mainfile = self.filepath
         return self.edr_parser
 
 
 class GromacsXVGParser(TextParser):
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         # XVG free-energy column layout:
         #   time | E_total | dH/dlambda | ΔH[0..n_states-1] | PV
         # The 4 fixed columns are: time, E_total, dH/dlambda, PV.
@@ -588,7 +590,7 @@ class GromacsXVGParser(TextParser):
         self.input_parameters: dict[str, Any] = {}
         super().__init__(**kwargs)
 
-    def to_dict(self, **kwargs) -> dict[str, Any]:
+    def to_dict(self, **kwargs) -> dict[str | int, Any]:
         if self.data_object is not None:
             self.data_object.parse()
             return self.data_object._results
@@ -599,7 +601,7 @@ class GromacsXVGParser(TextParser):
         # TODO incorporate x and y axis labels into the checks
         if not (r'dH/d\xl\f{}' in title and r'\xD\f{}H' in title):
             return {}
-        results = {}
+        results: dict[str, dict[str, Any]] = {}
 
         free_energy = results.setdefault('free_energy_calculations', {})
         columns = self.data.get('column_vals')
@@ -649,15 +651,15 @@ class GromacsXVGParser(TextParser):
 
 class GromacsMDAnalysisParser(MappingParser):
     aux_files: list[str]
-    mdanalysis_parser: GromacsMDAnalysisFileParser
+    mdanalysis_parser: GromacsMDAnalysisFileParser | None
     _trajectory_steps_sampled: list[int]
     _trajectory_steps: list[int]
     _thermodynamic_steps: list[int]
     _subsystems_hierarchy: list[dict[str, Any]]
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         self.aux_files: list[str] = []
-        self.mdanalysis_parser: GromacsMDAnalysisFileParser = None
+        self.mdanalysis_parser = None
         self._trajectory_steps_sampled: list[int] = []
         self._trajectory_steps: list[int] = []
         self._thermodynamic_steps: list[int] = []
@@ -714,8 +716,10 @@ class GromacsMDAnalysisParser(MappingParser):
     def from_dict(self, dct: dict[str, Any]):
         raise NotImplementedError
 
-    def load_file(self) -> GromacsMDAnalysisFileParser:
+    def load_file(self) -> GromacsMDAnalysisFileParser | None:
         self._particle_state_payloads = None
+        if self.mdanalysis_parser is None:
+            return None
         if self.filepath:
             self.mdanalysis_parser.mainfile = self.filepath
             if self.aux_files:
@@ -740,7 +744,7 @@ class GromacsMDAnalysisParser(MappingParser):
         - 'mass' (float, amu): particle mass when available from MDAnalysis
         - 'charge' (float, elementary charge): partial charge when available
         """
-        particles_info = {}
+        particles_info: dict[str, Any] = {}
         if self.data_object is not None:
             particles_info = self.data_object.get('atoms_info') or {}
         raw_names = particles_info.get('names', []) or []
@@ -955,7 +959,7 @@ class GromacsMDAnalysisParser(MappingParser):
             return []
 
         # Group interactions by type (bonds, angles, dihedrals, impropers)
-        grouped = {}
+        grouped: dict[str, list[dict[str, Any]]] = {}
         for interaction in interactions:
             int_type = interaction.get('type', 'unknown')
             if int_type not in grouped:
@@ -991,8 +995,10 @@ class GromacsMDAnalysisParser(MappingParser):
         return contributions
 
     def get_sub_systems(
-        self, source: dict[str, Any] = None, **kwargs
+        self, source: dict[str, Any] | None = None, **kwargs
     ) -> list[dict[str, Any]]:
+        if self.mdanalysis_parser is None:
+            return []
         particles_groups = self.mdanalysis_parser.parse_molecular_hierarchy()
         if particles_groups is None:
             self.logger.warning(
@@ -1255,7 +1261,7 @@ class GromacsParser(MatchingParser):
         self,
         mainfile: str,
         archive: EntryArchive,
-        logger: BoundLogger = None,
-        child_archives: dict[str, EntryArchive] = None,
+        logger: BoundLogger | None = None,
+        child_archives: dict[str, EntryArchive] | None = None,
     ):
         self.archive_writer.write(mainfile, archive, logger, child_archives)

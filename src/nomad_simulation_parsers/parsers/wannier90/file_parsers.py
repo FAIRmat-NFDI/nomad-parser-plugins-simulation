@@ -7,7 +7,7 @@ RE_N = r'[\n\r]'
 
 class WInParser(TextParser):
     def init_quantities(self):
-        def str_proj_to_list(val_in: str) -> list[str]:
+        def str_proj_to_list(val_in: str) -> list[list[str]]:
             # To avoid inconsistent regex that can contain or not spaces
             val_n = [re.sub(r'\s.*', '', x) for x in val_in.split('\n') if x]
             return [v.strip('[]').replace(' ', '').split(':') for v in val_n]

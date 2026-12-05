@@ -69,7 +69,7 @@ class ControlParser(TextParser):
     def init_quantities(self) -> None:
         def str_to_nac(val_in: str) -> dict[str, Any]:
             val = val_in.strip().split()
-            nac = dict(file=val[0], method=val[1].lower())
+            nac: dict[str, str | list[float]] = dict(file=val[0], method=val[1].lower())
             n_val = 2
             if len(val) > n_val:
                 nac['delta'] = [float(v) for v in val[3:6]]

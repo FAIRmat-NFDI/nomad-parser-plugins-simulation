@@ -34,6 +34,7 @@ from nomad_simulation_parsers.parsers.utils.general import (
     search_files,
     write_parsed_blocks,
 )
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages.quantumespresso import common
 
 from .file_parser import QuantumEspressoFileParser
@@ -48,7 +49,7 @@ class QuantumEspressoMetainfoParser(MetainfoParser):
     pass
 
 
-def get_program_name_version(header: str) -> tuple[str, tuple[int]]:
+def get_program_name_version(header: str) -> tuple[str, tuple[int, ...]]:
     match = PROGRAM_NAME_RE.search(header)
     if not match:
         return ('', ())
@@ -59,7 +60,7 @@ def get_program_name_version(header: str) -> tuple[str, tuple[int]]:
     return name, version
 
 
-def load_writer(header: str) -> QuantumEspressoArchiveWriter:
+def load_writer(header: str) -> QuantumEspressoArchiveWriter | None:
     from .epw.parser import EPWArchiveWriter  # noqa
     from .gipaw.parser import GIPAWArchiveWriter  # noqa
     from .phonon.parser import PhononArchiveWriter  # noqa
@@ -78,7 +79,9 @@ def load_writer(header: str) -> QuantumEspressoArchiveWriter:
 
 
 class MainfileTextParser(TextParser):
-    def get_configurations(self, source: dict[str, Any]) -> dict[str, Any]:
+    def get_configurations(
+        self, source: dict[str, Any]
+    ) -> dict[str, Any] | list[dict[str, Any]]:
         return source
 
     def get_version(self, name_version: list[str]) -> str:
@@ -229,9 +232,13 @@ class MainfileXMLParser(XMLParser):
     def get_datetime(self, date: str, time: str) -> datetime:
         return datetime.strptime(f'{date}{time}'.replace(' ', ''), '%d%b%Y%H:%M:%S')
 
-    def apply_unit(self, value: np.ndarray | float, **kwargs) -> Any:
-        unit = self._units_map.get(self.data.get('@Units'), {}).get(kwargs.get('name'))
-        if not unit or value is None:
+    def apply_unit(self, value: np.ndarray | float | None, **kwargs) -> Any:
+        units = self.data.get('@Units')
+        name = kwargs.get('name')
+        if units is None or name is None or value is None:
+            return value
+        unit = self._units_map.get(units, {}).get(name)
+        if not unit:
             return value
         return value * ureg(unit)
 
@@ -267,6 +274,8 @@ class MainfileXMLParser(XMLParser):
                 self.logger.error('Parser not found for program.')
                 continue
             writer.mainfile = self.filepath
+            if writer.mainfile_parser is None:
+                continue
             writer.mainfile_parser._data = dct
             yield writer
 
@@ -282,7 +291,7 @@ class QuantumEspressoArchiveWriter(ArchiveWriter):
     simulation_parser = QuantumEspressoMetainfoParser()
     _text_parser = MainfileTextParser(text_parser=QuantumEspressoFileParser())
     _xml_parser = MainfileXMLParser()
-    _mainfile_parser = None
+    _mainfile_parser: MainfileTextParser | MainfileXMLParser | None = None
 
     def parse_program(self, archive: EntryArchive, index: int) -> None:
         mainfile_parser = self.mainfile_parser
@@ -320,6 +329,8 @@ class QuantumEspressoArchiveWriter(ArchiveWriter):
         """
         Link archives created from multiple modules in one mainfile.
         """
+        if self.child_archives is None or self.archive is None:
+            return
 
         workflow_archive = self.child_archives.get('workflow_modules')
         if not workflow_archive:
@@ -339,6 +350,9 @@ class QuantumEspressoArchiveWriter(ArchiveWriter):
         """
         Link archives created from separate mainfiles in the same upload.
         """
+        if self.child_archives is None or self.archive is None or self.mainfile is None:
+            return
+
         workflow_archive = self.child_archives.get('workflow_generic')
         if workflow_archive is None or self.archive.metadata.main_author is None:
             return
@@ -363,7 +377,7 @@ class QuantumEspressoArchiveWriter(ArchiveWriter):
         parent_dir = os.path.dirname(parent_file)
         for result in metadata:
             # include only qe calculations
-            if 'quantumespresso' not in result.get('parser_name'):
+            if 'quantumespresso' not in result.get('parser_name', ''):
                 continue
 
             entry_id = result.get('entry_id')
@@ -408,15 +422,21 @@ class QuantumEspressoArchiveWriter(ArchiveWriter):
 
     def parsed_text_parsers(self) -> list[Any]:
         """Return text-parser objects whose source ranges should be recorded."""
-        return [self.mainfile_parser.data_object]
+        mainfile_parser = self.mainfile_parser
+        return [mainfile_parser.data_object] if mainfile_parser is not None else []
 
     @property
     def mainfile_parser(self) -> MainfileTextParser | MainfileXMLParser | None:
         if self._mainfile_parser is None:
+            if self.mainfile is None:
+                return None
             ext = self.mainfile.rsplit('.', 1)[-1].lower()
-            self._mainfile_parser = dict(
-                out=self._text_parser, log=self._text_parser, xml=self._xml_parser
-            ).get(ext)
+            parsers: dict[str, MainfileTextParser | MainfileXMLParser] = {
+                'out': self._text_parser,
+                'log': self._text_parser,
+                'xml': self._xml_parser,
+            }
+            self._mainfile_parser = parsers.get(ext)
             if self._mainfile_parser is None:
                 self.logger.error(
                     'Parser not found for mainfile extension.', file_extension=ext
@@ -437,11 +457,13 @@ class QuantumEspressoArchiveWriter(ArchiveWriter):
         for n, writer in enumerate(self.mainfile_parser.writers):
             writer.logger = self.logger
             writer.child_archives = self.child_archives
+            if writer.mainfile_parser is None:
+                continue
             # write the first program to the main archive, the rest to child archives
             archive = (
                 self.archive
                 if n == 0
-                else self.child_archives.get(
+                else (self.child_archives or {}).get(
                     f'{n} {writer.mainfile_parser.program_name.lower()}'
                 )
             )
@@ -517,7 +539,7 @@ class QuantumEspressoParser(MatchingParser):
         mime: str,
         buffer: bytes,
         decoded_buffer: str,
-        compression: str = None,
+        compression: str | None = None,
     ) -> bool | Iterable[str]:
         is_mainfile = super().is_mainfile(
             filename, mime, buffer, decoded_buffer, compression
@@ -572,12 +594,16 @@ class QuantumEspressoParser(MatchingParser):
         self,
         mainfile: str,
         archive: EntryArchive,
-        logger: BoundLogger,
-        child_archives: dict[str, EntryArchive] = {},
+        logger: BoundLogger | None = None,
+        child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
+        if child_archives is None:
+            child_archives = {}
         self.level = len(child_archives)
         archive_writer = QuantumEspressoArchiveWriter()
-        archive_writer.write(mainfile, archive, logger, child_archives)
+        archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )
 
         # TODO add this in the archive writer
         if archive.data and archive.data.outputs:

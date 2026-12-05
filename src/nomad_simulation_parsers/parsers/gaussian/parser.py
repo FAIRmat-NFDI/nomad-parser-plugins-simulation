@@ -1,15 +1,8 @@
-from typing import TYPE_CHECKING, Any
-
-if TYPE_CHECKING:
-    from nomad.datamodel.datamodel import (
-        EntryArchive,
-    )
-    from structlog.stdlib import (
-        BoundLogger,
-    )
+from typing import Any
 
 import numpy as np
 from ase.data import chemical_symbols
+from nomad.datamodel.datamodel import EntryArchive
 from nomad.parsing import MatchingParser
 from nomad.parsing.file_parser.mapping_parser import MetainfoParser
 from nomad.parsing.file_parser.mapping_parser import TextParser as MappingTextParser
@@ -17,7 +10,9 @@ from nomad.units import ureg
 from nomad.utils import get_logger
 from nomad_file_parser import ArchiveWriter
 from nomad_simulations.schema_packages.general import Simulation
+from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import gaussian
 
 from .text_parser import GaussianOutReader
@@ -302,9 +297,11 @@ class GaussianParser(MatchingParser):
     def parse(
         self,
         mainfile: str,
-        archive: 'EntryArchive',
-        logger: 'BoundLogger',
-        child_archives: dict[str, 'EntryArchive'] | None = None,
+        archive: EntryArchive,
+        logger: BoundLogger | None = None,
+        child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
         archive_writer = GaussianArchiveWriter()
-        archive_writer.write(mainfile, archive, logger, child_archives)
+        archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )

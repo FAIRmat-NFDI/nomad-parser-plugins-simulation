@@ -181,7 +181,7 @@ class PWSCFMainfileTextParser(MainfileTextParser):
                     abs(energies_total[idx] - energies_total[idx - 1])
                 )
 
-        scf_steps = {'energies_total': energies_total}
+        scf_steps: dict[str, Any] = {'energies_total': energies_total}
         if delta_energies_total:
             scf_steps['delta_energies_total'] = delta_energies_total
         if len(durations) == len(energies_total):
@@ -312,7 +312,7 @@ class PWSCFMainfileXMLParser(MainfileXMLParser):
                     abs(energies_total[idx] - energies_total[idx - 1])
                 )
 
-        scf_steps = {'energies_total': energies_total}
+        scf_steps: dict[str, Any] = {'energies_total': energies_total}
         if delta_energies_total:
             scf_steps['delta_energies_total'] = delta_energies_total
         if scf_steps_count:
@@ -403,14 +403,20 @@ class PWSCFArchiveWriter(QuantumEspressoArchiveWriter):
 
     def parse_program(self, archive: EntryArchive, index: int) -> None:  # noqa: PLR0912, PLR0915
         super().parse_program(archive, index)
+        mainfile_parser = self.mainfile_parser
+        if not isinstance(
+            mainfile_parser, (PWSCFMainfileTextParser, PWSCFMainfileXMLParser)
+        ):
+            return
+
         self.dos_parser.logger = self.logger
-        archive.workflow2 = self.mainfile_parser.build_workflow()
+        archive.workflow2 = mainfile_parser.build_workflow()
 
         if not archive.data:
             return
 
         # parse dos
-        self.dos_parser.filepath = self._mainfile_parser.filepath
+        self.dos_parser.filepath = mainfile_parser.filepath
         self.simulation_parser.annotation_key = common.PWSCF_DOS_KEY
         self.dos_parser.convert(self.simulation_parser)
         if archive.data.outputs and archive.data.outputs[-1].electronic_dos:
@@ -419,6 +425,6 @@ class PWSCFArchiveWriter(QuantumEspressoArchiveWriter):
                 -1
             ].electronic_dos[-1]
             self.simulation_parser.annotation_key = common.PWSCF_DOS_OUT_KEY
-            self.mainfile_parser.convert(self.simulation_parser)
+            mainfile_parser.convert(self.simulation_parser)
             # reset to archive
             self.simulation_parser.data_object = archive

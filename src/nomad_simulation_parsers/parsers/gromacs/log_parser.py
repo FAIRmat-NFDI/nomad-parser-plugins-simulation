@@ -21,9 +21,9 @@ def str_to_input_parameters(block: str) -> dict[str, Any]:
         r'\s*([\w\-]+)\[\d+,\.\.\.,\d+\]\s*=\s*\{(\d+),\.\.\.,(\d+)\}'
     )
 
-    parameters = dict()
+    parameters: dict[str, Any] = {}
     stack = [parameters]  # Stack to track the current context
-    indent_levels = []  # To track the indentation levels
+    indent_levels: list[int] = []  # To track the indentation levels
 
     for line in block.strip().splitlines():
         val_n = line.rstrip()  # Remove trailing spaces
@@ -79,10 +79,8 @@ def str_to_energies(block: str) -> dict[str, float]:
         r'Coulomb \(SR\)',
         r'Proper Dih.',
     ]
-    n_chars_val = re.search(rf'( +{"| +".join(thermo_common)})', block)
-    n_chars_val = len(n_chars_val.group(1)) if n_chars_val is not None else None
-    if n_chars_val is None:
-        n_chars_val = 15
+    column_match = re.search(rf'( +{"| +".join(thermo_common)})', block)
+    n_chars_val = len(column_match.group(1)) if column_match is not None else 15
     energies = {}
     rows = [v for v in block.splitlines() if v]
     for n in range(0, len(rows), 2):
@@ -92,7 +90,7 @@ def str_to_energies(block: str) -> dict[str, float]:
             value = rows[n + 1][pointer : pointer + n_chars_val]
             float_value = to_float(value)
             if float_value is not None:
-                energies[key] = to_float(value)
+                energies[key] = float_value
             pointer += n_chars_val
     return energies
 
@@ -101,7 +99,9 @@ def str_to_step_info(block: str) -> dict[str, float]:
     val = block.strip().splitlines()
     keys = val[0].split()
     values = [to_float(v) for v in val[1].split()]
-    return {key: values[n] for n, key in enumerate(keys) if values[n] is not None}
+    return {
+        key: value for n, key in enumerate(keys) if (value := values[n]) is not None
+    }
 
 
 class GromacsLogParser(TextParser):

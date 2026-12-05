@@ -41,6 +41,17 @@ def _number(value: Any) -> float | None:
     return number if np.isfinite(number) else None
 
 
+def _numbers(row: Any) -> list[float] | None:
+    """Return the row as finite numbers, or None if any entry is not one."""
+    numbers = []
+    for value in row:
+        number = _number(value)
+        if number is None:
+            return None
+        numbers.append(number)
+    return numbers
+
+
 def _coefficients(log: Any, data: Any, kind: str) -> dict[int, list[float]]:
     """Return explicit numeric type coefficients, with log commands overriding data."""
     coefficients: dict[int, list[float]] = {}
@@ -49,15 +60,15 @@ def _coefficients(log: Any, data: Any, kind: str) -> dict[int, list[float]]:
             if rows is None:
                 continue
             for row in rows:
-                values = [_number(value) for value in row]
-                if any(value is None for value in values) or not values:
+                values = _numbers(row)
+                if not values:
                     continue
                 type_id = values[0]
                 if type_id.is_integer() and type_id > 0:
                     coefficients[int(type_id)] = values[1:]
     for row in log.get(f'{kind}_coeff') or []:
-        values = [_number(value) for value in row]
-        if any(value is None for value in values) or not values:
+        values = _numbers(row)
+        if not values:
             continue
         type_id = values[0]
         if type_id.is_integer() and type_id > 0:
@@ -213,26 +224,23 @@ def _pair_coefficients(log: Any, data: Any) -> dict[tuple[int, int], list[float]
                 if rows is None:
                     continue
                 for row in rows:
-                    values = [_number(value) for value in row]
-                    if any(value is None for value in values):
-                        continue
-                    if len(values) < n_type_columns + 2:
+                    values = _numbers(row)
+                    if values is None or len(values) < n_type_columns + 2:
                         continue
                     types = values[:n_type_columns]
                     if not all(value.is_integer() and value > 0 for value in types):
                         continue
-                    pair = (int(types[0]), int(types[-1]))
-                    coefficients[tuple(sorted(pair))] = values[n_type_columns:]
+                    low, high = sorted((int(types[0]), int(types[-1])))
+                    coefficients[(low, high)] = values[n_type_columns:]
     for row in log.get('pair_coeff') or []:
-        values = [_number(value) for value in row]
-        if len(values) < MIN_PAIR_COEFFICIENT_COUNT or any(
-            value is None for value in values
-        ):
+        values = _numbers(row)
+        if values is None or len(values) < MIN_PAIR_COEFFICIENT_COUNT:
             continue
         type_i, type_j = values[:2]
         if not (type_i.is_integer() and type_j.is_integer()):
             continue
-        coefficients[tuple(sorted((int(type_i), int(type_j))))] = values[2:]
+        low, high = sorted((int(type_i), int(type_j)))
+        coefficients[(low, high)] = values[2:]
     return coefficients
 
 
