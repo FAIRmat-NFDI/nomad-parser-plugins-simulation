@@ -28,8 +28,8 @@ class Representation(model_system.Representation):
     )
 
 
-class AtomsState(model_system.AtomsState):
-    add_mapping_annotation(model_system.AtomsState.chemical_symbol, GPW_KEY, '.@')
+class AtomState(model_system.AtomState):
+    add_mapping_annotation(model_system.AtomState.chemical_symbol, GPW_KEY, '.@')
 
 
 class ModelSystem(model_system.ModelSystem):
@@ -37,7 +37,7 @@ class ModelSystem(model_system.ModelSystem):
         model_system.ModelSystem.positions, GPW_KEY, '.atom_positions'
     )
     add_mapping_annotation(model_system.Representation.m_def, GPW_KEY, '.@')
-    add_mapping_annotation(model_system.AtomsState.m_def, GPW_KEY, '.labels')
+    add_mapping_annotation(model_system.AtomState.m_def, GPW_KEY, '.labels')
 
 
 class DFT(model_method.DFT):

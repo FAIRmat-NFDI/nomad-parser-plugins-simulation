@@ -1,7 +1,7 @@
 import numpy as np
 from nomad.units import ureg
-from nomad_simulations.schema_packages.atoms_state import AtomsState, CGBeadState
 from nomad_simulations.schema_packages.general import Simulation
+from nomad_simulations.schema_packages.particle_state import AtomState, CGBeadState
 
 from nomad_simulation_parsers.parsers.utils.mdparserutils import MDParser
 
@@ -10,7 +10,7 @@ def test_particle_states_from_labels_promotes_atomic_labels():
     parameters = MDParser.particle_parameters_from_labels(['H', 'O'])
     particle_states = MDParser.particle_states_from_parameters(parameters)
 
-    assert [type(state) for state in particle_states] == [AtomsState, AtomsState]
+    assert [type(state) for state in particle_states] == [AtomState, AtomState]
     assert [state.chemical_symbol for state in particle_states] == ['H', 'O']
     assert [state.label for state in particle_states] == ['H', 'O']
 
@@ -62,7 +62,7 @@ def test_particle_states_from_parameters_supports_mixed_identity_and_mass():
         ]
     )
 
-    assert [type(state) for state in particle_states] == [AtomsState, CGBeadState]
+    assert [type(state) for state in particle_states] == [AtomState, CGBeadState]
     assert [state.get_label() for state in particle_states] == ['O', 'WN1']
     assert [state.label for state in particle_states] == ['OW', 'WN1']
     assert [state.mass.to(ureg.amu).magnitude for state in particle_states] == [
@@ -114,7 +114,7 @@ def test_parse_trajectory_step_uses_atomic_particle_states():
     )
 
     particle_states = simulation.model_system[0].particle_states
-    assert [type(state) for state in particle_states] == [AtomsState, AtomsState]
+    assert [type(state) for state in particle_states] == [AtomState, AtomState]
     assert [state.chemical_symbol for state in particle_states] == ['H', 'O']
 
 

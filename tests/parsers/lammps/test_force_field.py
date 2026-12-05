@@ -7,7 +7,6 @@ from nomad.client import normalize_all
 from nomad.datamodel import EntryArchive, EntryMetadata
 from nomad.units import ureg
 from nomad.utils import get_logger
-from nomad_simulations.schema_packages.atoms_state import ParticleState
 from nomad_simulations.schema_packages.force_field import (
     ForceCalculations,
     ForceField,
@@ -16,6 +15,7 @@ from nomad_simulations.schema_packages.force_field import (
     ParticleParametersContainer,
     Potential,
 )
+from nomad_simulations.schema_packages.particle_state import ParticleState
 
 from nomad_simulation_parsers.parsers.lammps.file_parsers import get_unit
 from nomad_simulation_parsers.parsers.lammps.force_field import (

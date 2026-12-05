@@ -33,7 +33,7 @@ license = { file = "LICENSE" }
 dependencies = [
     "nomad-lab[infrastructure]>=1.3.16.dev100",
     "nomad-simulations @ git+https://github.com/FAIRmat-NFDI/nomad-simulations.git@develop",
-    "nomad-nmr-schema @ git+https://github.com/FAIRmat-NFDI/nomad-schema-plugin-nmr.git@v0.1.8",
+    "nomad-nmr-schema @ git+https://github.com/FAIRmat-NFDI/nomad-schema-plugin-nmr.git@v0.1.9",
     "nomad-file-parser @ git+https://github.com/FAIRmat-NFDI/nomad-file-parser.git@develop",
     "pyyaml>=6.0",
     "python-magic-bin; sys_platform == 'win32'",
