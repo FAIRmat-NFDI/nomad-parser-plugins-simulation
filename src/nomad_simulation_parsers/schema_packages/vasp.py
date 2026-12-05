@@ -188,12 +188,12 @@ class KMesh(numerical_settings.KMesh):
 class ModelSystem(model_system.ModelSystem):
     # atomic cell
     add_mapping_annotation(
-        model_system.AtomsState.m_def,
+        model_system.AtomState.m_def,
         XML_KEY,
         ('get_atoms', ['modeling.atominfo.array', '.frame_index']),
     )
     add_mapping_annotation(
-        model_system.AtomsState.m_def,
+        model_system.AtomState.m_def,
         OUTCAR_KEY,
         ('get_atoms', ['ions_per_type', 'species', '.frame_index']),
     )
@@ -241,11 +241,9 @@ class ModelSystem(model_system.ModelSystem):
     )
 
 
-class AtomsState(model_system.AtomsState):
-    add_mapping_annotation(model_system.AtomsState.chemical_symbol, XML_KEY, '.label')
-    add_mapping_annotation(
-        model_system.AtomsState.chemical_symbol, OUTCAR_KEY, '.label'
-    )
+class AtomState(model_system.AtomState):
+    add_mapping_annotation(model_system.AtomState.chemical_symbol, XML_KEY, '.label')
+    add_mapping_annotation(model_system.AtomState.chemical_symbol, OUTCAR_KEY, '.label')
 
 
 class Outputs(outputs.Outputs):

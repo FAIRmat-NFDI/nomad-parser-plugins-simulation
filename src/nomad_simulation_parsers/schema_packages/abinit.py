@@ -36,8 +36,8 @@ class Program(general.Program):
     add_mapping_annotation(general.Program.version, OUT_KEY, '.program_version')
 
 
-class AtomsState(model_system.AtomsState):
-    add_mapping_annotation(model_system.AtomsState.chemical_symbol, OUT_KEY, '.label')
+class AtomState(model_system.AtomState):
+    add_mapping_annotation(model_system.AtomState.chemical_symbol, OUT_KEY, '.label')
 
 
 class Representation(model_system.Representation):
@@ -57,7 +57,7 @@ class Representation(model_system.Representation):
 class ModelSystem(model_system.ModelSystem):
     add_mapping_annotation(model_system.Representation.m_def, OUT_KEY, '.@')
     add_mapping_annotation(
-        model_system.AtomsState.m_def, OUT_KEY, ('get_atoms', []), cache=True
+        model_system.AtomState.m_def, OUT_KEY, ('get_atoms', []), cache=True
     )
     add_mapping_annotation(
         model_system.ModelSystem.positions,

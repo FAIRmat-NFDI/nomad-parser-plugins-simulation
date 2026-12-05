@@ -58,9 +58,9 @@ class XCFunctional(model_method.XCFunctional):
     )
 
 
-class AtomsState(model_system.AtomsState):
-    add_mapping_annotation(model_system.AtomsState.chemical_symbol, OUT_KEY, '.@')
-    add_mapping_annotation(model_system.AtomsState.chemical_symbol, XML_KEY, '."@name"')
+class AtomState(model_system.AtomState):
+    add_mapping_annotation(model_system.AtomState.chemical_symbol, OUT_KEY, '.@')
+    add_mapping_annotation(model_system.AtomState.chemical_symbol, XML_KEY, '."@name"')
 
 
 class Representation(model_system.Representation):
@@ -102,7 +102,7 @@ class ModelSystem(model_system.ModelSystem):
         ),
     )
     add_mapping_annotation(
-        model_system.AtomsState.m_def,
+        model_system.AtomState.m_def,
         OUT_KEY,
         (
             'get_topology_value',
