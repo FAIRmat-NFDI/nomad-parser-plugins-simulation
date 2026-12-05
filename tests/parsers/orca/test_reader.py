@@ -181,9 +181,7 @@ class TestOrcaReader:
         )
         geometry = _unwrap(source['geometry_optimization'])
         first, second = map(_unwrap, geometry['cycle'])
-        label, tolerance = geometry['max_gradient_tol']
-        assert label.magnitude == 'TolMAXG'
-        assert float(tolerance.magnitude) == pytest.approx(1e-4)
+        assert geometry['max_gradient_tol'].magnitude == pytest.approx(1e-4)
         expected_values = {
             'energy_change': [-0.0006358496, -0.0000000369],
             'rms_gradient': [0.0024928050, 0.0000100000],
