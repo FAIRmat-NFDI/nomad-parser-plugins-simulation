@@ -5,11 +5,11 @@ if TYPE_CHECKING:
 
 from nomad.metainfo import SchemaPackage
 from nomad_simulations.schema_packages import (
-    particle_state,
     general,
     model_method,
     model_system,
     outputs,
+    particle_state,
 )
 
 from nomad_simulation_parsers.schema_packages.utils import add_mapping_annotation

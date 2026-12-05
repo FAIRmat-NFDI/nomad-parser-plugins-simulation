@@ -1,12 +1,12 @@
 from nomad.metainfo import SchemaPackage
 from nomad_simulations.schema_packages import (
-    particle_state,
     basis_set,
     general,
     model_method,
     model_system,
     numerical_settings,
     outputs,
+    particle_state,
     workflow,
 )
 from nomad_simulations.schema_packages.properties import TotalEnergy, molecular_orbitals

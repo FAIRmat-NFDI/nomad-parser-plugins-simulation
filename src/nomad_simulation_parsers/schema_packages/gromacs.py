@@ -1,10 +1,10 @@
 from nomad.metainfo import SchemaPackage
 from nomad_simulations.schema_packages import (
-    particle_state,
     force_field,
     general,
     model_system,
     outputs,
+    particle_state,
     properties,
 )
 from nomad_simulations.schema_packages.workflow import (

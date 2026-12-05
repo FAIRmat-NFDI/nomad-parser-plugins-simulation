@@ -2,11 +2,11 @@ import MDAnalysis
 import numpy as np
 import pytest
 from nomad.units import ureg
-from nomad_simulations.schema_packages.particle_state import AtomState, CGBeadState
 from nomad_simulations.schema_packages.force_field import (
     ForceCalculations,
     ParticleParametersContainer,
 )
+from nomad_simulations.schema_packages.particle_state import AtomState, CGBeadState
 from packaging.version import Version
 
 from nomad_simulation_parsers.parsers.gromacs.parser import ENERGY_UNIT

@@ -27,17 +27,17 @@ from nomad.units import ureg
 from nomad.utils import get_logger
 from nomad_file_parser import ArchiveWriter
 from nomad_simulations.schema_packages import workflow
-from nomad_simulations.schema_packages.particle_state import (
-    AtomState,
-    CGBeadState,
-    ParticleState,
-)
 from nomad_simulations.schema_packages.general import Simulation
 from nomad_simulations.schema_packages.model_system import ModelSystem
 from nomad_simulations.schema_packages.outputs import (
     TotalEnergy,
     TotalForce,
     TrajectoryOutputs,
+)
+from nomad_simulations.schema_packages.particle_state import (
+    AtomState,
+    CGBeadState,
+    ParticleState,
 )
 from nomad_simulations.schema_packages.properties.energies import BaseEnergy
 from nomad_simulations.schema_packages.properties.forces import BaseForce

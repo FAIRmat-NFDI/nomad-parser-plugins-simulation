@@ -36,9 +36,7 @@ class ModelSystem(model_system.ModelSystem):
         ('get_lattice_vectors', []),
         unit='bohr',
     )
-    add_mapping_annotation(
-        model_system.AtomState.m_def, NETCDF_KEY, ('get_labels', [])
-    )
+    add_mapping_annotation(model_system.AtomState.m_def, NETCDF_KEY, ('get_labels', []))
 
 
 class KMesh(numerical_settings.KMesh):

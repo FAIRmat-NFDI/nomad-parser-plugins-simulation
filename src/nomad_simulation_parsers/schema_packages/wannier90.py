@@ -2,12 +2,12 @@ from nomad.datamodel.metainfo.annotations import Mapper
 from nomad.metainfo import SchemaPackage
 from nomad_file_parser.mapping_parser import MAPPING_ANNOTATION_KEY
 from nomad_simulations.schema_packages import (
-    particle_state,
     general,
     model_method,
     model_system,
     numerical_settings,
     outputs,
+    particle_state,
     properties,
     variables,
 )

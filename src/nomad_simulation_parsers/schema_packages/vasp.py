@@ -243,9 +243,7 @@ class ModelSystem(model_system.ModelSystem):
 
 class AtomState(model_system.AtomState):
     add_mapping_annotation(model_system.AtomState.chemical_symbol, XML_KEY, '.label')
-    add_mapping_annotation(
-        model_system.AtomState.chemical_symbol, OUTCAR_KEY, '.label'
-    )
+    add_mapping_annotation(model_system.AtomState.chemical_symbol, OUTCAR_KEY, '.label')
 
 
 class Outputs(outputs.Outputs):

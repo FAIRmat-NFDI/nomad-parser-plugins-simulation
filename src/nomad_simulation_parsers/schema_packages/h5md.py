@@ -21,10 +21,10 @@ from nomad.datamodel.data import ArchiveSection
 from nomad.datamodel.metainfo.annotations import Mapper as MapperAnnotation
 from nomad.metainfo import Quantity, SchemaPackage, Section, SubSection
 from nomad_simulations.schema_packages import (
-    particle_state,
     general,
     model_system,
     outputs,
+    particle_state,
     physical_property,
     properties,
 )
