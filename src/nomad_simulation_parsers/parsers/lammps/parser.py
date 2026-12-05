@@ -48,6 +48,7 @@ from nomad_simulation_parsers.parsers.lammps.trajectory_parsers import (
     TrajParsers,
     XYZTrajParser,
 )
+from nomad_simulation_parsers.parsers.utils.frames import representative_frames
 from nomad_simulation_parsers.parsers.utils.mdanalysisparser import MDAnalysisParser
 from nomad_simulation_parsers.parsers.utils.mdparserutils import MDParser
 from nomad_simulation_parsers.parsers.utils.molecular_hierarchy import (
@@ -310,9 +311,26 @@ class LammpsArchiveWriter(MDParser):
                     'Cannot map LAMMPS bond IDs missing from the trajectory.'
                 )
 
-        for traj_n in range(
-            0, self._trajectory_frame_count, self.archive_sampling_rate
-        ):
+        def shared_topology(frame):
+            _extract_bond_list()
+            return {
+                'labels': self.traj_parsers.eval(
+                    'get_atom_labels', frame['trajectory_index']
+                ),
+                'bond_list': self._bond_list if self._bond_list else None,
+            }
+
+        frames = representative_frames(
+            (
+                {'trajectory_index': i}
+                for i in range(
+                    0, self._trajectory_frame_count, self.archive_sampling_rate
+                )
+            ),
+            shared=shared_topology,
+        )
+        for frame in frames:
+            traj_n = frame['trajectory_index']
             # Extract and apply units to trajectory data
             lattice_vectors = _get_quantity_with_units(
                 traj_n, 'lattice_vectors', 'distance'
@@ -322,28 +340,19 @@ class LammpsArchiveWriter(MDParser):
             # LAMMPS default is 3D.
             dimension = self._log_parser.get('dimension', 3)
 
-            # Extract bond list for first frame only
-            # TODO: add link to this in other frames
-            if traj_n == 0:
-                _extract_bond_list()
-
             particles_dict = {
                 'lattice_vectors': lattice_vectors,
                 'periodic_boundary_conditions': self.traj_parsers.eval(
                     'get_pbc', traj_n
                 ),
-                # Particle identity is identical in every frame; attach labels only to
-                # the first (topology) frame so `particle_states` is stored and indexed
-                # once, not per frame (FAIRmat-NFDI/nomad-simulations#474).
-                'labels': self.traj_parsers.eval('get_atom_labels', traj_n)
-                if traj_n == 0
-                else None,
+                'labels': frame.get('labels'),
+                'is_representative': frame['is_representative'],
                 'n_particles': self.traj_parsers.eval('get_n_atoms', traj_n),
                 'positions': self.apply_unit(
                     self.traj_parsers.eval('get_positions', traj_n), 'distance'
                 ),
                 'velocities': velocities,
-                'bond_list': self._bond_list if self._bond_list else None,
+                'bond_list': frame.get('bond_list'),
                 'dimensions': dimension,
             }
             source_step = self._source_trajectory_step(traj_n)
@@ -388,6 +397,13 @@ class LammpsArchiveWriter(MDParser):
 
     def _parse_molecular_hierarchy(self, simulation: Simulation) -> None:
         """Parse molecular hierarchy (molecule groups, molecules, residues)."""
+
+        systems = simulation.model_system
+        if not systems:
+            return
+        representative_system = next(
+            (system for system in systems if system.is_representative), systems[-1]
+        )
 
         def _get_particles_info() -> dict | None:
             """Get particle information from the first frame."""
@@ -464,7 +480,7 @@ class LammpsArchiveWriter(MDParser):
             )
             return system
 
-        simulation.model_system[0].sub_systems.extend(
+        representative_system.sub_systems.extend(
             to_model_system(group) for group in hierarchy.values()
         )
 
@@ -479,10 +495,6 @@ class LammpsArchiveWriter(MDParser):
 
         # Parse molecular hierarchy (molecule groups, molecules, residues)
         self._parse_molecular_hierarchy(simulation)
-
-        # Mark the last (minimized/equilibrated) configuration as is_representative
-        if simulation.model_system:
-            simulation.model_system[-1].is_representative = True
 
     def _parse_input_structure(self, simulation: Simulation) -> None:
         """Store the initial structure from ``read_data`` when no trajectory exists.
@@ -1026,12 +1038,17 @@ class LammpsArchiveWriter(MDParser):
         if self.archive.data.model_method and self.archive.data.model_system:
             method = self.archive.data.model_method[-1]
             if isinstance(method, ForceField):
+                representative_system = next(
+                    system
+                    for system in self.archive.data.model_system
+                    if system.is_representative
+                )
                 attach_particle_parameters(
                     method,
                     self._log_parser,
                     self._data_parser,
                     self._trajectory_atom_ids(),
-                    self.archive.data.model_system[0].particle_states,
+                    representative_system.particle_states,
                     get_unit(self._resolved_unit_style),
                 )
 

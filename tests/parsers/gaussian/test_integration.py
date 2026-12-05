@@ -5,6 +5,7 @@ from tests.parsers.common import SimulationParserTestSuite, approx, assert_appro
 
 class GaussianParserIntegrationSuite(SimulationParserTestSuite):
     expected_program_name = 'Gaussian'
+    DEFAULT_TOPOLOGY = -1
 
 
 class TestAlSCFArchive(GaussianParserIntegrationSuite):
@@ -53,9 +54,9 @@ class TestAlMultistepArchive(GaussianParserIntegrationSuite):
         assert system.lattice_vectors is None
         assert [
             (state.atomic_number, state.chemical_symbol)
-            for state in system.particle_states
+            for state in simulation.model_system[-1].particle_states
         ] == [(13, 'Al'), (13, 'Al')]
-        assert all(not frame.particle_states for frame in simulation.model_system[1:])
+        assert all(not frame.particle_states for frame in simulation.model_system[:-1])
         assert simulation.outputs[4].total_energies[0].value.to(
             'hartree'
         ).magnitude == approx(-484.282281400868)
@@ -84,14 +85,14 @@ class TestCHOFrequencyArchive(GaussianParserIntegrationSuite):
         assert system.lattice_vectors is None
         assert [
             (state.atomic_number, state.chemical_symbol)
-            for state in system.particle_states[:4]
+            for state in simulation.model_system[-1].particle_states[:4]
         ] == [
             (1, 'H'),
             (7, 'N'),
             (8, 'O'),
             (8, 'O'),
         ]
-        assert all(not frame.particle_states for frame in simulation.model_system[1:])
+        assert all(not frame.particle_states for frame in simulation.model_system[:-1])
         assert simulation.outputs[-1].total_energies[0].value.to(
             'hartree'
         ).magnitude == approx(-322.091639810912)

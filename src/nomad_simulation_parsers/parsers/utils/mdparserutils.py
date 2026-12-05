@@ -280,12 +280,8 @@ class MDParser(ArchiveWriter):
 
         lattice_vectors = data.pop('lattice_vectors')
         periodic_boundary_conditions = data.pop('periodic_boundary_conditions')
-        # Particle identity is frame-independent, so the caller passes `labels` only
-        # for the topology frame; other trajectory frames get no `particle_states`.
-        # This avoids storing `n_particles` identity records per frame, which
-        # otherwise bloats the archive and the Elasticsearch index doc (see
-        # FAIRmat-NFDI/nomad-simulations#474). The shared constructor returns []
-        # for missing/empty labels, so no guard is needed.
+        # Producers supply invariant labels only on their selected representative.
+        # Per-frame identity is supported when the source reports changing states.
         particle_labels = data.pop('labels', [])
         dimensions = data.pop('dimensions')
 

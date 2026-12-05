@@ -19,6 +19,7 @@ class ExcitingParserIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuit
     """Exciting-specific configuration of the shared integration suite."""
 
     expected_program_name = 'exciting'
+    DEFAULT_TOPOLOGY = -1
     require_lattice_vectors = True
     require_periodic_boundary_conditions = True
 
@@ -53,7 +54,7 @@ class TestCMinimalArchive(ExcitingParserIntegrationSuite):
         assert len(simulation.model_system) == 1
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system[-1].particle_states
         ] == ['C', 'C']
         assert simulation.model_system[0].positions.shape == (2, 3)
         assert simulation.model_system[0].lattice_vectors.shape == (3, 3)
@@ -304,7 +305,9 @@ class TestCGroundStateArchive(ExcitingParserIntegrationSuite):
         assert simulation.program.name == 'exciting'
         model_system = simulation.model_system
         assert len(model_system) == 2
-        assert [state.chemical_symbol for state in model_system[0].particle_states] == [
+        assert [
+            state.chemical_symbol for state in model_system[-1].particle_states
+        ] == [
             'C',
             'C',
         ]

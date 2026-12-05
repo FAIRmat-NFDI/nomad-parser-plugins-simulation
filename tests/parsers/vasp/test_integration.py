@@ -14,6 +14,7 @@ LOGGER = get_logger(__name__)
 
 class VASPIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuite):
     expected_program_name = 'VASP'
+    DEFAULT_TOPOLOGY = -1
     require_lattice_vectors = True
     require_periodic_boundary_conditions = True
     require_scf_steps = True
@@ -60,7 +61,7 @@ class TestAgacRelaxOutcarArchive(VASPIntegrationSuite):
         assert simulation.model_system[0].positions.shape == (2, 3)
         symbols = [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system[-1].particle_states
         ]
         assert symbols == [
             'Ac',

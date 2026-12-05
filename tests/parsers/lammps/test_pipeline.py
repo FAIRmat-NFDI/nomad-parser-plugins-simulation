@@ -44,21 +44,21 @@ class TestLammpsPipeline(SimulationParserPipelineTestSuite):
         assert len(systems) == 4
         assert np.shape(systems[0].positions) == (1134, 3)
         assert systems[0].n_particles == 1134
-        assert systems[0].particle_states[100].chemical_symbol == 'H'
-        assert systems[0].particle_states[100].label == 'H'
-        assert_identity_populated_once(normalized, topology_index=0)
+        assert systems[-1].particle_states[100].chemical_symbol == 'H'
+        assert systems[-1].particle_states[100].label == 'H'
+        assert_identity_populated_once(normalized, topology_index=-1)
         assert systems[2].positions[567][1].to('angstrom').magnitude == approx(-5.88475)
         assert systems[3].lattice_vectors[2][2].to('angstrom').magnitude == approx(
             21.468
         )
         assert systems[3].periodic_boundary_conditions == [True, True, True]
-        assert_approx(systems[0].bond_list[200], np.array([189, 192]))
+        assert_approx(systems[-1].bond_list[200], np.array([189, 192]))
         assert systems[0].dimensionality == 3
         assert systems[0].is_molecule() is False
 
     def test_methyl_naphthalene_molecular_hierarchy(self, methyl_naphthalene_archive):
         normalized = normalize_archive(methyl_naphthalene_archive)
-        groups = normalized.data.model_system[0].sub_systems
+        groups = normalized.data.model_system[-1].sub_systems
 
         assert len(groups) == 1
         assert groups[0].particle_states == []
@@ -80,7 +80,7 @@ class TestLammpsPipeline(SimulationParserPipelineTestSuite):
         assert len(normalized.workflow2.results.radial_distribution_functions) == 1
 
     def test_hexane_molecule_names_identify_types(self, hexane_archive):
-        groups = hexane_archive.data.model_system[0].sub_systems
+        groups = hexane_archive.data.model_system[-1].sub_systems
 
         assert len(groups) == 2
         assert sorted(len(group.sub_systems) for group in groups) == [18, 18]
@@ -144,7 +144,7 @@ def test_results_topology_preserves_molecule_occurrences(request, archive_fixtur
     archive = request.getfixturevalue(archive_fixture)
     expected_counts = {
         group.sub_systems[0].name: len(group.sub_systems)
-        for group in archive.data.model_system[0].sub_systems
+        for group in archive.data.model_system[-1].sub_systems
     }
 
     normalized = normalize_archive(archive)

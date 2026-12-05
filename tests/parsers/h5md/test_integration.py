@@ -10,6 +10,7 @@ from tests.parsers.common import (
 
 class H5MDParserIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuite):
     expected_program_name = 'OpenMM'
+    DEFAULT_TOPOLOGY = -1
     workflow_name = 'MolecularDynamics'
     require_lattice_vectors = True
     require_periodic_boundary_conditions = True
@@ -41,12 +42,12 @@ class TestH5MDArchive(H5MDParserIntegrationSuite):
             68.22318
         )
         assert list(systems[3].periodic_boundary_conditions) == [True] * 3
-        assert systems[0].bond_list[200][0] == 198
+        assert systems[-1].bond_list[200][0] == 198
         assert systems[0].dimensionality == 3
         assert systems[0].is_molecule() is False
 
-        assert len(systems[0].sub_systems) == 4
-        atoms_group = systems[0].sub_systems[0]
+        assert len(systems[-1].sub_systems) == 4
+        atoms_group = systems[-1].sub_systems[0]
         assert atoms_group.particle_states == []
         assert atoms_group.name == 'group_1ZNF'
         assert atoms_group.branch_label == 'molecule_group'
@@ -232,5 +233,5 @@ class TestH5MDArchive(H5MDParserIntegrationSuite):
             if system.particle_states
         ]
 
-        assert populated == [0]
-        assert archive.data.model_system[0].particle_states[100].chemical_symbol == 'H'
+        assert populated == [len(archive.data.model_system) - 1]
+        assert archive.data.model_system[-1].particle_states[100].chemical_symbol == 'H'

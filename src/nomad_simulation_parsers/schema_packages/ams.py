@@ -25,7 +25,9 @@ class AtomsState(model_system.AtomsState):
 
 
 class Representation(model_system.Representation):
-    add_mapping_annotation(model_system.Representation.lattice_vectors, OUT_KEY, '.@')
+    add_mapping_annotation(
+        model_system.Representation.lattice_vectors, OUT_KEY, '.lattice_vectors'
+    )
     add_mapping_annotation(
         model_system.Representation.periodic_boundary_conditions,
         OUT_KEY,
@@ -34,6 +36,9 @@ class Representation(model_system.Representation):
 
 
 class ModelSystem(model_system.ModelSystem):
+    add_mapping_annotation(
+        model_system.ModelSystem.is_representative, OUT_KEY, '.is_representative'
+    )
     model_system.ModelSystem.positions.m_annotations.setdefault(
         MAPPING_ANNOTATION_KEY, {}
     ).update(dict(ams_out=Mapper(mapper='.labels_positions[1]')))
@@ -44,14 +49,14 @@ class ModelSystem(model_system.ModelSystem):
             ams_out=Mapper(
                 mapper=(
                     'get_topology_labels',
-                    ['.labels_positions[0]', '.frame_index'],
+                    ['.labels_positions[0]', '.is_representative'],
                 )
             )
         )
     )
     model_system.Representation.m_def.m_annotations.setdefault(
         MAPPING_ANNOTATION_KEY, {}
-    ).update(dict(ams_out=Mapper(mapper='.lattice_vectors')))
+    ).update(dict(ams_out=Mapper(mapper='.@')))
 
 
 class DFT(model_method.DFT):

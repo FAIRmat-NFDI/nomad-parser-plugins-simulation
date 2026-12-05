@@ -36,6 +36,7 @@ from nomad_simulation_parsers.parsers.fhiaims.out_parser import (
     FHIAimsOutFileParserLine,
 )
 from nomad_simulation_parsers.parsers.phonopy.parser import phonopy_obj_to_archive
+from nomad_simulation_parsers.parsers.utils.frames import representative_frames
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     search_files,
@@ -120,14 +121,11 @@ class FHIAimsOutMappingParser(TextMappingParser):
     def get_periodic_boundary_conditions(self, source: dict[str, Any]) -> list[bool]:
         return [source.get('lattice_vectors') is not None] * 3
 
-    def get_topology_labels(self, labels: Any = None, frame_index: int = 0) -> Any:
-        # Particle identity is frame-independent; attach it (-> `particle_states`)
-        # to the first (topology) frame only, so it is not duplicated across the
-        # geometry-optimization / trajectory frames. `get_sections` stamps
-        # `frame_index` on each frame (FAIRmat-NFDI/nomad-simulations#474).
-        if frame_index:
-            return None
-        return labels
+    def get_topology_labels(
+        self, labels: Any = None, is_representative: bool = True
+    ) -> Any:
+        """Map shared particle identity only on the representative source frame."""
+        return labels if is_representative else None
 
     def get_dos(
         self,
@@ -462,11 +460,10 @@ class FHIAimsOutMappingParser(TextMappingParser):
                         res[key] = val
                 if res:
                     result.append(res)
-        # Stamp each frame with its index so the identity transformer attaches
-        # `particle_states` to the first (topology) frame only
-        # (FAIRmat-NFDI/nomad-simulations#474).
-        for index, res in enumerate(result):
-            res['frame_index'] = index
+        if include and set(include).issubset(
+            {'lattice_vectors', 'structure', 'sub_structure'}
+        ):
+            return representative_frames(result)
         return result
 
 

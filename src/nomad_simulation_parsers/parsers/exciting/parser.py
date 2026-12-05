@@ -36,6 +36,7 @@ from structlog.stdlib import (
     BoundLogger,
 )
 
+from nomad_simulation_parsers.parsers.utils.frames import representative_frames
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     search_files,
@@ -140,7 +141,8 @@ class InfoParser(TextParser):
             rank=[3],
         )
 
-    def get_configurations(self, root: dict[str, Any]) -> list[dict[str, Any]]:
+    @staticmethod
+    def _configuration_sources(root: dict[str, Any]) -> list[dict[str, Any]]:
         configurations = [
             root[key] for key in ['groundstate', 'hybrids'] if root.get(key)
         ]
@@ -148,6 +150,10 @@ class InfoParser(TextParser):
         if optimization:
             configurations.extend(optimization.get('optimization_step', []))
             configurations.append(optimization)
+        return configurations
+
+    def get_configurations(self, root: dict[str, Any]) -> list[dict[str, Any]]:
+        configurations = self._configuration_sources(root)
         # set final to last scf iteration
         for config in configurations:
             if not config.get('final') and config.get('scf_iteration'):
@@ -155,21 +161,19 @@ class InfoParser(TextParser):
 
         mapped_configurations = [
             # TODO do we really want to assign the initial atomic positions?
-            self.get_atoms(config.get('atomic_positions', {}))
+            self.get_atoms(config.get('atomic_positions', {}), include_identity=False)
             for config in configurations
         ]
         merged = []
         for n, config in enumerate(mapped_configurations):
             entry = {**config, **configurations[n]}
-            # Particle identity is frame-independent, so keep `atoms`
-            # (-> particle_states) on the first (topology) frame only; later
-            # optimization steps carry positions only. This avoids duplicating
-            # per-atom identity per frame, which bloats the archive and the
-            # Elasticsearch index doc (FAIRmat-NFDI/nomad-simulations#474).
-            if n != 0:
-                entry.pop('atoms', None)
             merged.append(entry)
-        return merged
+        return representative_frames(
+            merged,
+            shared=lambda frame: {
+                'atoms': self.get_particle_identities(frame.get('atomic_positions', {}))
+            },
+        )
 
     @staticmethod
     def _get_species_atoms(species_list: list[dict]) -> list[dict]:
@@ -186,7 +190,15 @@ class InfoParser(TextParser):
 
         return atoms
 
-    def get_atoms(self, source: dict[str, Any]) -> dict[str, Any]:
+    def get_particle_identities(self, source: dict[str, Any]) -> list[dict[str, Any]]:
+        atoms = self._get_species_atoms(
+            self.data.get('initialization', {}).get('species', [])
+        )
+        return atoms or [dict(symbol=symbol) for symbol in source.get('symbols', [])]
+
+    def get_atoms(
+        self, source: dict[str, Any], *, include_identity: bool = True
+    ) -> dict[str, Any]:
         positions = source.get('positions')
         initial = self.data.get('initialization', {})
         lattice_vectors = initial.get('lattice_vectors')
@@ -204,22 +216,20 @@ class InfoParser(TextParser):
                     )
                 positions.extend(positions_specie)
             positions = positions * lattice_vectors.units
-        atoms = self._get_species_atoms(initial.get('species', []))
-        if not atoms:
-            atoms = [dict(symbol=s) for s in source.get('symbols')]
-
-        return dict(
+        result = dict(
             positions=(
                 np.array(positions, dtype=np.float64) * ureg.bohr
                 if not hasattr(positions, 'magnitude')
                 else positions
             ),
-            atoms=atoms,
             lattice_vectors=lattice_vectors,
             periodic_boundary_conditions=[True, True, True]
             if lattice_vectors is not None
             else None,
         )
+        if include_identity:
+            result['atoms'] = self.get_particle_identities(source)
+        return result
 
     def get_muffin_tin_species_scope(
         self, species_file: str | None, species_list: list[dict] | None
@@ -229,8 +239,9 @@ class InfoParser(TextParser):
             return []
         atoms = self._get_species_atoms(species_list)
 
+        system_index = max(0, len(self._configuration_sources(self.data)) - 1)
         species_scope = [
-            f'#/data/model_system/0/particle_states/{i}'
+            f'#/data/model_system/{system_index}/particle_states/{i}'
             for i, atom in enumerate(atoms)
             if atom.get('file') == species_file
         ]

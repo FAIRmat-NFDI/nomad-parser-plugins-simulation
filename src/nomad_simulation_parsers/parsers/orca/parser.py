@@ -27,6 +27,7 @@ from nomad_simulations.schema_packages.workflow.general import (
     ForceConvergenceTarget,
 )
 
+from nomad_simulation_parsers.parsers.utils.frames import representative_frames
 from nomad_simulation_parsers.schema_packages import orca
 
 from .text_parser import OutReader
@@ -262,31 +263,32 @@ class OutParser(MappingTextParser):
         if not systems:
             return []
 
-        atoms = [
-            {
-                'is_representative': False,
-                'positions': positions,
-                'particle_states': [{'chemical_symbol': symbol} for symbol in symbols],
-                **spin_mult,
-            }
+        frames = [
+            {'positions': positions, 'symbols': symbols, **spin_mult}
             for symbols, positions, spin_mult in systems
         ]
 
-        # set the last valid structure representative
-        for i in range(len(atoms) - 1, -1, -1):
-            if atoms[i]['particle_states'] and atoms[i]['positions'] is not None:
-                atoms[i]['is_representative'] = True
+        # Prefer the last complete geometry. For partial runs, retain reported identity.
+        representative_index = None
+        for index in reversed(range(len(frames))):
+            frame = frames[index]
+            if not frame['symbols']:
+                continue
+            if frame['positions'] is not None:
+                representative_index = index
                 break
+            if representative_index is None:
+                representative_index = index
 
-        # keep particle states only in the first structure with valid particle states
-        valid_atoms_id = next(
-            (i for i, a in enumerate(atoms) if a['particle_states']), None
+        return representative_frames(
+            frames,
+            representative_index=representative_index,
+            shared=lambda frame: {
+                'particle_states': [
+                    {'chemical_symbol': symbol} for symbol in frame['symbols']
+                ]
+            },
         )
-        if valid_atoms_id is not None:
-            for i in range(valid_atoms_id + 1, len(atoms)):
-                atoms[i]['particle_states'] = None
-
-        return atoms
 
     @staticmethod
     def _normalize_localization_method(value: Any) -> str | None:

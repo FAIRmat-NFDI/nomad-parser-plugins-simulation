@@ -11,6 +11,7 @@ from tests.parsers.common import (
 
 class QuantumEspressoIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuite):
     expected_program_name = 'Quantum Espresso'
+    DEFAULT_TOPOLOGY = -1
     identity_policy = 'once'
     require_lattice_vectors = True
     require_periodic_boundary_conditions = True
@@ -39,7 +40,7 @@ class TestPWSCFTextArchive(QuantumEspressoIntegrationSuite):
         assert len(simulation.outputs) == 6
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system[-1].particle_states
         ] == [
             'Ti',
             'Ti',

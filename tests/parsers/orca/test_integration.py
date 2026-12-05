@@ -27,6 +27,7 @@ class OrcaParserIntegrationSuite(SimulationParserTestSuite):
     so lattice vectors and periodic boundary conditions are not required)."""
 
     expected_program_name = 'ORCA'
+    DEFAULT_TOPOLOGY = -1
 
 
 class TestRIMP2Water(OrcaParserIntegrationSuite):
@@ -247,8 +248,8 @@ class OrcaGeometryOptimizationSuite(OrcaParserIntegrationSuite, WorkflowTestSuit
         assert len(simulation.outputs) == n_single_points
         assert simulation.model_system[-1].is_representative
         assert [len(system.particle_states) for system in simulation.model_system] == [
-            self.n_atoms
-        ] + [0] * (n_single_points - 1)
+            0
+        ] * (n_single_points - 1) + [self.n_atoms]
         assert all(
             system.positions.shape == (self.n_atoms, 3)
             for system in simulation.model_system

@@ -186,16 +186,20 @@ class KMesh(numerical_settings.KMesh):
 
 
 class ModelSystem(model_system.ModelSystem):
+    for key in [XML_KEY, XML2_KEY, OUTCAR_KEY]:
+        add_mapping_annotation(
+            model_system.ModelSystem.is_representative, key, '.is_representative'
+        )
     # atomic cell
     add_mapping_annotation(
         model_system.AtomsState.m_def,
         XML_KEY,
-        ('get_atoms', ['modeling.atominfo.array', '.frame_index']),
+        ('get_atoms', ['modeling.atominfo.array', '.is_representative']),
     )
     add_mapping_annotation(
         model_system.AtomsState.m_def,
         OUTCAR_KEY,
-        ('get_atoms', ['ions_per_type', 'species', '.frame_index']),
+        ('get_atoms', ['ions_per_type', 'species', '.is_representative']),
     )
     add_mapping_annotation(
         model_system.ModelSystem.positions,

@@ -10,6 +10,7 @@ from nomad.utils import get_logger
 from nomad_file_parser.mapping_parser import HDF5Parser, MetainfoParser, Path
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.frames import representative_frames
 from nomad_simulation_parsers.parsers.utils.mdparserutils import MDParser
 from nomad_simulation_parsers.schema_packages import h5md
 
@@ -65,7 +66,7 @@ class H5MDH5Parser(HDF5Parser):
     def get_sub_systems(self, source: dict[str, Any], **kwargs) -> list[dict[str, Any]]:
         step = source.get('step', None)
         if step is not None:
-            if step != 0:  # TODO extend to time-dependent bond lists and topologies
+            if not source.get('is_representative', False):
                 return []
             source = self.get_source(self.data, kwargs['path'])
 
@@ -109,12 +110,7 @@ class H5MDH5Parser(HDF5Parser):
             frame_data.update(cell_data)
             traj_data.append(frame_data)
 
-        # Stamp each frame with its index so the identity transformer attaches
-        # `particle_states` to the first (topology) frame only
-        # (FAIRmat-NFDI/nomad-simulations#474).
-        for index, frame in enumerate(traj_data):
-            frame['frame_index'] = index
-        return traj_data
+        return representative_frames(traj_data)
 
     def get_step_data(self, data: dict[str, Any], step: int) -> dict[str, Any]:
         step_data = {}
@@ -159,9 +155,7 @@ class H5MDH5Parser(HDF5Parser):
     ) -> list[dict[str, Any]]:
         if source.get('step') is None:
             return []
-        # Particle identity is frame-independent; attach it (-> `particle_states`)
-        # to the first (topology) frame only (FAIRmat-NFDI/nomad-simulations#474).
-        if source.get('frame_index', 0):
+        if not source.get('is_representative', False):
             return []
 
         source_data = self.get_source(self.data, kwargs['path'])
@@ -180,6 +174,11 @@ class H5MDH5Parser(HDF5Parser):
         self, source: dict[str, Any], **kwargs
     ) -> list[dict[str, Any]]:
         if source.get('step') is None:
+            return []
+
+        if kwargs.get('representative_only') and not source.get(
+            'is_representative', False
+        ):
             return []
 
         source_data = self.get_source(self.data, kwargs['path'])

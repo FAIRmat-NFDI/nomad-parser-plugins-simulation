@@ -88,6 +88,9 @@ class Representation(model_system.Representation):
 
 class ModelSystem(model_system.ModelSystem):
     add_mapping_annotation(
+        model_system.ModelSystem.is_representative, OUT_KEY, '.is_representative'
+    )
+    add_mapping_annotation(
         model_system.ModelSystem.positions,
         OUT_KEY,
         ('get_value', ['.@'], dict(key='labels_positions.positions')),

@@ -143,6 +143,10 @@ class GW(model_method.GW):
 
 
 class ModelSystem(model_system.ModelSystem):
+    for key in [TEXT_KEY, TEXT_GW_KEY]:
+        add_mapping_annotation(
+            model_system.ModelSystem.is_representative, key, '.is_representative'
+        )
     add_mapping_annotation(model_system.Representation.m_def, TEXT_KEY, '.@')
     add_mapping_annotation(model_system.Representation.m_def, TEXT_GW_KEY, '.@')
     add_mapping_annotation(
@@ -166,12 +170,12 @@ class ModelSystem(model_system.ModelSystem):
     add_mapping_annotation(
         model_system.AtomsState.m_def,
         TEXT_KEY,
-        ('get_topology_labels', ['.structure.labels', '.frame_index']),
+        ('get_topology_labels', ['.structure.labels', '.is_representative']),
     )
     add_mapping_annotation(
         model_system.AtomsState.m_def,
         TEXT_GW_KEY,
-        ('get_topology_labels', ['.structure.labels', '.frame_index']),
+        ('get_topology_labels', ['.structure.labels', '.is_representative']),
     )
 
 

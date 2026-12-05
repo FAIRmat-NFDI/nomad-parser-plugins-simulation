@@ -62,6 +62,38 @@ def test_model_systems_keep_file_order_when_steps_repeat_or_decrease(tmp_path, s
 
 
 @pytest.mark.integration
+def test_sampling_selects_the_last_retained_frame_after_step_restart(tmp_path):
+    mainfile = tmp_path / 'log.lammps'
+    mainfile.write_text(
+        'LAMMPS (test)\nunits real\n'
+        'dump 1 all custom 1 trajectory.lammpstrj id type x y z\n'
+        'run 20\n'
+    )
+    (tmp_path / 'trajectory.lammpstrj').write_text(
+        ''.join(
+            _dump_frame(step, position)
+            for step, position in zip([10, 10, 0, 5], [1, 2, 3, 4], strict=True)
+        )
+    )
+    parser = LammpsParser()
+    parser.archive_writer.cum_max_atoms = 2
+    archive = EntryArchive()
+
+    parser.parse(str(mainfile), archive, get_logger(__name__))
+
+    restored = EntryArchive.m_from_dict(archive.m_to_dict())
+    systems = restored.data.model_system
+    assert [system.time_step for system in systems] == [10, 0]
+    assert [system.positions[0][0].to('angstrom').magnitude for system in systems] == (
+        pytest.approx([1, 3])
+    )
+    assert not systems[0].is_representative
+    assert not systems[0].particle_states
+    assert systems[1].is_representative
+    assert len(systems[1].particle_states) == 1
+
+
+@pytest.mark.integration
 @pytest.mark.parametrize(
     ('unit_style', 'velocity_m_per_s'), [('real', 20000), ('metal', 20)]
 )

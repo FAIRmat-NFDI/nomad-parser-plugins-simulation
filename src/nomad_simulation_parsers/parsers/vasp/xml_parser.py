@@ -25,6 +25,7 @@ from nomad_simulations.schema_packages.workflow.geometry_optimization import (
 )
 from nomad_simulations.schema_packages.workflow.single_point import SinglePointMethod
 
+from nomad_simulation_parsers.parsers.utils.frames import representative_frames
 from nomad_simulation_parsers.parsers.utils.general import (
     as_list,
     calculate_band_gap_from_occupations,
@@ -360,23 +361,20 @@ class VasprunParser(XMLParser):
             workflow.method.single_point_convergence_targets = sp_convergence
         return workflow
 
-    def get_configurations(self, calculations: Any = None) -> list[Any]:
-        # Stamp each frame with its index so the identity transformer attaches
-        # `particle_states` to the first (topology) frame only; later ionic steps
-        # carry positions/cell only (FAIRmat-NFDI/nomad-simulations#474).
+    def get_configurations(self, calculations: Any = None) -> list[dict[str, Any]]:
         calculations = as_list(calculations)
-        for index, calculation in enumerate(calculations):
-            if hasattr(calculation, '__setitem__'):
-                calculation['frame_index'] = index
-        return calculations
+        records = (
+            {key: calculation.get(key) for key in calculation.keys()}
+            for calculation in calculations
+            if hasattr(calculation, 'keys')
+        )
+        return representative_frames(records)
 
     def get_atoms(
-        self, arrays: Any = None, frame_index: int = 0
+        self, arrays: Any = None, is_representative: bool = True
     ) -> list[dict[str, str]]:
-        # Particle identity is frame-independent (VASP sources it from the global
-        # `atominfo`); attach it to the first (topology) frame only.
-        # `get_configurations` stamps `frame_index`.
-        if frame_index:
+        # Global atom metadata describes the selected configuration sequence.
+        if not is_representative:
             return []
         arrays = as_list(arrays)
         atoms_array = next(

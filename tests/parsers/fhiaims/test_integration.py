@@ -15,6 +15,7 @@ from tests.parsers.fhiaims.conftest import DATA_DIR, parse_fhiaims
 
 class FHIAimsParserIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuite):
     expected_program_name = 'FHI-aims'
+    DEFAULT_TOPOLOGY = -1
     require_lattice_vectors = True
     require_periodic_boundary_conditions = True
     required_simulation_sections = None
@@ -196,7 +197,7 @@ class TestSiGeometryOptimization(FHIAimsParserIntegrationSuite):
         assert len(simulation.outputs) == 5
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system[-1].particle_states
         ] == ['Si', 'Si']
         assert simulation.model_system[0].positions.shape == (2, 3)
         assert simulation.model_system[0].lattice_vectors.shape == (3, 3)

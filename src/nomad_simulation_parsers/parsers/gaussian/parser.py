@@ -18,6 +18,7 @@ from nomad.utils import get_logger
 from nomad_file_parser import ArchiveWriter
 from nomad_simulations.schema_packages.general import Simulation
 
+from nomad_simulation_parsers.parsers.utils.frames import representative_frames
 from nomad_simulation_parsers.schema_packages import gaussian
 
 from .text_parser import GaussianOutReader
@@ -252,7 +253,6 @@ class OutParser(MappingTextParser):
         runs = src.get('run') or []
         runs = runs if isinstance(runs, list) else [runs]
         systems = []
-        frame_index = 0
 
         for run in runs:
             for system in run.get('system', []) or []:
@@ -264,19 +264,24 @@ class OutParser(MappingTextParser):
                     continue
 
                 positions = arr[:, -3:] * ureg.angstrom
-                atomic_numbers = arr[:, 1].astype(int) if arr.shape[1] > 1 else []
-                mapped_system = {'positions': positions}
-                if frame_index == 0:
-                    mapped_system['particle_states'] = [
-                        {
-                            'atomic_number': int(z),
-                            'chemical_symbol': chemical_symbols[int(z)],
-                        }
-                        for z in atomic_numbers
-                    ]
-                systems.append(mapped_system)
-                frame_index += 1
-        return systems
+                systems.append(
+                    {
+                        'positions': positions,
+                        'atomic_numbers': arr[:, 1] if arr.shape[1] > 1 else [],
+                    }
+                )
+        return representative_frames(
+            systems,
+            shared=lambda frame: {
+                'particle_states': [
+                    {
+                        'atomic_number': int(z),
+                        'chemical_symbol': chemical_symbols[int(z)],
+                    }
+                    for z in frame['atomic_numbers']
+                ]
+            },
+        )
 
 
 class GaussianArchiveWriter(ArchiveWriter):

@@ -21,31 +21,50 @@ any intentionally unmapped quantities, before submitting the pull request.
 
 ## Parser authoring conventions
 
-These conventions come from recurring review feedback; follow them when writing
-or changing a parser.
+Follow these conventions when writing or changing a parser.
 
 **Prefer stateless transformers over parser state.** Do not gate behaviour with
 mutable flags on the parser instance — they have to be reset per parse and leak
 across reused parser instances. Instead resolve the context a transformer needs
 (for example a frame index) through the mapping annotation and pass it as an
 explicit argument. For per-frame identity, the frame builder stamps a
-`frame_index` on each frame and the identity transformer emits only when it is
-`0`.
+`frame_index` on each frame, so the identity transformer can select one frame
+without mutable parser flags.
 
-**Keep transform logic in the transformer.** Derive values in the annotated
-transformer functions driven by the mapping, not by imperatively
-post-processing `archive.data` in the `ArchiveWriter`.
+**Keep transform logic in the transformer.** Derive values in annotated
+transformer functions driven by source mappings. Prepare geometry source views
+with `representative_frames()` from `parsers/utils/frames.py` after filtering and
+sampling. Its default selects the last retained geometry. The helper sets the
+flags from the parser's choice, and the schema validates the selection during
+normalization. Frame order and physical output references stay intact.
 
-**Store per-particle identity once.** In a multi-frame `model_system` sequence —
-an MD trajectory or a geometry-optimization step series — the per-particle
-identity (`particle_states`) is frame-independent; attach it to the first
-(topology) frame only, so it is not duplicated per frame. Duplicating it scales
-the archive and the Elasticsearch index document with `n_frames × n_particles`
-and can push a single entry past the Elasticsearch payload limit, failing the
-whole upload (see FAIRmat-NFDI/nomad-simulations#474). The convention is enforced
-by `tests/parsers/common.py::assert_identity_populated_once`; wire it into a
-parser's multi-frame test. Deviate only when identity genuinely changes between
-frames (reactive or alchemical simulations).
+**Construct shared topology once.** When identity or topology is invariant,
+pass a `shared` factory to `representative_frames()`. It receives the selected
+source frame and constructs the fields to populate there once:
+
+```python
+frames = representative_frames(
+    source_frames,
+    shared=lambda frame: {'labels': frame['source_labels']},
+)
+```
+
+Annotations map the returned fields normally. Particle-state constructors,
+hierarchy builders and invariant bond readers can be called within the factory
+so they run only for the selected frame. Avoid constructing every frame's
+identity and removing it afterward.
+
+For source-specific selection, use `representative_index` to pass an index into
+the retained frames. Use `None` when no frame is suitable. The helper returns
+immediately for empty input and raises on an invalid index into a nonempty list.
+
+The producer declares invariance. Populate frame-dependent states or changing
+topology normally and omit those fields from the shared factory. The helper
+preserves existing payloads and rejects shared assignments that would overwrite
+selected-frame fields. Source views are shallow and read-only within callbacks;
+do not mutate nested arrays or dictionaries. Use
+`tests/parsers/common.py::assert_identity_populated_once` for invariant-identity
+multi-frame tests, and explicit per-frame assertions for changing identity.
 
 **Consolidate test helpers.** Put shared test assertions in the existing suite
 module (`tests/parsers/common.py`) rather than adding standalone helper files.

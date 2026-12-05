@@ -20,6 +20,7 @@ from nomad_simulations.schema_packages.workflow.molecular_dynamics import (
 )
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.frames import representative_frames
 from nomad_simulation_parsers.parsers.utils.mdparserutils import MDParser
 from nomad_simulation_parsers.schema_packages import gromacs
 
@@ -585,7 +586,6 @@ class GromacsXVGParser(TextParser):
         # Offset within energy_cols (columns[:, 1:]) where ΔH differences start.
         self._XVG_DIFF_OFFSET = 2
         self._results_cache: dict[str, Any] | None = None
-        self.input_parameters: dict[str, Any] = {}
         super().__init__(**kwargs)
 
     def to_dict(self, **kwargs) -> dict[str, Any]:
@@ -662,7 +662,6 @@ class GromacsMDAnalysisParser(MappingParser):
         self._trajectory_steps: list[int] = []
         self._thermodynamic_steps: list[int] = []
         self._subsystems_hierarchy: list[dict[str, Any]] = []
-        self._hierarchy_returned: bool = False
         self._particle_state_payloads: list[dict[str, Any]] | None = None
         super().__init__(**kwargs)
 
@@ -674,7 +673,6 @@ class GromacsMDAnalysisParser(MappingParser):
             # Build complete nested subsystem structure and store as parser attribute
             # get_subsystems_from_dict will access this to extract system hierarchy
             self._subsystems_hierarchy = self.get_sub_systems()
-            self._hierarchy_returned = False
 
             return result
         return {}
@@ -682,33 +680,7 @@ class GromacsMDAnalysisParser(MappingParser):
     def get_subsystems_from_dict(
         self, source: dict[str, Any], **kwargs
     ) -> list[dict[str, Any]]:
-        """
-        Extract subsystems from source dict.
-
-        Called by MappingParser for both top-level and nested ModelSystems.
-        For the first top-level call (representative frame), returns the full
-        hierarchy from self._subsystems_hierarchy. Subsequent top-level calls
-        (other trajectory frames) return empty — topology is frame-independent.
-        For nested calls, returns 'sub_systems' from the source dict directly.
-
-        Args:
-            source: Source dictionary containing subsystem data
-            **kwargs: Additional arguments (unused)
-
-        Returns:
-            List of subsystem dicts from this level
-        """
-        # Root call: first frame gets the full hierarchy; others get nothing.
-        # The check 'n_particles' in source distinguishes a top-level
-        # configuration dict (produced by get_configurations) from a nested
-        # subsystem dict.
-        if 'n_particles' in source and 'sub_systems' not in source:
-            if self._subsystems_hierarchy and not self._hierarchy_returned:
-                self._hierarchy_returned = True
-                return self._subsystems_hierarchy
-            return []
-
-        # Nested call: propagate already-built sub_systems from the hierarchy dict.
+        """Return the hierarchy attached to this source node, without call state."""
         return source.get('sub_systems', []) if isinstance(source, dict) else []
 
     def from_dict(self, dct: dict[str, Any]):
@@ -877,9 +849,7 @@ class GromacsMDAnalysisParser(MappingParser):
 
     def get_configurations(self) -> list[dict[str, Any]]:
         # Labels, n_particles and bond_list are frame-independent; compute once.
-        labels = self.get_particle_parameters()
         n_particles = self.data_object.get_n_atoms(0)
-        bond_list = self.get_bond_list()
 
         configurations = []
         for n, _ in enumerate(self._trajectory_steps_sampled):
@@ -891,17 +861,19 @@ class GromacsMDAnalysisParser(MappingParser):
                 velocities=frame_data['velocities'],
                 lattice_vectors=frame_data['lattice_vectors'],
             )
-            # Particle identity and bonds are frame-independent, so attach them only to
-            # the first (topology) frame; later frames carry positions/cell/velocities
-            # only. This avoids storing `n_particles` identity records per frame, which
-            # bloats the archive and the Elasticsearch index doc
-            # (FAIRmat-NFDI/nomad-simulations#474).
-            if n == 0:
-                config['labels'] = labels
-                if bond_list is not None:
-                    config['bond_list'] = bond_list
             configurations.append(config)
-        return configurations
+
+        def shared_topology(_frame):
+            payload = {
+                'labels': self.get_particle_parameters(),
+                'sub_systems': self._subsystems_hierarchy or [],
+            }
+            bond_list = self.get_bond_list()
+            if bond_list is not None:
+                payload['bond_list'] = bond_list
+            return payload
+
+        return representative_frames(configurations, shared=shared_topology)
 
     def get_force_field_contributions(self) -> list[dict[str, Any]]:
         """

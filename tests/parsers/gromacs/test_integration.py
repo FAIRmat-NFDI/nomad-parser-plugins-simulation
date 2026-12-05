@@ -19,6 +19,7 @@ from tests.parsers.common import (
 
 class GromacsParserIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuite):
     expected_program_name = 'GROMACS'
+    DEFAULT_TOPOLOGY = -1
     required_simulation_sections = ('model_method', 'model_system', 'outputs')
 
 
@@ -28,7 +29,7 @@ class TestGromacsWaterArchive(GromacsParserIntegrationSuite):
     workflow_name = 'MolecularDynamics'
 
     def test_water_particles_remain_atomic(self, archive):
-        particle_states = archive.data.model_system[0].particle_states
+        particle_states = archive.data.model_system[-1].particle_states
 
         assert all(isinstance(state, AtomsState) for state in particle_states)
         assert [state.chemical_symbol for state in particle_states].count('O') == 216
@@ -42,11 +43,11 @@ class TestGromacsWaterArchive(GromacsParserIntegrationSuite):
         assert simulation.outputs
         self.assert_identity_populated_once(archive)
 
-        system = simulation.model_system[0]
+        system = simulation.model_system[-1]
         assert system.positions is not None
-        assert system.bond_list is not None
-        assert system.bond_list.shape[1] == 2
-        assert system.bond_list.shape[0] == 432
+        assert simulation.model_system[-1].bond_list is not None
+        assert simulation.model_system[-1].bond_list.shape[1] == 2
+        assert simulation.model_system[-1].bond_list.shape[0] == 432
         assert system.sub_systems
 
     def test_force_field_includes_particle_parameters(self, archive):
@@ -61,7 +62,7 @@ class TestGromacsWaterArchive(GromacsParserIntegrationSuite):
         ] == ['OW', 'HW1', 'HW2']
 
     def test_archive_has_valid_molecular_hierarchy(self, archive):
-        system = archive.data.model_system[0]
+        system = archive.data.model_system[-1]
         molecule_group = system.sub_systems[0]
 
         assert molecule_group.branch_label == 'molecule_group'
@@ -94,7 +95,7 @@ class TestGromacsProteinSmallArchive(GromacsParserIntegrationSuite):
     workflow_name = 'GeometryOptimization'
 
     def test_protein_small_archive_contains_polymer_hierarchy(self, archive):
-        system = archive.data.model_system[0]
+        system = archive.data.model_system[-1]
 
         assert system.sub_systems
         multi_residue_group = next(
@@ -139,7 +140,7 @@ class TestGromacsHierarchyDisambiguationArchive(GromacsParserIntegrationSuite):
     workflow_name = 'MolecularDynamics'
 
     def test_preserves_coarse_grained_particle_identities(self, archive):
-        topology, *trajectory_frames = archive.data.model_system
+        *trajectory_frames, topology = archive.data.model_system
 
         assert all(isinstance(state, CGBeadState) for state in topology.particle_states)
         assert [state.get_label() for state in topology.particle_states] == [
@@ -153,7 +154,7 @@ class TestGromacsHierarchyDisambiguationArchive(GromacsParserIntegrationSuite):
         assert all(not frame.particle_states for frame in trajectory_frames)
 
     def test_same_residue_groups_are_scoped_to_their_parent_chain(self, archive):
-        system = archive.data.model_system[0]
+        system = archive.data.model_system[-1]
 
         assert system.n_particles == 12
         assert len(system.sub_systems) == 6
@@ -281,7 +282,7 @@ class TestGromacsPolymerMeltArchive(GromacsParserIntegrationSuite):
         reason='Incompatible polymer_melt TPR file for MDAnalysis',
     )
     def test_minimization_sub_systems(self, archive):
-        system = archive.data.model_system[0]
+        system = archive.data.model_system[-1]
 
         assert len(system.sub_systems) == 1
         molecule_group = system.sub_systems[0]
@@ -374,7 +375,7 @@ class TestGromacsFeTestArchive(GromacsParserIntegrationSuite):
             first_system.lattice_vectors[2][2].to('nanometer').magnitude,
             2.469330073751052,
         )
-        assert first_system.bond_list[200, 0] == 289
+        assert second_system.bond_list[200, 0] == 289
         assert simulation.model_method[0].contributions
 
 

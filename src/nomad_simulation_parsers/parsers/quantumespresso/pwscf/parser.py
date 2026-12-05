@@ -22,6 +22,7 @@ from nomad_simulations.schema_packages.workflow.single_point import SinglePointM
 from nomad_simulation_parsers.parsers.quantumespresso.parser import (
     QuantumEspressoArchiveWriter,
 )
+from nomad_simulation_parsers.parsers.utils.frames import representative_frames
 from nomad_simulation_parsers.parsers.utils.general import search_files
 from nomad_simulation_parsers.schema_packages.quantumespresso import common, pwscf
 
@@ -100,13 +101,10 @@ class PWSCFMainfileTextParser(MainfileTextParser):
             sc_config = config.get('self_consistent', config)
             sec_config = sc_config if isinstance(sc_config, list) else [sc_config]
             configurations.extend(sec_config)
-        # Stamp each frame with its index so the identity transformer attaches
-        # `particle_states` to the first (topology) frame only, without global
-        # state (FAIRmat-NFDI/nomad-simulations#474).
         for index, config in enumerate(configurations):
             if hasattr(config, '__setitem__'):
                 config['frame_index'] = index
-        return configurations
+        return representative_frames(configurations)
 
     def get_configuration_forces(self, source: dict[str, Any]) -> list[list[Any]]:
         """Per-configuration force series, index-aligned with get_configurations.

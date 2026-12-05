@@ -26,6 +26,9 @@ class Program(general.Program):
 
 class ModelSystem(model_system.ModelSystem):
     add_mapping_annotation(
+        model_system.ModelSystem.is_representative, OUT_KEY, '.is_representative'
+    )
+    add_mapping_annotation(
         model_system.ModelSystem.positions,
         OUT_KEY,
         '.positions',

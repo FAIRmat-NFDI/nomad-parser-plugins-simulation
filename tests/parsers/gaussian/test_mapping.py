@@ -62,7 +62,18 @@ class TestGaussianMapping:
             [[0.0, 0.0, 1.25], [0.0, 0.0, -1.25]],
         )
 
-    def test_maps_particle_identity_only_to_topology_frame(self):
+    def test_maps_particle_identity_only_to_topology_frame(self, monkeypatch):
+        lookups = []
+
+        class Symbols:
+            def __getitem__(self, number):
+                lookups.append(number)
+                return 'Al'
+
+        monkeypatch.setattr(
+            'nomad_simulation_parsers.parsers.gaussian.parser.chemical_symbols',
+            Symbols(),
+        )
         orientation = np.array([[1, 13, 0, 0.0, 0.0, 0.0]])
         systems = OutParser().get_atoms(
             {
@@ -77,10 +88,11 @@ class TestGaussianMapping:
             }
         )
 
-        assert systems[0]['particle_states'] == [
+        assert systems[-1]['particle_states'] == [
             {'atomic_number': 13, 'chemical_symbol': 'Al'}
         ]
-        assert 'particle_states' not in systems[1]
+        assert 'particle_states' not in systems[0]
+        assert lookups == [13]
 
     def test_maps_energy_and_forces(self):
         outputs = OutParser().get_outputs(

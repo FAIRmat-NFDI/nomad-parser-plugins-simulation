@@ -126,11 +126,11 @@ class TestGromacsMDAnalysisMapping:
         configurations = parser.get_configurations()
 
         assert len(configurations) == 2
-        assert [label['label'] for label in configurations[0]['labels']] == ['O', 'H']
-        assert 'labels' not in configurations[1]
+        assert [label['label'] for label in configurations[-1]['labels']] == ['O', 'H']
+        assert 'labels' not in configurations[0]
         assert configurations[0]['positions'].shape == (2, 3)
-        assert_approx(configurations[0]['bond_list'], [[0, 1]])
-        assert 'bond_list' not in configurations[1]
+        assert_approx(configurations[-1]['bond_list'], [[0, 1]])
+        assert 'bond_list' not in configurations[0]
 
     def test_uses_only_explicit_topology_elements(self, parser):
         parser.data_object = StubParticleInfoDataObject(
@@ -193,7 +193,7 @@ class TestGromacsMDAnalysisMapping:
             3,
             3,
         ]
-        assert 'labels' in configurations[0]
+        assert 'labels' in configurations[-1]
 
     def test_converts_stub_configurations_to_simulation(self, parser):
         parser._trajectory_steps_sampled = [0, 1]
