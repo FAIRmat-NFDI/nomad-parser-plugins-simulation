@@ -1,6 +1,6 @@
 from nomad.metainfo import SchemaPackage
 from nomad_simulations.schema_packages import (
-    atoms_state,
+    particle_state,
     basis_set,
     general,
     model_method,
@@ -36,9 +36,9 @@ add_mapping_annotation(
     OUT_KEY,
     '.total_spin_multiplicity',
 )
-add_mapping_annotation(atoms_state.AtomState.m_def, OUT_KEY, '.particle_states')
+add_mapping_annotation(particle_state.AtomState.m_def, OUT_KEY, '.particle_states')
 add_mapping_annotation(
-    atoms_state.AtomState.chemical_symbol,
+    particle_state.AtomState.chemical_symbol,
     OUT_KEY,
     '.chemical_symbol',
 )

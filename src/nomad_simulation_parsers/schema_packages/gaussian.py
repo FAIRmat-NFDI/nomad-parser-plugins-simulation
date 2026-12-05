@@ -5,7 +5,7 @@ if TYPE_CHECKING:
 
 from nomad.metainfo import SchemaPackage
 from nomad_simulations.schema_packages import (
-    atoms_state,
+    particle_state,
     general,
     model_method,
     model_system,
@@ -31,21 +31,21 @@ class ModelSystem(model_system.ModelSystem):
         '.positions',
     )
     add_mapping_annotation(
-        atoms_state.AtomState.m_def,
+        particle_state.AtomState.m_def,
         OUT_KEY,
         '.particle_states',
     )
 
 
-class AtomState(atoms_state.AtomState):
+class AtomState(particle_state.AtomState):
     add_mapping_annotation(
-        atoms_state.AtomState.atomic_number,
+        particle_state.AtomState.atomic_number,
         OUT_KEY,
         '.atomic_number',
     )
 
     add_mapping_annotation(
-        atoms_state.AtomState.chemical_symbol,
+        particle_state.AtomState.chemical_symbol,
         OUT_KEY,
         '.chemical_symbol',
     )

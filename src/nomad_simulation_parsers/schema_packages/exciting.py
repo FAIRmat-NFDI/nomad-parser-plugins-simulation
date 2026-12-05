@@ -1,6 +1,6 @@
 from nomad.metainfo import SchemaPackage
 from nomad_simulations.schema_packages import (
-    atoms_state,
+    particle_state,
     basis_set,
     general,
     model_method,
@@ -232,11 +232,11 @@ class Representation(model_system.Representation):
     )
 
 
-class AtomState(atoms_state.AtomState):
+class AtomState(particle_state.AtomState):
     add_mapping_annotations(
-        (atoms_state.AtomState.m_def, INFO_KEY, '.atoms'),
-        (atoms_state.AtomState.chemical_symbol, INFO_KEY, '.symbol'),
-        (atoms_state.AtomState.mass, INFO_KEY, '.atomic_mass'),
+        (particle_state.AtomState.m_def, INFO_KEY, '.atoms'),
+        (particle_state.AtomState.chemical_symbol, INFO_KEY, '.symbol'),
+        (particle_state.AtomState.mass, INFO_KEY, '.atomic_mass'),
     )
 
 

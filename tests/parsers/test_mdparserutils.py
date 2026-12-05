@@ -1,6 +1,6 @@
 import numpy as np
 from nomad.units import ureg
-from nomad_simulations.schema_packages.atoms_state import AtomState, CGBeadState
+from nomad_simulations.schema_packages.particle_state import AtomState, CGBeadState
 from nomad_simulations.schema_packages.general import Simulation
 
 from nomad_simulation_parsers.parsers.utils.mdparserutils import MDParser
