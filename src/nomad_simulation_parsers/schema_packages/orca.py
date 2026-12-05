@@ -36,9 +36,9 @@ add_mapping_annotation(
     OUT_KEY,
     '.total_spin_multiplicity',
 )
-add_mapping_annotation(atoms_state.AtomsState.m_def, OUT_KEY, '.particle_states')
+add_mapping_annotation(atoms_state.AtomState.m_def, OUT_KEY, '.particle_states')
 add_mapping_annotation(
-    atoms_state.AtomsState.chemical_symbol,
+    atoms_state.AtomState.chemical_symbol,
     OUT_KEY,
     '.chemical_symbol',
 )

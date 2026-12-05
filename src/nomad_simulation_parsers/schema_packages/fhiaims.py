@@ -164,12 +164,12 @@ class ModelSystem(model_system.ModelSystem):
         unit='angstrom / femtosecond',
     )
     add_mapping_annotation(
-        model_system.AtomsState.m_def,
+        model_system.AtomState.m_def,
         TEXT_KEY,
         ('get_topology_labels', ['.structure.labels', '.frame_index']),
     )
     add_mapping_annotation(
-        model_system.AtomsState.m_def,
+        model_system.AtomState.m_def,
         TEXT_GW_KEY,
         ('get_topology_labels', ['.structure.labels', '.frame_index']),
     )
@@ -196,9 +196,9 @@ class Representation(model_system.Representation):
     )
 
 
-class AtomsState(model_system.AtomsState):
-    add_mapping_annotation(model_system.AtomsState.chemical_symbol, TEXT_KEY, '.@')
-    add_mapping_annotation(model_system.AtomsState.chemical_symbol, TEXT_GW_KEY, '.@')
+class AtomState(model_system.AtomState):
+    add_mapping_annotation(model_system.AtomState.chemical_symbol, TEXT_KEY, '.@')
+    add_mapping_annotation(model_system.AtomState.chemical_symbol, TEXT_GW_KEY, '.@')
 
 
 class Outputs(outputs.Outputs):

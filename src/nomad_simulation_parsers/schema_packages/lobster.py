@@ -1003,13 +1003,13 @@ class Program(general.Program):
     add_mapping_annotation(general.Program.version, OUT_KEY, '.program_version')
 
 
-class AtomsState(model_system.AtomsState):
+class AtomState(model_system.AtomState):
     add_mapping_annotation(
-        model_system.AtomsState.atomic_number, STRUCTURE_KEY, '.number'
+        model_system.AtomState.atomic_number, STRUCTURE_KEY, '.number'
     )
-    add_mapping_annotation(model_system.AtomsState.atomic_number, DOSCAR_KEY, '.@')
+    add_mapping_annotation(model_system.AtomState.atomic_number, DOSCAR_KEY, '.@')
     add_mapping_annotation(
-        model_system.AtomsState.chemical_symbol, STRUCTURE_KEY, '.symbol'
+        model_system.AtomState.chemical_symbol, STRUCTURE_KEY, '.symbol'
     )
 
 
@@ -1018,9 +1018,9 @@ class ModelSystem(general.ModelSystem):
         general.ModelSystem.positions, STRUCTURE_KEY, '.positions', unit='angstrom'
     )
     add_mapping_annotation(
-        model_system.AtomsState.m_def, STRUCTURE_KEY, ('get_atoms', [])
+        model_system.AtomState.m_def, STRUCTURE_KEY, ('get_atoms', [])
     )
-    add_mapping_annotation(model_system.AtomsState.m_def, DOSCAR_KEY, '.atomic_numbers')
+    add_mapping_annotation(model_system.AtomState.m_def, DOSCAR_KEY, '.atomic_numbers')
     add_mapping_annotation(
         general.ModelSystem.lattice_vectors, STRUCTURE_KEY, '.cell', unit='angstrom'
     )

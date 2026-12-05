@@ -52,12 +52,12 @@ class WannierSphericalSymmetryState(atoms_state.SphericalSymmetryState):
 #     ).update(dict(win=Mapper(mapper='.m')))
 
 
-class AtomsState(model_system.AtomsState):
-    model_system.AtomsState.chemical_symbol.m_annotations.setdefault(
+class AtomState(model_system.AtomState):
+    model_system.AtomState.chemical_symbol.m_annotations.setdefault(
         MAPPING_ANNOTATION_KEY, {}
     ).update(dict(wout=Mapper(mapper='.@')))
 
-    # model_system.AtomsState.orbitals_state.m_annotations.setdefault(
+    # model_system.AtomState.orbitals_state.m_annotations.setdefault(
     #     MAPPING_ANNOTATION_KEY, {}
     # ).update(dict(win=Mapper(mapper=('get_orbitals_state', ['.projection[1]']))))
 
@@ -126,8 +126,8 @@ class ModelSystem(model_system.ModelSystem):
         search='indices',
         cache=True,
     )
-    add_mapping_annotation(model_system.AtomsState.m_def, WOUT_KEY, '.labels')
-    add_mapping_annotation(model_system.AtomsState.m_def, WIN_KEY, '.@')
+    add_mapping_annotation(model_system.AtomState.m_def, WOUT_KEY, '.labels')
+    add_mapping_annotation(model_system.AtomState.m_def, WIN_KEY, '.@')
     add_mapping_annotation(
         model_system.ModelSystem.positions, WOUT_KEY, '.positions', unit='angstrom'
     )

@@ -28,7 +28,7 @@ from nomad.utils import get_logger
 from nomad_file_parser import ArchiveWriter
 from nomad_simulations.schema_packages import workflow
 from nomad_simulations.schema_packages.atoms_state import (
-    AtomsState,
+    AtomState,
     CGBeadState,
     ParticleState,
 )
@@ -165,7 +165,7 @@ class MDParser(ArchiveWriter):
                 common['mass'] = payload['mass']
             if 'chemical_symbol' in payload:
                 particle_states.append(
-                    AtomsState(
+                    AtomState(
                         chemical_symbol=payload.get('chemical_symbol'),
                         **common,
                     )
@@ -267,7 +267,7 @@ class MDParser(ArchiveWriter):
         """
         Create a system section and write the provided data.
         Particle labels are resolved at parse time: if all labels are valid
-        element symbols, `AtomsState` instances are created; otherwise generic
+        element symbols, `AtomState` instances are created; otherwise generic
         `ParticleState` instances are used (e.g. for coarse-grained beads).
         """
         if simulation is None:

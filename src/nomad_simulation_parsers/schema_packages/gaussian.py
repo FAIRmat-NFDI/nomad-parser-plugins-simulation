@@ -31,21 +31,21 @@ class ModelSystem(model_system.ModelSystem):
         '.positions',
     )
     add_mapping_annotation(
-        atoms_state.AtomsState.m_def,
+        atoms_state.AtomState.m_def,
         OUT_KEY,
         '.particle_states',
     )
 
 
-class AtomsState(atoms_state.AtomsState):
+class AtomState(atoms_state.AtomState):
     add_mapping_annotation(
-        atoms_state.AtomsState.atomic_number,
+        atoms_state.AtomState.atomic_number,
         OUT_KEY,
         '.atomic_number',
     )
 
     add_mapping_annotation(
-        atoms_state.AtomsState.chemical_symbol,
+        atoms_state.AtomState.chemical_symbol,
         OUT_KEY,
         '.chemical_symbol',
     )

@@ -139,15 +139,15 @@ add_mapping_annotation(model_system.ModelSystem.m_def, TPR_KEY, '@')
 # concrete ParticleState separately so atoms and coarse-grained beads retain
 # their appropriate schema types.
 add_mapping_annotation(
-    atoms_state.AtomsState.m_def,
+    atoms_state.AtomState.m_def,
     TPR_KEY,
     ('get_atomic_particle_parameters', ['.labels']),
 )
-add_mapping_annotation(atoms_state.AtomsState.label, TPR_KEY, '.label')
+add_mapping_annotation(atoms_state.AtomState.label, TPR_KEY, '.label')
 add_mapping_annotation(
-    atoms_state.AtomsState.chemical_symbol, TPR_KEY, '.chemical_symbol'
+    atoms_state.AtomState.chemical_symbol, TPR_KEY, '.chemical_symbol'
 )
-add_mapping_annotation(atoms_state.AtomsState.mass, TPR_KEY, '.mass')
+add_mapping_annotation(atoms_state.AtomState.mass, TPR_KEY, '.mass')
 
 add_mapping_annotation(
     atoms_state.CGBeadState.m_def,

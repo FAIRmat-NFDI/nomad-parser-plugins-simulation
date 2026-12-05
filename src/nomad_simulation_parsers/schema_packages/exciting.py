@@ -232,11 +232,11 @@ class Representation(model_system.Representation):
     )
 
 
-class AtomsState(atoms_state.AtomsState):
+class AtomState(atoms_state.AtomState):
     add_mapping_annotations(
-        (atoms_state.AtomsState.m_def, INFO_KEY, '.atoms'),
-        (atoms_state.AtomsState.chemical_symbol, INFO_KEY, '.symbol'),
-        (atoms_state.AtomsState.mass, INFO_KEY, '.atomic_mass'),
+        (atoms_state.AtomState.m_def, INFO_KEY, '.atoms'),
+        (atoms_state.AtomState.chemical_symbol, INFO_KEY, '.symbol'),
+        (atoms_state.AtomState.mass, INFO_KEY, '.atomic_mass'),
     )
 
 
