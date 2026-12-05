@@ -1315,7 +1315,7 @@ class OutReader(TextParser):
         geometry_optimization_quantities = [
             Quantity(
                 f'{par.key}_tol',
-                rf'{par.tol_pattern}\s*(\w+)\s*\.+\s*({re_float})',
+                rf'{par.tol_pattern}\s*\w+\s*\.+\s*({re_float})',
                 dtype=float,
                 unit=par.unit,
             )
