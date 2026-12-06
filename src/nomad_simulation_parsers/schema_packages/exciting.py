@@ -304,12 +304,12 @@ class APWOrbital(basis_set.APWOrbital):
     )
 
 
-class APWLocalOrbital(basis_set.APWLocalOrbital):
-    add_mapping_annotation(
-        basis_set.APWLocalOrbital.m_def,
-        SPECIES_XML_KEY,
-        '.orbitals[?wf]',
-    )
+# basis_set.APWLocalOrbital
+add_mapping_annotation(
+    basis_set.APWLocalOrbital.m_def,
+    SPECIES_XML_KEY,
+    '.orbitals[?wf]',
+)
 
 
 class Outputs(outputs.Outputs):
@@ -332,14 +332,14 @@ class Outputs(outputs.Outputs):
     )
 
 
-class TotalEnergy(properties.TotalEnergy):
-    add_mapping_annotation(
-        properties.TotalEnergy.value, INFO_KEY, '.final.energy_total || energy_total'
-    )
+# properties.TotalEnergy
+add_mapping_annotation(
+    properties.TotalEnergy.value, INFO_KEY, '.final.energy_total || energy_total'
+)
 
 
-class TotalForce(properties.forces.TotalForce):
-    add_mapping_annotation(properties.forces.TotalForce.value, INFO_KEY, '.forces')
+# properties.forces.TotalForce
+add_mapping_annotation(properties.forces.TotalForce.value, INFO_KEY, '.forces')
 
 
 class ElectronicEigenvalues(outputs.ElectronicEigenvalues):
@@ -350,13 +350,11 @@ class ElectronicEigenvalues(outputs.ElectronicEigenvalues):
     )
 
 
-class ElectronicBandGap(outputs.ElectronicBandGap):
-    add_mapping_annotation(
-        outputs.ElectronicBandGap.spin_channel, EIGVAL_KEY, '.spin_channel'
-    )
-    add_mapping_annotation(
-        outputs.ElectronicBandGap.value, EIGVAL_KEY, '.value', unit='eV'
-    )
+# outputs.ElectronicBandGap
+add_mapping_annotation(
+    outputs.ElectronicBandGap.spin_channel, EIGVAL_KEY, '.spin_channel'
+)
+add_mapping_annotation(outputs.ElectronicBandGap.value, EIGVAL_KEY, '.value', unit='eV')
 
 
 class ElectronicBandStructure(outputs.ElectronicBandStructure):
@@ -367,14 +365,14 @@ class ElectronicBandStructure(outputs.ElectronicBandStructure):
     )
 
 
-class VariablesEnergy2(variables.Energy2):
-    add_mapping_annotation(
-        variables.Energy2.points,
-        DOS_XML_KEY,
-        ('to_float', [r'.point[*]."@e"']),
-        unit='hartree',
-    )
-    add_mapping_annotation(variables.Energy2.m_def, DOS_XML_KEY, '.@')
+# variables.Energy2
+add_mapping_annotation(
+    variables.Energy2.points,
+    DOS_XML_KEY,
+    ('to_float', [r'.point[*]."@e"']),
+    unit='hartree',
+)
+add_mapping_annotation(variables.Energy2.m_def, DOS_XML_KEY, '.@')
 
 
 class KLinePath(numerical_settings.KLinePath):
@@ -395,18 +393,18 @@ class KLinePath(numerical_settings.KLinePath):
     )
 
 
-class ElectronicDensityOfStates(outputs.ElectronicDensityOfStates):
-    add_mapping_annotation(
-        outputs.ElectronicDensityOfStates.value,
-        DOS_XML_KEY,
-        ('to_float', [r'.point[*]."@dos"']),
-        unit='1/hartree',
-    )
-    add_mapping_annotation(
-        outputs.ElectronicDensityOfStates.projected_dos,
-        DOS_XML_KEY,
-        'dos.partialdos.diagram',
-    )
+# outputs.ElectronicDensityOfStates
+add_mapping_annotation(
+    outputs.ElectronicDensityOfStates.value,
+    DOS_XML_KEY,
+    ('to_float', [r'.point[*]."@dos"']),
+    unit='1/hartree',
+)
+add_mapping_annotation(
+    outputs.ElectronicDensityOfStates.projected_dos,
+    DOS_XML_KEY,
+    'dos.partialdos.diagram',
+)
 
 
 class OutputsSCFSteps(outputs.SCFSteps):

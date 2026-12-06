@@ -16,21 +16,21 @@ m_package = SchemaPackage()
 OUT_KEY = 'ams_out'
 
 
-class Program(general.Program):
-    add_mapping_annotation(general.Program.version, OUT_KEY, '.program_version')
+# general.Program
+add_mapping_annotation(general.Program.version, OUT_KEY, '.program_version')
 
 
-class AtomsState(model_system.AtomsState):
-    add_mapping_annotation(model_system.AtomsState.chemical_symbol, OUT_KEY, '.@')
+# model_system.AtomsState
+add_mapping_annotation(model_system.AtomsState.chemical_symbol, OUT_KEY, '.@')
 
 
-class Representation(model_system.Representation):
-    add_mapping_annotation(model_system.Representation.lattice_vectors, OUT_KEY, '.@')
-    add_mapping_annotation(
-        model_system.Representation.periodic_boundary_conditions,
-        OUT_KEY,
-        ('get_periodic_boundary_conditions', ['.@']),
-    )
+# model_system.Representation
+add_mapping_annotation(model_system.Representation.lattice_vectors, OUT_KEY, '.@')
+add_mapping_annotation(
+    model_system.Representation.periodic_boundary_conditions,
+    OUT_KEY,
+    ('get_periodic_boundary_conditions', ['.@']),
+)
 
 
 class ModelSystem(model_system.ModelSystem):
@@ -54,38 +54,32 @@ class ModelSystem(model_system.ModelSystem):
     ).update(dict(ams_out=Mapper(mapper='.lattice_vectors')))
 
 
-class DFT(model_method.DFT):
-    # Materialize the `xc` subsection so its child `functional_key` mapper runs.
-    add_mapping_annotation(model_method.DFT.xc, OUT_KEY, '.@')
+# model_method.DFT
+add_mapping_annotation(model_method.DFT.xc, OUT_KEY, '.@')
 
 
-class XCFunctional(model_method.XCFunctional):
-    # Set `functional_key` to the standard functional name from the AMS DFT
-    # potential block; the schema expands it into components (family/kind) and
-    # derives `jacobs_ladder`.
-    add_mapping_annotation(
-        model_method.XCFunctional.functional_key,
-        OUT_KEY,
-        ('get_functional_key', ['.model_parameters.dft_potential']),
-    )
+# model_method.XCFunctional
+add_mapping_annotation(
+    model_method.XCFunctional.functional_key,
+    OUT_KEY,
+    ('get_functional_key', ['.model_parameters.dft_potential']),
+)
 
 
-class TotalEnergy(outputs.TotalEnergy):
-    add_mapping_annotation(
-        outputs.TotalEnergy.value, OUT_KEY, '.value || .energy_total'
-    )
-    add_mapping_annotation(
-        outputs.TotalEnergy.contributions,
-        OUT_KEY,
-        ('get_contributions', ['.energies']),
-    )
+# outputs.TotalEnergy
+add_mapping_annotation(outputs.TotalEnergy.value, OUT_KEY, '.value || .energy_total')
+add_mapping_annotation(
+    outputs.TotalEnergy.contributions,
+    OUT_KEY,
+    ('get_contributions', ['.energies']),
+)
 
 
-class TotalForce(outputs.TotalForce):
-    add_mapping_annotation(outputs.TotalForce.value, OUT_KEY, '.value || .forces_total')
-    add_mapping_annotation(
-        outputs.TotalForce.contributions, OUT_KEY, ('get_contributions', ['.forces'])
-    )
+# outputs.TotalForce
+add_mapping_annotation(outputs.TotalForce.value, OUT_KEY, '.value || .forces_total')
+add_mapping_annotation(
+    outputs.TotalForce.contributions, OUT_KEY, ('get_contributions', ['.forces'])
+)
 
 
 class ElectronicEigenvalues(outputs.ElectronicEigenvalues):
@@ -130,58 +124,54 @@ class ElectronicEigenvalues(outputs.ElectronicEigenvalues):
     ).update(dict(ams_out=Mapper(mapper=('get_dos', ['.total_dos']))))
 
 
-class ElectronicBandGap(outputs.ElectronicBandGap):
-    add_mapping_annotation(outputs.ElectronicBandGap.value, OUT_KEY, '.value')
-    add_mapping_annotation(
-        outputs.ElectronicBandGap.spin_channel, OUT_KEY, '.spin_channel'
-    )
+# outputs.ElectronicBandGap
+add_mapping_annotation(outputs.ElectronicBandGap.value, OUT_KEY, '.value')
+add_mapping_annotation(outputs.ElectronicBandGap.spin_channel, OUT_KEY, '.spin_channel')
 
 
-class ElectronicDensityOfStates(outputs.ElectronicDensityOfStates):
-    add_mapping_annotation(
-        outputs.ElectronicDensityOfStates.value, OUT_KEY, '.value', unit='1 / hartree'
-    )
-    add_mapping_annotation(
-        outputs.ElectronicDensityOfStates.spin_channel, OUT_KEY, '.spin_channel'
-    )
-    add_mapping_annotation(variables.Energy2.m_def, OUT_KEY, '.@')
+# outputs.ElectronicDensityOfStates
+add_mapping_annotation(
+    outputs.ElectronicDensityOfStates.value, OUT_KEY, '.value', unit='1 / hartree'
+)
+add_mapping_annotation(
+    outputs.ElectronicDensityOfStates.spin_channel, OUT_KEY, '.spin_channel'
+)
+add_mapping_annotation(variables.Energy2.m_def, OUT_KEY, '.@')
 
 
-class Energy2(variables.Energy2):
-    add_mapping_annotation(
-        variables.Energy2.points, OUT_KEY, '.energies', unit='hartree'
-    )
+# variables.Energy2
+add_mapping_annotation(variables.Energy2.points, OUT_KEY, '.energies', unit='hartree')
 
 
-class Simulation(general.Simulation):
-    add_mapping_annotation(general.Simulation.program, OUT_KEY, '.@')
-    add_mapping_annotation(
-        model_method.DFT.m_def,
-        OUT_KEY,
-        '.geometry_optimization || molecular_dynamics || .single_point',
-    )
-    add_mapping_annotation(
-        general.Simulation.model_system,
-        OUT_KEY,
-        (
-            'get_configurations',
-            ['.geometry_optimization.step || molecular_dynamics.step || .single_point'],
-        ),
-    )
-    add_mapping_annotation(
-        general.Simulation.outputs,
-        OUT_KEY,
-        '.geometry_optimization.step|| molecular_dynamics.step || .single_point',
-    )
+# general.Simulation
+add_mapping_annotation(general.Simulation.program, OUT_KEY, '.@')
+add_mapping_annotation(
+    model_method.DFT.m_def,
+    OUT_KEY,
+    '.geometry_optimization || molecular_dynamics || .single_point',
+)
+add_mapping_annotation(
+    general.Simulation.model_system,
+    OUT_KEY,
+    (
+        'get_configurations',
+        ['.geometry_optimization.step || molecular_dynamics.step || .single_point'],
+    ),
+)
+add_mapping_annotation(
+    general.Simulation.outputs,
+    OUT_KEY,
+    '.geometry_optimization.step|| molecular_dynamics.step || .single_point',
+)
 
 
-class SCFSteps(outputs.SCFSteps):
-    add_mapping_annotation(
-        outputs.SCFSteps.delta_energies_total, OUT_KEY, '.delta_energies_total'
-    )
-    add_mapping_annotation(
-        outputs.SCFSteps.code_specific_quantities, OUT_KEY, '.code_specific_quantities'
-    )
+# outputs.SCFSteps
+add_mapping_annotation(
+    outputs.SCFSteps.delta_energies_total, OUT_KEY, '.delta_energies_total'
+)
+add_mapping_annotation(
+    outputs.SCFSteps.code_specific_quantities, OUT_KEY, '.code_specific_quantities'
+)
 
 
 add_mapping_annotation(general.Simulation.m_def, OUT_KEY, '@')
