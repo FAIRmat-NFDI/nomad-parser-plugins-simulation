@@ -1,6 +1,4 @@
-from nomad.datamodel.metainfo.annotations import Mapper
 from nomad.metainfo import SchemaPackage
-from nomad_file_parser.mapping_parser import MAPPING_ANNOTATION_KEY
 from nomad_simulations.schema_packages import (
     atoms_state,
     general,
@@ -50,26 +48,9 @@ add_mapping_annotation(
 #     ).update(dict(win=Mapper(mapper='.m')))
 
 
-class AtomsState(model_system.AtomsState):
-    model_system.AtomsState.chemical_symbol.m_annotations.setdefault(
-        MAPPING_ANNOTATION_KEY, {}
-    ).update(dict(wout=Mapper(mapper='.@')))
-
-    # model_system.AtomsState.orbitals_state.m_annotations.setdefault(
-    #     MAPPING_ANNOTATION_KEY, {}
-    # ).update(dict(win=Mapper(mapper=('get_orbitals_state', ['.projection[1]']))))
-
-
-class AtomicCell(model_system.Representation):
-    model_system.Representation.lattice_vectors.m_annotations.setdefault(
-        MAPPING_ANNOTATION_KEY, {}
-    ).update(
-        dict(
-            wout=Mapper(
-                mapper=('get_lattice_vectors', ['lattice_vectors']), unit='angstrom'
-            )
-        )
-    )
+# model_system.AtomsState.orbitals_state.m_annotations.setdefault(
+#     MAPPING_ANNOTATION_KEY, {}
+# ).update(dict(win=Mapper(mapper=('get_orbitals_state', ['.projection[1]']))))
 
 
 # model_system.Representation
