@@ -16,3 +16,8 @@ particular:
   identity (reactive / alchemical simulations). Enforced by
   `tests/parsers/common.py::assert_identity_populated_once`.
 - Put shared test assertions in `tests/parsers/common.py`, not in new files.
+- In `schema_packages`, register mapping annotations with module-level
+  `add_mapping_annotation` calls on the `nomad-simulations` definitions, grouped
+  under a comment naming the section. Do not wrap them in a subclass: a subclass
+  without quantities or subsections of its own still registers as a section in
+  the metainfo.
