@@ -25,6 +25,7 @@ from nomad_simulations.schema_packages.workflow.geometry_optimization import (
 )
 from nomad_simulations.schema_packages.workflow.single_point import SinglePointMethod
 
+from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     write_parsed_blocks,
@@ -371,7 +372,7 @@ class OutcarParser(MappingTextParser):
             ]
         )
 
-    def get_data(self, source: Any, **kwargs) -> Any:
+    def get_value(self, source: Any, **kwargs) -> Any:
         if isinstance(source, dict) and source.get('value') is not None:
             return source['value']
         path = kwargs.get('path')
@@ -381,7 +382,7 @@ class OutcarParser(MappingTextParser):
         return parser.get_data(source)
 
     def get_forces(self, source: Any) -> dict[str, Any]:
-        value = self.get_data(source, path='.positions_forces | [1]')
+        value = self.get_value(source, path='.positions_forces | [1]')
         if value is None:
             return {}
         return dict(forces=value, npoints=len(value), rank=[3])
@@ -504,7 +505,7 @@ class OutcarParser(MappingTextParser):
             species = species.tolist()
         if len(ions) != len(species):
             return []
-        atoms = []
+        atoms: list[dict[str, str]] = []
         for n_ions, species_info in zip(ions, species):
             if (
                 not isinstance(species_info, str)
@@ -537,6 +538,7 @@ class OutcarArchiveWriter(ArchiveWriter):
         ]
 
     def _build_workflow(self, parameters: dict[str, Any]):
+        workflow: GeometryOptimization | SinglePoint
         nsw = parameters.get('NSW')
         ibrion = -1 if nsw == 0 else parameters.get('IBRION', -1)
 
@@ -552,7 +554,7 @@ class OutcarArchiveWriter(ArchiveWriter):
 
         workflow = GeometryOptimization()
         workflow.method = GeometryOptimizationMethod()
-        convergence_targets = []
+        convergence_targets: list[EnergyConvergenceTarget | ForceConvergenceTarget] = []
         threshold = parameters.get('EDIFFG')
         if threshold is not None:
             if threshold > 0:
@@ -578,12 +580,14 @@ class OutcarArchiveWriter(ArchiveWriter):
         return workflow
 
     def write_to_archive(self) -> None:
+        mainfile, archive = require_archive_inputs(self, 'VASP archive writing')
+
         # set up archive parser
         archive_data_parser = VASPMetainfoParser(logger=self.logger)
         archive_data = Simulation(program=Program(name='VASP'))
 
         # assign simulation section to archive data
-        self.archive.data = archive_data
+        archive.data = archive_data
 
         archive_data_parser.data_object = archive_data
         archive_data_parser.annotation_key = vasp.OUTCAR_KEY
@@ -591,30 +595,30 @@ class OutcarArchiveWriter(ArchiveWriter):
         # set up outcar parser
         source_parser = OutcarParser(logger=self.logger)
         source_parser.text_parser = OutcarTextParser()
-        source_parser.filepath = self.mainfile
+        source_parser.filepath = mainfile
 
         # convert
         source_parser.convert(archive_data_parser)
 
         # assign simulation section to archive data
-        self.archive.data = archive_data_parser.data_object
-        self.archive.workflow2 = self._build_workflow(
+        archive.data = archive_data_parser.data_object
+        archive.workflow2 = self._build_workflow(
             source_parser.data.get('parameters', {})
         )
 
         # parse CHGCAR
         archive_data_parser.annotation_key = vasp.CHGCAR_KEY
         chgcar_parser = CHGCARParser(logger=self.logger)
-        chgcar_parser.filepath = self.mainfile
+        chgcar_parser.filepath = mainfile
         chgcar_parser.convert(archive_data_parser)
 
         # parse DOSCAR
         archive_data_parser.annotation_key = vasp.DOSCAR_KEY
         doscar_parser = DOSCARParser(logger=self.logger)
-        doscar_parser.filepath = self.mainfile
+        doscar_parser.filepath = mainfile
         doscar_parser.convert(archive_data_parser)
 
-        write_parsed_blocks(self.archive, [source_parser.data_object])
+        write_parsed_blocks(archive, [source_parser.data_object])
 
         # close file handles
         archive_data_parser.close()

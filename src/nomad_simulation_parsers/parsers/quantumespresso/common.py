@@ -12,14 +12,10 @@ def str_to_profiling(
     val_in: str,
 ) -> tuple[list[str], list[str], list[str], list[float], list[float], list[int]]:
     sections = val_in.strip().split('\n\n')
-    caller, category, function, cpu_time, wall_time, calls = (
-        [],
-        [],
-        [],
-        [],
-        [],
-        [],
-    )
+    caller, category, function = [], [], []
+    cpu_time: list[float] = []
+    wall_time: list[float] = []
+    calls: list[int] = []
     section_pattern = re.compile(r'(?:Called by ([\S\s]+?):|([\S\s]+?) routines)')
     function_pattern = re.compile(r'(\S+)\s*:')
     cpu_time_pattern = re.compile(
@@ -66,12 +62,12 @@ def str_to_profiling(
                     ]
                 )
             )
-            res = calls_pattern.search(sub_section)
-            calls.append(0 if res is None else int(res.group(1)))
+            call_count = calls_pattern.search(sub_section)
+            calls.append(0 if call_count is None else int(call_count.group(1)))
     return caller, category, function, cpu_time, wall_time, calls
 
 
-def str_to_dispersion(val_in: str) -> dict[dict[str, float]]:
+def str_to_dispersion(val_in: str) -> dict[str, dict[str, float]]:
     val = [v.split() for v in val_in]
     return {v[0].strip(): {'vdw_radius': float(v[1]), 'C_6': float(v[2])} for v in val}
 

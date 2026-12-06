@@ -3,6 +3,7 @@ import re
 from typing import Any
 
 import numpy as np
+import pint
 from nomad.datamodel import EntryArchive
 from nomad.parsing.parser import MatchingParser
 from nomad.units import ureg
@@ -48,6 +49,10 @@ from nomad_simulation_parsers.parsers.lammps.trajectory_parsers import (
     TrajParsers,
     XYZTrajParser,
 )
+from nomad_simulation_parsers.parsers.utils.archive import (
+    require_archive,
+    require_archive_inputs,
+)
 from nomad_simulation_parsers.parsers.utils.mdanalysisparser import MDAnalysisParser
 from nomad_simulation_parsers.parsers.utils.mdparserutils import MDParser
 from nomad_simulation_parsers.parsers.utils.molecular_hierarchy import (
@@ -90,8 +95,11 @@ class LammpsArchiveWriter(MDParser):
         Echoed ``units`` commands and runtime ``Unit style`` records must agree.
         Missing, reduced, conflicting, or unsupported styles raise ``ValueError``.
         """
+        mainfile = self.mainfile
+        if mainfile is None:
+            raise RuntimeError('Resolving LAMMPS units requires a mainfile')
         unit_reader = LogParser()
-        unit_reader.mainfile = self.mainfile
+        unit_reader.mainfile = mainfile
         try:
             declared_units = unit_reader.get('units') or []
         finally:
@@ -101,7 +109,7 @@ class LammpsArchiveWriter(MDParser):
             declared_units = [declared_units]
         runtime_units = []
         runtime_pattern = re.compile(r'^\s*Unit\s+style\s*:\s*([A-Za-z]+)\b', re.I)
-        with open(self.mainfile, encoding='utf-8', errors='replace') as source:
+        with open(mainfile, encoding='utf-8', errors='replace') as source:
             for line in source:
                 match = runtime_pattern.match(line)
                 if match:
@@ -133,7 +141,7 @@ class LammpsArchiveWriter(MDParser):
             raise ValueError(f'Unsupported LAMMPS unit style: {unit_style}.')
         return unit_style
 
-    def apply_unit(self, value: Any, unit: str) -> float:
+    def apply_unit(self, value: Any, unit: str) -> np.ndarray | pint.Quantity:
         if not hasattr(value, 'units'):
             value = value * self._log_parser.units.get(unit, 1)
         return value
@@ -197,6 +205,8 @@ class LammpsArchiveWriter(MDParser):
                 ]
 
         atom_ids = self._trajectory_atom_ids() if has_trajectory else None
+        if self._resolved_unit_style is None:
+            raise RuntimeError('LAMMPS unit style must be resolved before parsing.')
         method = build_force_field(
             self._log_parser,
             self._data_parser,
@@ -207,7 +217,7 @@ class LammpsArchiveWriter(MDParser):
         if method is not None or has_trajectory:
             simulation.model_method.append(method or ModelMethod())
 
-    def _source_trajectory_step(self, frame_index: int) -> int | None:
+    def _source_trajectory_step(self, frame_index: int) -> int | None:  # noqa: PLR0911
         """Return a LAMMPS step ID when the frame reader exposes one."""
         if len(self.traj_parsers._parsers) != 1:
             return None
@@ -217,6 +227,8 @@ class LammpsArchiveWriter(MDParser):
         ):
             return None
         raw_step = reader.get_step(frame_index)
+        if raw_step is None:
+            return None
         try:
             step = float(raw_step)
         except (TypeError, ValueError):
@@ -253,7 +265,7 @@ class LammpsArchiveWriter(MDParser):
 
         def _get_quantity_with_units(
             traj_n: int, quantity: str, unit: str
-        ) -> np.ndarray | None:
+        ) -> np.ndarray | pint.Quantity | None:
             """Get lattice vectors, velocities with units applied."""
             data = self.traj_parsers.eval(f'get_{quantity}', traj_n)
             if data is not None:
@@ -494,7 +506,7 @@ class LammpsArchiveWriter(MDParser):
             self.logger.warning('No readable trajectory or input data file found.')
             return
 
-        read_data_commands = []
+        read_data_commands: list[str] = []
         for log_parser in (self._log_parser, self._aux_log_parser):
             commands = log_parser.get('read_data') or []
             read_data_commands.extend(
@@ -701,7 +713,9 @@ class LammpsArchiveWriter(MDParser):
         if raw_forces is None:
             return
         forces = self.apply_unit(raw_forces, 'force')
-        values = np.asarray(forces.magnitude)
+        values = np.asarray(
+            forces.magnitude if isinstance(forces, pint.Quantity) else forces
+        )
         if values.shape != (system.n_particles, 3) or not np.isfinite(values).all():
             self.logger.warning(
                 'Skipping LAMMPS force array with inconsistent particle shape.'
@@ -748,14 +762,15 @@ class LammpsArchiveWriter(MDParser):
             and steps[0] == 0
             and all(earlier < later for earlier, later in zip(steps, steps[1:]))
         )
+        workflow = require_archive(self, 'Storing LAMMPS thermo data').workflow2
         timestep = (
-            self.archive.workflow2.method.integration_timestep
-            if isinstance(self.archive.workflow2, MolecularDynamics)
+            workflow.method.integration_timestep
+            if isinstance(workflow, MolecularDynamics)
             else None
         )
         output_type = (
             TrajectoryOutputs
-            if isinstance(self.archive.workflow2, MolecularDynamics)
+            if isinstance(workflow, MolecularDynamics)
             else WorkflowOutputs
         )
         energy_unit = units['energy']
@@ -847,7 +862,9 @@ class LammpsArchiveWriter(MDParser):
         # runtime-only "Unit style" records when no command is echoed.
         if self._resolved_unit_style is None:
             raise RuntimeError('LAMMPS unit style must be resolved before parsing.')
-        self.archive.workflow2 = MolecularDynamics(
+        require_archive(
+            self, 'Parsing the LAMMPS workflow'
+        ).workflow2 = MolecularDynamics(
             method=build_md_method(settings, get_unit(self._resolved_unit_style)),
         )
 
@@ -931,6 +948,8 @@ class LammpsArchiveWriter(MDParser):
             """Create parser for custom or atom LAMMPS dump formats."""
             custom_options = None
             if file_type == 'custom':
+                if dump_commands is None:
+                    raise ValueError('A custom LAMMPS dump needs its dump command.')
                 custom_options = dump_commands[index][5:]
                 # Convert unwrapped coordinates (xu, yu, zu) to regular (x, y, z)
                 custom_options = [
@@ -956,8 +975,9 @@ class LammpsArchiveWriter(MDParser):
                 # MDAnalysis is necessary to calculate rdf and atomsgroup
                 if index == 0:
                     self._mdanalysistraj_parser = traj_parser
-                traj_parser = TrajParser()
-                traj_parser.mainfile = traj_file
+                fallback_parser = TrajParser()
+                fallback_parser.mainfile = traj_file
+                return fallback_parser
 
             return traj_parser
 
@@ -1022,16 +1042,21 @@ class LammpsArchiveWriter(MDParser):
         return parsers
 
     def _parse_content_sections(self) -> None:
-        self.parse_system(self.archive.data)
-        if self.archive.data.model_method and self.archive.data.model_system:
-            method = self.archive.data.model_method[-1]
+        archive = require_archive(self, 'Parsing LAMMPS content')
+        self.parse_system(archive.data)
+        if archive.data.model_method and archive.data.model_system:
+            method = archive.data.model_method[-1]
             if isinstance(method, ForceField):
+                if self._resolved_unit_style is None:
+                    raise RuntimeError(
+                        'LAMMPS unit style must be resolved before parsing.'
+                    )
                 attach_particle_parameters(
                     method,
                     self._log_parser,
                     self._data_parser,
                     self._trajectory_atom_ids(),
-                    self.archive.data.model_system[0].particle_states,
+                    archive.data.model_system[0].particle_states,
                     get_unit(self._resolved_unit_style),
                 )
 
@@ -1039,13 +1064,14 @@ class LammpsArchiveWriter(MDParser):
         # self.parse_input(self.archive.data)
 
     def write_to_archive(self) -> None:
+        mainfile, archive = require_archive_inputs(self, 'LAMMPS archive writing')
         self._bond_list = None
         self._trajectory_frame_count = 0
         self._resolved_unit_style = self._require_physical_unit_style()
-        self.archive.data = Simulation(program=Program(name='LAMMPS'))
+        archive.data = Simulation(program=Program(name='LAMMPS'))
         # LAMMPS mainfile is the main log file
-        self.basename = os.path.basename(self.mainfile)
-        self.basedir = os.path.dirname(self.mainfile)
+        self.basename = os.path.basename(mainfile)
+        self.basedir = os.path.dirname(mainfile)
 
         # Configure all parsers (loggers, units, etc.)
         self._configure_parsers()
@@ -1055,16 +1081,16 @@ class LammpsArchiveWriter(MDParser):
 
         # Set up and parse trajectory files
         parsers = self._parse_trajectory_files()
-        self.parse_workflow(self.archive.data)
-        self.parse_method(self.archive.data)
+        self.parse_workflow(archive.data)
+        self.parse_method(archive.data)
 
         # Parse system, method, parameters, thermodynamic data, etc.
         if parsers:
             self._parse_content_sections()
         else:
-            self._parse_input_structure(self.archive.data)
+            self._parse_input_structure(archive.data)
 
-        self.parse_thermodynamic_data(self.archive.data)
+        self.parse_thermodynamic_data(archive.data)
 
         # Close all parser instances
         self._mdanalysistraj_parser.close()
@@ -1084,7 +1110,7 @@ class LammpsParser(MatchingParser):
         self,
         mainfile: str,
         archive: EntryArchive,
-        logger: BoundLogger = None,
+        logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] = {},
     ) -> None:
         self.archive_writer.write(mainfile, archive, logger, child_archives)

@@ -139,14 +139,15 @@ class MDAnalysisParser(FileParser):
 
         return bead_groups
 
-    def parse(self, quantity_key: str = None, **kwargs):
+    def parse(self, quantity_key: str | None = None, **kwargs) -> None:
         if self._results is None:
             self._results: dict[str, Any] = dict()
 
-        if not self.universe:
+        universe = self.universe
+        if not universe:
             return
 
-        atoms = list(self.universe.atoms)
+        atoms = list(universe.atoms)
 
         name_map = {'mass': 'masses'}
         unit_map = {'mass': ureg.amu, 'charge': ureg.elementary_charge}
@@ -180,16 +181,16 @@ class MDAnalysisParser(FileParser):
 
         # Fallbacks/substitutions for missing atom info
         substitutions = [
-            ('names', lambda: ['CGX'] * self.universe.atoms.n_atoms),
+            ('names', lambda: ['CGX'] * universe.atoms.n_atoms),
             (
                 'moltypes',
                 lambda: (
                     self.get_fragtypes()
-                    if hasattr(self.universe.atoms, 'fragments')
+                    if hasattr(universe.atoms, 'fragments')
                     else None
                 ),
             ),
-            ('molnums', lambda: getattr(self.universe.atoms, 'fragindices', None)),
+            ('molnums', lambda: getattr(universe.atoms, 'fragindices', None)),
             ('resnames', lambda: self._results['atoms_info'].get('resids')),
             ('names', lambda: self._results['atoms_info'].get('types')),
             ('elements', lambda: self._results['atoms_info'].get('names')),
@@ -203,8 +204,8 @@ class MDAnalysisParser(FileParser):
                 except Exception:
                     continue
 
-        self._results['n_particles'] = self.universe.atoms.n_atoms
-        self._results['n_frames'] = len(self.universe.trajectory)
+        self._results['n_particles'] = universe.atoms.n_atoms
+        self._results['n_frames'] = len(universe.trajectory)
 
     def get_fragtypes(self):
         """Assign one type label to fragments with matching ordered topology."""
@@ -365,7 +366,7 @@ class MDAnalysisParser(FileParser):
         max_rdf_dist = rdf_pair_params.max_rdf_dist
         exclusion_block = rdf_pair_params.exclusion_block
 
-        rdf_results_tmp = {
+        rdf_results_tmp: dict[str, list[Any]] = {
             'types': [],
             'variables_name': [],
             'bins': [],

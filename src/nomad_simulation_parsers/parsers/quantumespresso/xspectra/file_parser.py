@@ -10,8 +10,8 @@ from ..common import (
 )
 
 
-def to_val(val_in: str) -> bool | str:
-    val = [v.strip().lower() for v in val_in.strip().split(':')]
+def to_val(val_in: str) -> list[str | bool]:
+    val: list[str | bool] = [v.strip().lower() for v in val_in.strip().split(':')]
     val[1] = val[1] == 'true' if val[1] in ['true', 'false'] else val[1]
     return val
 

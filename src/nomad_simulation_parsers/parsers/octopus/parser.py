@@ -2,6 +2,7 @@ import os
 from typing import Any
 
 import numpy as np
+from ase import Atoms
 from ase.io import read
 from nomad.datamodel import EntryArchive
 from nomad.parsing.parser import MatchingParser
@@ -11,10 +12,12 @@ from nomad_file_parser.mapping_parser import MetainfoParser, TextParser
 from nomad_simulations.schema_packages.general import Program, Simulation
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     write_parsed_blocks,
 )
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import octopus
 
 from .file_parser import EigenvalueParser, InfoParser, InpParser, LogParser, OutParser
@@ -209,7 +212,7 @@ class OctopusMainfileParser(TextParser):
         ev=ureg.eV, hartree=ureg.hartree, angstrom=ureg.angstrom, bohr=ureg.bohr
     )
     _info = None
-    _initial_system = None
+    _initial_system: dict[str, Any] | None = None
 
     def init_parser(self):
         self._info = None
@@ -249,7 +252,7 @@ class OctopusMainfileParser(TextParser):
         self._info.update(dict(energyunit=energyunit, lengthunit=lengthunit))
         return self._info
 
-    def get_header(self, header: list[list[str]]) -> dict[str, str]:
+    def get_header(self, header: dict[str, list[list[str]]]) -> dict[str, str]:
         return {key: val for key, val in header.get('options', [])}
 
     def get_xc_functionals(self, theory_level: dict[str, Any]) -> list[str]:
@@ -261,11 +264,12 @@ class OctopusMainfileParser(TextParser):
         else:
             # we try to resolve from output string
             for key in ['exchange', 'correlation']:
-                val = theory_level.get(key, None)
-                name, number = self._xc_functionals.get(val, (None, 0))
-                if name is not None:
-                    xc_functionals.append(name.upper())
-                    xc_int_sum += number
+                val = theory_level.get(key)
+                if val is None or (functional := self._xc_functionals.get(val)) is None:
+                    continue
+                name, number = functional
+                xc_functionals.append(name.upper())
+                xc_int_sum += number
             # get it from log
             diff = xc_functional - xc_int_sum
             if diff > 0:
@@ -283,12 +287,12 @@ class OctopusMainfileParser(TextParser):
         return xc_functionals
 
     @property
-    def initial_system(self) -> dict[str, Any]:  # noqa: PLR0912
+    def initial_system(self) -> dict[str, Any] | None:  # noqa: PLR0912, PLR0915
         if self._initial_system is not None:
             return self._initial_system
 
         self._initial_system = {}
-        atoms = None  # Initialize atoms to None for all paths
+        atoms: Atoms | None = None
         symbols, coordinates = self.log_parser.get_coordinates()
         if len(coordinates) == 0:
             # get if from inp
@@ -311,10 +315,11 @@ class OctopusMainfileParser(TextParser):
                     continue
                 for fformat in fformats:
                     try:
-                        atoms = read(filepath, format=fformat)
+                        _atoms = read(filepath, format=fformat)
                     except Exception:
                         continue
-                    if atoms is not None:
+                    if isinstance(_atoms, Atoms):
+                        atoms = _atoms
                         break
                 if atoms is not None:
                     symbols = atoms.get_chemical_symbols()
@@ -327,7 +332,7 @@ class OctopusMainfileParser(TextParser):
 
         if len(coordinates) == 0:
             self.logger.error('Error parsing atom positions and labels.')
-            return
+            return None
 
         cell = self.data.get('grid', {}).get('cell')
         if cell is not None:
@@ -390,6 +395,8 @@ class OctopusMainfileParser(TextParser):
             try:
                 atoms = read(path, format='xyz')
             except Exception:
+                atoms = None
+            if not isinstance(atoms, Atoms):
                 unreadable_paths.append(path)
                 continue
             systems.append(
@@ -406,7 +413,7 @@ class OctopusMainfileParser(TextParser):
             )
         return systems
 
-    def get_outputs(self, sources: list[dict[str]]) -> list[dict[str, Any]]:
+    def get_outputs(self, sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
         outputs = []
         # for source in [s for ss in sources for s in ss]:
         for source in sources:
@@ -439,9 +446,9 @@ class OctopusEigenvalueParser(TextParser):
             else None
         )
         reference_energy = fermi.to(self.unit) if fermi is not None else None
-        kpts, eigs, occs = list(zip(*[e for e in source if e is not None]))
-        eigs = np.transpose(eigs, axes=(2, 0, 1))
-        occs = np.transpose(occs, axes=(2, 0, 1))
+        kpts, energies, occupations = list(zip(*[e for e in source if e is not None]))
+        eigs = np.transpose(energies, axes=(2, 0, 1))
+        occs = np.transpose(occupations, axes=(2, 0, 1))
         return [
             dict(
                 eigenvalues=eig * self.unit,
@@ -490,41 +497,44 @@ class OctopusArchiveWriter(ArchiveWriter):
     eigenvalues_parser = OctopusEigenvalueParser(text_parser=EigenvalueParser())
 
     def write_to_archive(self) -> None:
+        mainfile, archive = require_archive_inputs(self, 'Octopus archive writing')
+
         self.mainfile_parser.logger = self.logger
         self.archive_parser.logger = self.logger
         self.info_parser.logger = self.logger
         self.eigenvalues_parser.logger = self.logger
-        self.mainfile_parser.filepath = self.mainfile
+        self.mainfile_parser.filepath = mainfile
         # initialize auxiliary file parsers
         self.mainfile_parser.init_parser()
-        self.archive.data = Simulation(program=Program(name='Octopus'))
+        archive.data = Simulation(program=Program(name='Octopus'))
 
-        self.archive_parser.data_object = self.archive.data
+        self.archive_parser.data_object = archive.data
         self.archive_parser.annotation_key = octopus.OUT_KEY
 
         self.mainfile_parser.convert(self.archive_parser)
 
-        maindir = os.path.dirname(self.mainfile)
+        maindir = os.path.dirname(mainfile)
 
         # read quantities from info file
         self.info_parser.filepath = os.path.join(maindir, 'static/info')
         # pass the energy unit
-        energy_unit = self.mainfile_parser._units_mapping.get(
-            self.mainfile_parser.info.get('energyunit')
-        )
-        self.info_parser.unit = energy_unit
+        energy_unit_name = self.mainfile_parser.info.get('energyunit', '').lower()
+        energy_unit = self.mainfile_parser._units_mapping.get(energy_unit_name)
+        if energy_unit:
+            self.info_parser.unit = energy_unit
         self.archive_parser.annotation_key = octopus.INFO_KEY
         self.info_parser.convert(self.archive_parser, update_mode='merge@-1')
 
         # read eigenvalues from eigenvalues file
         self.eigenvalues_parser.filepath = os.path.join(maindir, 'static/eigenvalues')
         # pass the energy unit
-        self.eigenvalues_parser.unit = energy_unit
+        if energy_unit:
+            self.eigenvalues_parser.unit = energy_unit
         self.archive_parser.annotation_key = octopus.EIGENVALUES_KEY
         self.eigenvalues_parser.convert(self.archive_parser, update_mode='merge@-1')
 
         write_parsed_blocks(
-            self.archive,
+            archive,
             [
                 self.mainfile_parser.data_object,
                 self.info_parser.data_object,
@@ -548,7 +558,9 @@ class OctopusParser(MatchingParser):
         self,
         mainfile: str,
         archive: EntryArchive,
-        logger: BoundLogger,
-        child_archives: dict[str, EntryArchive] = {},
+        logger: BoundLogger | None = None,
+        child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
-        self.archive_writer.write(mainfile, archive, logger, child_archives)
+        self.archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )

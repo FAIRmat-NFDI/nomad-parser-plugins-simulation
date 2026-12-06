@@ -153,14 +153,23 @@ def _one_frequency(dumps: list[list[str | int | None]], kind: str) -> int | None
     return frequencies.pop() if len(frequencies) == 1 else None
 
 
+def _three_numbers(tokens: list[str]) -> tuple[float, float, float] | None:
+    """Return start, end and damping, or None unless all three are numbers."""
+    if len(tokens) != N_CONTROL_VALUES:
+        return None
+    start, end, damping = (_number(token) for token in tokens)
+    if start is None or end is None or damping is None:
+        return None
+    return start, end, damping
+
+
 def _control_values(fix: list[str], keyword: str) -> tuple[float, float, float] | None:
     if keyword not in fix[3:]:
         return None
     i = fix.index(keyword, 3)
     if i + 3 >= len(fix):
         return None
-    values = tuple(_number(value) for value in fix[i + 1 : i + 4])
-    return values if all(value is not None for value in values) else None
+    return _three_numbers(fix[i + 1 : i + 4])
 
 
 def _add_temperature_control(
@@ -189,17 +198,13 @@ def _add_temperature_control(
             thermostat.temperature_profile = 'constant'
             thermostat.reference_temperature = temperature * units['temperature']
     else:
-        temperature = (
+        temperature_control = (
             _control_values(fix, 'temp')
             if operation_name in ('nvt', 'npt')
-            else tuple(_number(value) for value in fix[3:6])
+            else _three_numbers(fix[3:6])
         )
-        if (
-            temperature is not None
-            and len(temperature) == N_CONTROL_VALUES
-            and all(value is not None for value in temperature)
-        ):
-            start, end, damping = temperature
+        if temperature_control is not None:
+            start, end, damping = temperature_control
             if units.get('temperature') is not None:
                 if start == end:
                     thermostat.temperature_profile = 'constant'

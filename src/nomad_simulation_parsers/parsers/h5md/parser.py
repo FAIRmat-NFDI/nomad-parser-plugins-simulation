@@ -10,6 +10,8 @@ from nomad.utils import get_logger
 from nomad_file_parser.mapping_parser import HDF5Parser, MetainfoParser, Path
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.parsers.utils.mdparserutils import MDParser
 from nomad_simulation_parsers.schema_packages import h5md
 
@@ -48,7 +50,10 @@ class H5MDH5Parser(HDF5Parser):
         return self.get_source(source, path_segments[1])
 
     def map_value(
-        self, source: dict[str, Any], key: str = None, enum_spec: str = None
+        self,
+        source: dict[str, Any],
+        key: str | None = None,
+        enum_spec: str | None = None,
     ) -> Any:
         if key is None or not source:
             return None
@@ -57,7 +62,7 @@ class H5MDH5Parser(HDF5Parser):
 
         enum_map = {'upper': str.upper, 'lower': str.lower}
 
-        if enum_spec in enum_map and isinstance(value, str):
+        if enum_spec is not None and enum_spec in enum_map and isinstance(value, str):
             return enum_map[enum_spec](value)
 
         return value
@@ -70,10 +75,7 @@ class H5MDH5Parser(HDF5Parser):
             source = self.get_source(self.data, kwargs['path'])
 
         particles_group = source.get('particles_group', {})
-
-        source = list(group for group in particles_group.values())
-
-        return source
+        return list(particles_group.values())
 
     def get_traj_data(self, source: dict[str, Any]) -> list[dict[str, Any]]:
         positions = self.get_source(source, 'position')
@@ -117,7 +119,7 @@ class H5MDH5Parser(HDF5Parser):
         return traj_data
 
     def get_step_data(self, data: dict[str, Any], step: int) -> dict[str, Any]:
-        step_data = {}
+        step_data: dict[str, Any] = {}
         value = self.get_value('value', data)
         steps = self.get_value('step', data)
         if value is None or steps is None:
@@ -129,7 +131,8 @@ class H5MDH5Parser(HDF5Parser):
         return step_data
 
     def get_cell_data(self, source: dict[str, Any]) -> dict[str, Any]:
-        if not source.get('step'):
+        step = source.get('step')
+        if not step:
             return {}
         particles = self.data.get('particles', {}).get('all')
         if particles is None:
@@ -138,12 +141,12 @@ class H5MDH5Parser(HDF5Parser):
         source_paths = [
             ('lattice_vectors', 'box.edges'),
         ]
-        system_data = {}
+        system_data: dict[str, Any] = {}
         for name, path in source_paths:
             data = self.get_source(particles, path)
             if not data:
                 continue
-            step_data = self.get_step_data(data, source.get('step'))
+            step_data = self.get_step_data(data, step)
             if not step_data:
                 continue
             system_data.setdefault('time', step_data['time'])
@@ -183,9 +186,9 @@ class H5MDH5Parser(HDF5Parser):
             return []
 
         source_data = self.get_source(self.data, kwargs['path'])
-        if kwargs.get('func'):
+        if func := kwargs.get('func'):
             try:
-                source_data = kwargs.get('func')(source_data)
+                source_data = func(source_data)
             except Exception:
                 self.logger.warning(
                     'Error applying function to get top level system quantity, '
@@ -196,9 +199,9 @@ class H5MDH5Parser(HDF5Parser):
         return source_data
 
     def get_output_steps(self, source: dict[str, Any]) -> list[dict[str, Any]]:
-        output_steps = {}
+        output_steps: dict[int, Any] = {}
 
-        def get_steps(dct: dict[str, Any]) -> dict[str, Any]:
+        def get_steps(dct: dict[str, Any]) -> dict[int, Any]:
             steps = self.get_value('step', dct)
             if steps is None:
                 return {}
@@ -211,7 +214,7 @@ class H5MDH5Parser(HDF5Parser):
             return {step: times[n] for n, step in enumerate(steps)}
 
         def get_observable_steps(
-            source: dict[str, Any], output_steps: dict[str, Any]
+            source: dict[str, Any], output_steps: dict[int, Any]
         ) -> list[dict[str, Any]]:
             for __, val in source.items():
                 observable_type = val.get('@type')
@@ -363,7 +366,11 @@ class H5MDH5Parser(HDF5Parser):
         return results
 
     def _process_observable_data(
-        self, result_dict: dict, data_dict: dict, data_type: str, type_filter: list
+        self,
+        result_dict: dict,
+        data_dict: dict,
+        data_type: str | None,
+        type_filter: list,
     ) -> None:
         """Helper method to consistently process observable data."""
         for key in data_dict.keys():
@@ -484,7 +491,7 @@ class H5MDH5Parser(HDF5Parser):
 
 
 class H5MDArchiveWriter(MDParser):
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         self.h5_parser: H5MDH5Parser = H5MDH5Parser()
         self.simulation_parser = H5MDMetainfoParser()
         self.simulation_parser.max_nested_level = 10
@@ -492,11 +499,13 @@ class H5MDArchiveWriter(MDParser):
         super().__init__(**kwargs)
 
     def write_to_archive(self) -> None:
+        mainfile, archive = require_archive_inputs(self, 'H5MD archive writing')
+
         self.h5_parser.logger = self.logger
         self.simulation_parser.logger = self.logger
         self.workflow_parser.logger = self.logger
         # create h5 parser
-        self.h5_parser.filepath = self.mainfile
+        self.h5_parser.filepath = mainfile
 
         trajectory_steps_data = Path(path='particles.all.position.step').get_data(
             self.h5_parser.data, default=[]
@@ -521,8 +530,8 @@ class H5MDArchiveWriter(MDParser):
             self.h5_parser.convert(self.workflow_parser)
 
             # assign simulation to archive data
-            self.archive.data = self.simulation_parser.data_object
-            self.archive.workflow2 = self.workflow_parser.data_object
+            archive.data = self.simulation_parser.data_object
+            archive.workflow2 = self.workflow_parser.data_object
         finally:
             # the h5 archive handle is shared across transformer calls; close
             # it exactly once, also when conversion fails
@@ -544,4 +553,6 @@ class H5MDParser(MatchingParser):
         logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
-        self.archive_writer.write(mainfile, archive, logger, child_archives or {})
+        self.archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives or {}
+        )

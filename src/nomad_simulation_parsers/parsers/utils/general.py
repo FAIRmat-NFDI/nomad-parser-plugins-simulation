@@ -7,26 +7,21 @@ import textwrap
 from collections.abc import Callable, Iterable
 from glob import glob
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import numpy as np
+from nomad.datamodel import EntryArchive, datamodel
 from nomad.datamodel.context import ServerContext
 from nomad.datamodel.datamodel import EntryMetadata
-
-try:
-    from nomad.datamodel.datamodel import ParsedBlock, SourceFile
-except ImportError:  # Compatibility with NOMAD versions without parsed-block metadata.
-    ParsedBlock = None
-    SourceFile = None
-
-if TYPE_CHECKING:
-    from nomad.datamodel import EntryArchive
-    from nomad_file_parser.text_parser import TextParser
-    from structlog.stdlib import (
-        BoundLogger,
-    )
-
 from nomad.utils import get_logger
+from nomad_file_parser.text_parser import TextParser
+from structlog.stdlib import BoundLogger
+
+# Compatibility with NOMAD versions without parsed-block metadata.
+ParsedBlock = getattr(datamodel, 'ParsedBlock', None)
+SourceFile = getattr(datamodel, 'SourceFile', None)
+if ParsedBlock is None or SourceFile is None:
+    ParsedBlock = SourceFile = None
 
 DEFAULT_LOGGER = get_logger(__name__)
 
@@ -35,7 +30,7 @@ OCCUPATION_THRESHOLD = 0.5  # Threshold for occupied vs unoccupied states
 
 
 def write_parsed_blocks(
-    archive: 'EntryArchive', text_parsers: 'Iterable[TextParser]'
+    archive: EntryArchive, text_parsers: Iterable[TextParser]
 ) -> None:
     """Write parsed text ranges to ``archive.metadata.source_files``.
 
@@ -432,7 +427,7 @@ def calculate_band_gap_from_occupations(
     eigenvalues_units = None
     if hasattr(eigenvalues, 'magnitude'):
         eigenvalues_values = eigenvalues.magnitude
-        eigenvalues_units = eigenvalues.units
+        eigenvalues_units = getattr(eigenvalues, 'units', None)
 
     # Convert to numpy arrays
     eigenvalues_arr = np.asarray(eigenvalues_values, dtype=float)
@@ -514,9 +509,9 @@ def search_files(pattern: str, basedir: str, **kwargs) -> list[str]:
 
 
 def log(
-    function: 'Callable' = None,
-    logger: 'BoundLogger' = DEFAULT_LOGGER,
-    exc_msg: str = None,
+    function: Callable[..., Any] | None = None,
+    logger: BoundLogger = DEFAULT_LOGGER,
+    exc_msg: str | None = None,
     exc_raise: bool = False,
     default: Any = None,
 ):

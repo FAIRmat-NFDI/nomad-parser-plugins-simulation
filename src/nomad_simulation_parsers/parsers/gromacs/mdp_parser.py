@@ -15,9 +15,12 @@ def str_to_input_parameters(block: str) -> dict[str, Any]:
         if match := re_scalar.match(val_n):
             parameters[match.group(1)] = match.group(2)
         elif match := re_array.match(val_n):
-            parameters.setdefault(match.group(1), [])
+            key = match.group(1)
+            array_values = parameters.setdefault(key, [])
+            if not isinstance(array_values, list):
+                raise ValueError(f'Parameter {key!r} is already defined as a scalar.')
             value = [to_float(v) for v in match.group(2).rstrip('}').split(',')]
-            parameters[match.group(1)].append(value[0] if len(value) == 1 else value)
+            array_values.append(value[0] if len(value) == 1 else value)
     return parameters
 
 
