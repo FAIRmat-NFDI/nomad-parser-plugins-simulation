@@ -161,10 +161,6 @@ add_mapping_annotation(
 add_mapping_annotation(general.Simulation.m_def, [GIPAW_OUT_KEY, GIPAW_XML_KEY], '@')
 
 
-class Simulation(general.Simulation):
-    pass
-
-
 try:
     m_package.__init_metainfo__()
 except Exception:

@@ -462,13 +462,12 @@ add_mapping_annotation(
 )
 
 
-class MolecularDynamicsResults(molecular_dynamics.MolecularDynamicsResults):
-    # TODO: XVG files can carry general thermodynamic time series beyond the
-    # free-energy dH/dλ data (which already routes to
-    # FreeEnergyCalculationParameters via XVG_KEY).  Add XVG_KEY annotations
-    # here once the relevant MolecularDynamicsResults quantities are defined in
-    # nomad-simulations (e.g. per-frame pressure, density, box dimensions).
-    pass
+# molecular_dynamics.MolecularDynamicsResults
+# TODO: XVG files can carry general thermodynamic time series beyond the
+# free-energy dH/dλ data (which already routes to
+# FreeEnergyCalculationParameters via XVG_KEY).  Add XVG_KEY annotations
+# here once the relevant MolecularDynamicsResults quantities are defined in
+# nomad-simulations (e.g. per-frame pressure, density, box dimensions).
 
 
 # molecular_dynamics.MolecularDynamics
