@@ -183,21 +183,19 @@ add_mapping_annotation(
 add_mapping_annotation(outputs.TotalForce.value, TPR_KEY, '.@')
 
 
-class Outputs(outputs.TrajectoryOutputs):
-    add_mapping_annotation(outputs.TrajectoryOutputs.step, [LOG_KEY, EDR_KEY], '.step')
-    add_mapping_annotation(
-        outputs.Outputs.total_energies, [LOG_KEY, EDR_KEY], '.energy'
-    )
-    add_mapping_annotation(
-        outputs.Outputs.model_system_ref, [LOG_KEY, EDR_KEY], '.system_ref'
-    )
-    add_mapping_annotation(outputs.Outputs.total_forces, TPR_KEY, '.forces')
-    add_mapping_annotation(outputs.TrajectoryOutputs.time, [LOG_KEY, EDR_KEY], '.time')
-    add_mapping_annotation(
-        outputs.TrajectoryOutputs.temperatures, [LOG_KEY, EDR_KEY], '.temperatures'
-    )
-    add_mapping_annotation(properties.Temperature.value, [LOG_KEY, EDR_KEY], '.value')
-    add_mapping_annotation(properties.Temperature.name, [LOG_KEY, EDR_KEY], '.name')
+# outputs.TrajectoryOutputs
+add_mapping_annotation(outputs.TrajectoryOutputs.step, [LOG_KEY, EDR_KEY], '.step')
+add_mapping_annotation(outputs.Outputs.total_energies, [LOG_KEY, EDR_KEY], '.energy')
+add_mapping_annotation(
+    outputs.Outputs.model_system_ref, [LOG_KEY, EDR_KEY], '.system_ref'
+)
+add_mapping_annotation(outputs.Outputs.total_forces, TPR_KEY, '.forces')
+add_mapping_annotation(outputs.TrajectoryOutputs.time, [LOG_KEY, EDR_KEY], '.time')
+add_mapping_annotation(
+    outputs.TrajectoryOutputs.temperatures, [LOG_KEY, EDR_KEY], '.temperatures'
+)
+add_mapping_annotation(properties.Temperature.value, [LOG_KEY, EDR_KEY], '.value')
+add_mapping_annotation(properties.Temperature.name, [LOG_KEY, EDR_KEY], '.name')
 
 
 # general.Simulation
@@ -211,8 +209,12 @@ add_mapping_annotation(
 # directly; they do not come from the Simulation-level TPR pass here.
 
 
-add_mapping_annotation(Outputs.m_def, [LOG_KEY, TPR_KEY], ('get_outputs', []))
-add_mapping_annotation(Outputs.m_def, EDR_KEY, ('get_outputs', ['.@']))
+add_mapping_annotation(
+    outputs.TrajectoryOutputs.m_def, [LOG_KEY, TPR_KEY], ('get_outputs', [])
+)
+add_mapping_annotation(
+    outputs.TrajectoryOutputs.m_def, EDR_KEY, ('get_outputs', ['.@'])
+)
 add_mapping_annotation(general.Simulation.m_def, [LOG_KEY, TPR_KEY, EDR_KEY], '@')
 
 
@@ -498,15 +500,15 @@ add_mapping_annotation(molecular_dynamics.MolecularDynamics.m_def, LOG_KEY, '@')
 #   avoids depending on from_dict's in-place sub-section update behaviour.
 # ParticleParametersContainer is populated through numerical_settings in the same
 # direct TPR pass.
-class ForceField(force_field.ForceField):
-    add_mapping_annotation(
-        force_field.ForceField.contributions,
-        TPR_KEY,
-        ('get_force_field_contributions', []),
-    )
+# force_field.ForceField
+add_mapping_annotation(
+    force_field.ForceField.contributions,
+    TPR_KEY,
+    ('get_force_field_contributions', []),
+)
 
 
-add_mapping_annotation(ForceField.m_def, [LOG_KEY, TPR_KEY], '@')
+add_mapping_annotation(force_field.ForceField.m_def, [LOG_KEY, TPR_KEY], '@')
 
 
 # force_field.ForceCalculations
