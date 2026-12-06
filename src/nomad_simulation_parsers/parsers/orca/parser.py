@@ -915,7 +915,7 @@ class OutParser(MappingTextParser):
         if threshold is None:
             return None
         return [
-            ForceConvergenceTarget(threshold=threshold[1], threshold_type='maximum'),
+            ForceConvergenceTarget(threshold=threshold, threshold_type='maximum'),
             # The normalizer checks against this.
             # We do not add `rms_gradient_tol` since the check will be wrong:
             # it will try to take RMS of `final_force_maximum` and complain.
