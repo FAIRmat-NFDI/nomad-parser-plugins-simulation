@@ -53,13 +53,15 @@ add_mapping_annotation(numerical_settings.KSpace.m_def, NETCDF_KEY, '.@')
 
 
 # outputs.ElectronicEigenvalues
-add_mapping_annotation(outputs.ElectronicEigenvalues.value, NETCDF_KEY, '.energies')
-add_mapping_annotation(outputs.ElectronicEigenvalues.value, OUT_KEY, '.energies')
+add_mapping_annotation(
+    outputs.ElectronicEigenvalues.value, [NETCDF_KEY, OUT_KEY], '.energies'
+)
 
 
 # outputs.ElectronicBandStructure
-add_mapping_annotation(outputs.ElectronicBandStructure.value, NETCDF_KEY, '.energies')
-add_mapping_annotation(outputs.ElectronicBandStructure.value, OUT_KEY, '.energies')
+add_mapping_annotation(
+    outputs.ElectronicBandStructure.value, [NETCDF_KEY, OUT_KEY], '.energies'
+)
 add_mapping_annotation(
     outputs.ElectronicBandStructure.highest_occupied,
     OUT_KEY,
@@ -122,8 +124,7 @@ add_mapping_annotation(
 )
 
 
-add_mapping_annotation(general.Simulation.m_def, OUT_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, NETCDF_KEY, '@')
+add_mapping_annotation(general.Simulation.m_def, [OUT_KEY, NETCDF_KEY], '@')
 
 
 try:

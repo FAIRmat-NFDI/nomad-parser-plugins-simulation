@@ -149,17 +149,16 @@ add_mapping_annotation(
     '.hyperfine_fermi_contact.atom',
 )
 add_mapping_annotation(
-    schema_package.Outputs.delta_g_paratec, GIPAW_OUT_KEY, '.delta_g_paratec'
+    schema_package.Outputs.delta_g_paratec,
+    [GIPAW_OUT_KEY, GIPAW_XML_KEY],
+    '.delta_g_paratec',
 )
 add_mapping_annotation(
-    schema_package.Outputs.delta_g_paratec, GIPAW_XML_KEY, '.delta_g_paratec'
+    schema_package.Outputs.delta_g, [GIPAW_OUT_KEY, GIPAW_XML_KEY], '.delta_g'
 )
-add_mapping_annotation(schema_package.Outputs.delta_g, GIPAW_OUT_KEY, '.delta_g')
-add_mapping_annotation(schema_package.Outputs.delta_g, GIPAW_XML_KEY, '.delta_g')
 
 
-add_mapping_annotation(general.Simulation.m_def, GIPAW_OUT_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, GIPAW_XML_KEY, '@')
+add_mapping_annotation(general.Simulation.m_def, [GIPAW_OUT_KEY, GIPAW_XML_KEY], '@')
 
 
 class Simulation(general.Simulation):

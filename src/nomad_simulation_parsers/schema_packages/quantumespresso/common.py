@@ -39,8 +39,7 @@ add_mapping_annotation(
 
 
 # model_method.DFT
-add_mapping_annotation(model_method.DFT.xc, OUT_KEY, '.@')
-add_mapping_annotation(model_method.DFT.xc, XML_KEY, '.@')
+add_mapping_annotation(model_method.DFT.xc, [OUT_KEY, XML_KEY], '.@')
 
 
 # model_method.XCFunctional
@@ -123,12 +122,7 @@ add_mapping_annotation(
 add_mapping_annotation(outputs.TotalEnergy.value, XML_KEY, '.value || .etot')
 add_mapping_annotation(
     outputs.TotalEnergy.contributions,
-    OUT_KEY,
-    ('get_energy_contributions', ['.@']),
-)
-add_mapping_annotation(
-    outputs.TotalEnergy.contributions,
-    XML_KEY,
+    [OUT_KEY, XML_KEY],
     ('get_energy_contributions', ['.@']),
 )
 add_mapping_annotation(outputs.TotalEnergy.name, XML_KEY, '.name')
@@ -146,33 +140,19 @@ add_mapping_annotation(model_method.DFT.m_def, OUT_KEY, '.header')
 add_mapping_annotation(model_method.DFT.m_def, XML_KEY, '.input')
 add_mapping_annotation(
     general.Simulation.model_system,
-    OUT_KEY,
-    ('get_configurations', ['.@']),
-    cache=True,
-)
-add_mapping_annotation(
-    general.Simulation.model_system,
-    XML_KEY,
+    [OUT_KEY, XML_KEY],
     ('get_configurations', ['.@']),
     cache=True,
 )
 add_mapping_annotation(
     general.Simulation.outputs,
-    OUT_KEY,
-    ('get_configurations', ['.@']),
-    cache=True,
-)
-add_mapping_annotation(
-    general.Simulation.outputs,
-    XML_KEY,
+    [OUT_KEY, XML_KEY],
     ('get_configurations', ['.@']),
     cache=True,
 )
 
 
-add_mapping_annotation(general.Simulation.m_def, OUT_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, XML_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, PWSCF_DOS_KEY, '@')
+add_mapping_annotation(general.Simulation.m_def, [OUT_KEY, XML_KEY, PWSCF_DOS_KEY], '@')
 
 
 try:

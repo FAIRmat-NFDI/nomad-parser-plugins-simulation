@@ -1021,10 +1021,9 @@ add_mapping_annotation(
     general.ModelSystem.lattice_vectors, STRUCTURE_KEY, '.cell', unit='angstrom'
 )
 add_mapping_annotation(
-    general.ModelSystem.periodic_boundary_conditions, STRUCTURE_KEY, '.pbc'
-)
-add_mapping_annotation(
-    general.ModelSystem.periodic_boundary_conditions, DOSCAR_KEY, '.pbc'
+    general.ModelSystem.periodic_boundary_conditions,
+    [STRUCTURE_KEY, DOSCAR_KEY],
+    '.pbc',
 )
 
 
@@ -1062,18 +1061,16 @@ add_mapping_annotation(
 add_mapping_annotation(general.Simulation.model_system, STRUCTURE_KEY, '.@')
 add_mapping_annotation(general.Simulation.model_system, DOSCAR_KEY, '.DOSCAR')
 add_mapping_annotation(ModelMethod.m_def, OUT_KEY, '.@')
-add_mapping_annotation(Outputs.m_def, OUT_KEY, '.@')
-add_mapping_annotation(Outputs.m_def, ICOXPLIST_KEY, '.@')
-add_mapping_annotation(Outputs.m_def, COXPCAR_KEY, '.@')
-add_mapping_annotation(Outputs.m_def, CHARGE_KEY, '.@')
+add_mapping_annotation(
+    Outputs.m_def, [OUT_KEY, ICOXPLIST_KEY, COXPCAR_KEY, CHARGE_KEY], '.@'
+)
 add_mapping_annotation(Outputs.m_def, DOSCAR_KEY, '.DOSCAR')
 
 
-add_mapping_annotation(general.Simulation.m_def, OUT_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, STRUCTURE_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, ICOXPLIST_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, COXPCAR_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, CHARGE_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, DOSCAR_KEY, '@')
+add_mapping_annotation(
+    general.Simulation.m_def,
+    [OUT_KEY, STRUCTURE_KEY, ICOXPLIST_KEY, COXPCAR_KEY, CHARGE_KEY, DOSCAR_KEY],
+    '@',
+)
 
 m_package.__init_metainfo__()

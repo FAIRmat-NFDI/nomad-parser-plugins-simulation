@@ -64,51 +64,38 @@ add_mapping_annotation(outputs.TotalForce.value, INFO_KEY, '.forces')
 
 
 # outputs.ElectronicEigenvalues
-add_mapping_annotation(outputs.ElectronicEigenvalues.value, INFO_KEY, '.eigenvalues')
 add_mapping_annotation(
-    outputs.ElectronicEigenvalues.value, EIGENVALUES_KEY, '.eigenvalues'
+    outputs.ElectronicEigenvalues.value, [INFO_KEY, EIGENVALUES_KEY], '.eigenvalues'
 )
 add_mapping_annotation(
-    outputs.ElectronicEigenvalues.occupation, INFO_KEY, '.occupations'
-)
-add_mapping_annotation(
-    outputs.ElectronicEigenvalues.occupation, EIGENVALUES_KEY, '.occupations'
-)
-add_mapping_annotation(
-    outputs.ElectronicEigenvalues.highest_occupied,
-    INFO_KEY,
-    '.highest_occupied',
+    outputs.ElectronicEigenvalues.occupation,
+    [INFO_KEY, EIGENVALUES_KEY],
+    '.occupations',
 )
 add_mapping_annotation(
     outputs.ElectronicEigenvalues.highest_occupied,
-    EIGENVALUES_KEY,
+    [INFO_KEY, EIGENVALUES_KEY],
     '.highest_occupied',
 )
 
 
 # outputs.ElectronicBandStructure
-add_mapping_annotation(outputs.ElectronicBandStructure.value, INFO_KEY, '.value')
-add_mapping_annotation(outputs.ElectronicBandStructure.value, EIGENVALUES_KEY, '.value')
 add_mapping_annotation(
-    outputs.ElectronicBandStructure.highest_occupied,
-    INFO_KEY,
-    '.highest_occupied',
+    outputs.ElectronicBandStructure.value, [INFO_KEY, EIGENVALUES_KEY], '.value'
 )
 add_mapping_annotation(
     outputs.ElectronicBandStructure.highest_occupied,
-    EIGENVALUES_KEY,
+    [INFO_KEY, EIGENVALUES_KEY],
     '.highest_occupied',
 )
 
 
 # outputs.ElectronicBandGap
-add_mapping_annotation(outputs.ElectronicBandGap.value, INFO_KEY, '.value')
-add_mapping_annotation(outputs.ElectronicBandGap.value, EIGENVALUES_KEY, '.value')
 add_mapping_annotation(
-    outputs.ElectronicBandGap.spin_channel, INFO_KEY, '.spin_channel'
+    outputs.ElectronicBandGap.value, [INFO_KEY, EIGENVALUES_KEY], '.value'
 )
 add_mapping_annotation(
-    outputs.ElectronicBandGap.spin_channel, EIGENVALUES_KEY, '.spin_channel'
+    outputs.ElectronicBandGap.spin_channel, [INFO_KEY, EIGENVALUES_KEY], '.spin_channel'
 )
 
 
@@ -161,13 +148,12 @@ add_mapping_annotation(
     OUT_KEY,
     ('get_outputs', ['.minimization || .time_dependent[].iteration']),
 )
-add_mapping_annotation(general.Simulation.outputs, INFO_KEY, '.@')
-add_mapping_annotation(general.Simulation.outputs, EIGENVALUES_KEY, '.@')
+add_mapping_annotation(general.Simulation.outputs, [INFO_KEY, EIGENVALUES_KEY], '.@')
 
 
-add_mapping_annotation(general.Simulation.m_def, OUT_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, INFO_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, EIGENVALUES_KEY, '@')
+add_mapping_annotation(
+    general.Simulation.m_def, [OUT_KEY, INFO_KEY, EIGENVALUES_KEY], '@'
+)
 
 
 try:

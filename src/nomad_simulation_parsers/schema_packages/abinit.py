@@ -97,10 +97,10 @@ add_mapping_annotation(outputs.TotalForce.value, OUT_KEY, '.cartesian_forces')
 
 # outputs.ElectronicDensityOfStates
 add_mapping_annotation(
-    outputs.ElectronicDensityOfStates.value, OUT_KEY, '.value', unit='1 / hartree'
-)
-add_mapping_annotation(
-    outputs.ElectronicDensityOfStates.value, DOS_KEY, '.value', unit='1 / hartree'
+    outputs.ElectronicDensityOfStates.value,
+    [OUT_KEY, DOS_KEY],
+    '.value',
+    unit='1 / hartree',
 )
 
 

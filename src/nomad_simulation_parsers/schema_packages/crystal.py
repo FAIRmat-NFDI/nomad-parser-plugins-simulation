@@ -123,8 +123,7 @@ add_mapping_annotation(
 )
 
 
-add_mapping_annotation(general.Simulation.m_def, OUT_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, F25_KEY, '@')
+add_mapping_annotation(general.Simulation.m_def, [OUT_KEY, F25_KEY], '@')
 add_mapping_annotation(variables.Energy2.m_def, F25_KEY, '.@')
 
 

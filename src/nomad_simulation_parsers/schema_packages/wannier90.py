@@ -141,16 +141,14 @@ add_mapping_annotation(
 
 # numerical_settings.KLinePath
 add_mapping_annotation(
-    numerical_settings.KLinePath.high_symmetry_path_names, WOUT_KEY, '.names'
+    numerical_settings.KLinePath.high_symmetry_path_names,
+    [WOUT_KEY, BAND_KEY],
+    '.names',
 )
 add_mapping_annotation(
-    numerical_settings.KLinePath.high_symmetry_path_values, WOUT_KEY, '.values'
-)
-add_mapping_annotation(
-    numerical_settings.KLinePath.high_symmetry_path_names, BAND_KEY, '.names'
-)
-add_mapping_annotation(
-    numerical_settings.KLinePath.high_symmetry_path_values, BAND_KEY, '.values'
+    numerical_settings.KLinePath.high_symmetry_path_values,
+    [WOUT_KEY, BAND_KEY],
+    '.values',
 )
 
 
@@ -262,17 +260,14 @@ add_mapping_annotation(general.Simulation.program, WOUT_KEY, '.@')
 add_mapping_annotation(general.Simulation.model_system, WIN_KEY, '.@')
 add_mapping_annotation(general.Simulation.model_system, WOUT_KEY, '.structure')
 add_mapping_annotation(model_method.Wannier.m_def, WOUT_KEY, '.@')
-add_mapping_annotation(general.Simulation.outputs, WOUT_KEY, '.@')
-add_mapping_annotation(general.Simulation.outputs, BAND_KEY, '.@')
-add_mapping_annotation(general.Simulation.outputs, WHR_KEY, '.@')
-add_mapping_annotation(general.Simulation.outputs, DOS_KEY, '.@')
+add_mapping_annotation(
+    general.Simulation.outputs, [WOUT_KEY, BAND_KEY, WHR_KEY, DOS_KEY], '.@'
+)
 
 
-add_mapping_annotation(general.Simulation.m_def, WIN_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, WOUT_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, BAND_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, WHR_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, DOS_KEY, '@')
+add_mapping_annotation(
+    general.Simulation.m_def, [WIN_KEY, WOUT_KEY, BAND_KEY, WHR_KEY, DOS_KEY], '@'
+)
 
 
 try:

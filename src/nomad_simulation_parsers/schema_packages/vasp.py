@@ -27,11 +27,10 @@ CHGCAR_KEY = 'vasp_chgcar'
 DOSCAR_KEY = 'vasp_doscar'
 
 
-add_mapping_annotation(general.Simulation.m_def, XML_KEY, 'modeling')
-add_mapping_annotation(general.Simulation.m_def, XML2_KEY, 'modeling')
-add_mapping_annotation(general.Simulation.m_def, OUTCAR_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, CHGCAR_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, DOSCAR_KEY, '@')
+add_mapping_annotation(general.Simulation.m_def, [XML_KEY, XML2_KEY], 'modeling')
+add_mapping_annotation(
+    general.Simulation.m_def, [OUTCAR_KEY, CHGCAR_KEY, DOSCAR_KEY], '@'
+)
 
 
 class ChargeDensity(ArchiveSection):
@@ -56,17 +55,12 @@ add_mapping_annotation(
 add_mapping_annotation(model_method.DFT.m_def, OUTCAR_KEY, 'parameters')
 add_mapping_annotation(
     general.Simulation.model_system,
-    XML_KEY,
+    [XML_KEY, OUTCAR_KEY],
     ('get_configurations', ['.calculation']),
 )
 add_mapping_annotation(
-    general.Simulation.model_system,
-    OUTCAR_KEY,
-    ('get_configurations', ['.calculation']),
+    general.Simulation.outputs, [XML_KEY, XML2_KEY, OUTCAR_KEY], '.calculation'
 )
-add_mapping_annotation(general.Simulation.outputs, XML_KEY, '.calculation')
-add_mapping_annotation(general.Simulation.outputs, XML2_KEY, '.calculation')
-add_mapping_annotation(general.Simulation.outputs, OUTCAR_KEY, '.calculation')
 add_mapping_annotation(VASPOutputs.m_def, CHGCAR_KEY, '.@', update_mode='merge@last')
 add_mapping_annotation(
     general.Simulation.outputs, DOSCAR_KEY, '.@', update_mode='merge@last'
@@ -95,19 +89,13 @@ add_mapping_annotation(
 # model_method.XCFunctional
 add_mapping_annotation(
     model_method.XCFunctional.functional_key,
-    XML_KEY,
-    ('get_functional_key', ['.@']),
-)
-add_mapping_annotation(
-    model_method.XCFunctional.functional_key,
-    OUTCAR_KEY,
+    [XML_KEY, OUTCAR_KEY],
     ('get_functional_key', ['.@']),
 )
 
 
 # model_method.DFT
-add_mapping_annotation(model_method.DFT.xc, XML_KEY, '.@')
-add_mapping_annotation(model_method.DFT.xc, OUTCAR_KEY, '.@')
+add_mapping_annotation(model_method.DFT.xc, [XML_KEY, OUTCAR_KEY], '.@')
 
 
 # model_method.ModelMethod
@@ -215,34 +203,26 @@ add_mapping_annotation(
 )
 add_mapping_annotation(
     model_system.ModelSystem.periodic_boundary_conditions,
-    XML_KEY,
-    ('get_periodic_boundary_conditions', []),
-)
-add_mapping_annotation(
-    model_system.ModelSystem.periodic_boundary_conditions,
-    OUTCAR_KEY,
+    [XML_KEY, OUTCAR_KEY],
     ('get_periodic_boundary_conditions', []),
 )
 
 
 # model_system.AtomsState
-add_mapping_annotation(model_system.AtomsState.chemical_symbol, XML_KEY, '.label')
-add_mapping_annotation(model_system.AtomsState.chemical_symbol, OUTCAR_KEY, '.label')
+add_mapping_annotation(
+    model_system.AtomsState.chemical_symbol, [XML_KEY, OUTCAR_KEY], '.label'
+)
 
 
 # outputs.Outputs
 add_mapping_annotation(outputs.Outputs.total_energies, XML_KEY, '.energy')
 add_mapping_annotation(outputs.Outputs.total_energies, OUTCAR_KEY, '.energies')
-add_mapping_annotation(outputs.Outputs.total_forces, XML_KEY, ('get_forces', ['.@']))
-add_mapping_annotation(outputs.Outputs.total_forces, OUTCAR_KEY, ('get_forces', ['.@']))
 add_mapping_annotation(
-    outputs.Outputs.electronic_eigenvalues,
-    XML_KEY,
-    ('get_eigenvalues', ['.eigenvalues']),
+    outputs.Outputs.total_forces, [XML_KEY, OUTCAR_KEY], ('get_forces', ['.@'])
 )
 add_mapping_annotation(
     outputs.Outputs.electronic_eigenvalues,
-    XML2_KEY,
+    [XML_KEY, XML2_KEY],
     ('get_eigenvalues', ['.eigenvalues']),
 )
 add_mapping_annotation(
@@ -252,23 +232,12 @@ add_mapping_annotation(
 )
 add_mapping_annotation(
     outputs.Outputs.scf_steps,
-    XML_KEY,
+    [XML_KEY, XML2_KEY, OUTCAR_KEY],
     ('get_scf_steps', ['.@']),
 )
 add_mapping_annotation(
-    outputs.Outputs.scf_steps,
-    XML2_KEY,
-    ('get_scf_steps', ['.@']),
-)
-add_mapping_annotation(outputs.Outputs.scf_steps, OUTCAR_KEY, ('get_scf_steps', ['.@']))
-add_mapping_annotation(
     outputs.Outputs.electronic_band_gaps,
-    XML_KEY,
-    ('get_band_gaps', ['.eigenvalues']),
-)
-add_mapping_annotation(
-    outputs.Outputs.electronic_band_gaps,
-    XML2_KEY,
+    [XML_KEY, XML2_KEY],
     ('get_band_gaps', ['.eigenvalues']),
 )
 add_mapping_annotation(
@@ -277,14 +246,7 @@ add_mapping_annotation(
     ('get_band_gaps', ['.eigenvalues', 'parameters']),
 )
 add_mapping_annotation(
-    outputs.Outputs.electronic_dos,
-    XML_KEY,
-    ('get_total_dos', ['.dos']),
-)
-add_mapping_annotation(
-    outputs.Outputs.electronic_dos,
-    XML2_KEY,
-    ('get_total_dos', ['.dos']),
+    outputs.Outputs.electronic_dos, [XML_KEY, XML2_KEY], ('get_total_dos', ['.dos'])
 )
 add_mapping_annotation(
     outputs.Outputs.electronic_dos,
@@ -294,21 +256,17 @@ add_mapping_annotation(
 
 
 # outputs.SCFSteps
-add_mapping_annotation(outputs.SCFSteps.energies_total, XML_KEY, '.energies_total')
-add_mapping_annotation(outputs.SCFSteps.energies_total, XML2_KEY, '.energies_total')
-add_mapping_annotation(outputs.SCFSteps.energies_total, OUTCAR_KEY, '.energies_total')
 add_mapping_annotation(
-    outputs.SCFSteps.delta_energies_total, XML_KEY, '.delta_energies_total'
+    outputs.SCFSteps.energies_total, [XML_KEY, XML2_KEY, OUTCAR_KEY], '.energies_total'
 )
 add_mapping_annotation(
-    outputs.SCFSteps.delta_energies_total, XML2_KEY, '.delta_energies_total'
+    outputs.SCFSteps.delta_energies_total,
+    [XML_KEY, XML2_KEY, OUTCAR_KEY],
+    '.delta_energies_total',
 )
 add_mapping_annotation(
-    outputs.SCFSteps.delta_energies_total, OUTCAR_KEY, '.delta_energies_total'
+    outputs.SCFSteps.durations, [XML_KEY, XML2_KEY, OUTCAR_KEY], '.durations'
 )
-add_mapping_annotation(outputs.SCFSteps.durations, XML_KEY, '.durations')
-add_mapping_annotation(outputs.SCFSteps.durations, XML2_KEY, '.durations')
-add_mapping_annotation(outputs.SCFSteps.durations, OUTCAR_KEY, '.durations')
 
 
 # properties.energies.TotalEnergy
@@ -355,88 +313,69 @@ add_mapping_annotation(properties.energies.BaseEnergy.name, OUTCAR_KEY, '.name')
 
 # properties.forces.TotalForce
 add_mapping_annotation(
-    properties.forces.TotalForce.value, XML_KEY, '.forces', unit='eV/angstrom'
-)
-add_mapping_annotation(
-    properties.forces.TotalForce.value, OUTCAR_KEY, '.forces', unit='eV/angstrom'
+    properties.forces.TotalForce.value,
+    [XML_KEY, OUTCAR_KEY],
+    '.forces',
+    unit='eV/angstrom',
 )
 
 
 # TODO: check whether this section is k-dependent
 # outputs.ElectronicEigenvalues
-add_mapping_annotation(outputs.ElectronicEigenvalues.n_levels, XML_KEY, '.n_levels')
-add_mapping_annotation(outputs.ElectronicEigenvalues.n_levels, XML2_KEY, '.n_levels')
 add_mapping_annotation(
-    outputs.ElectronicEigenvalues.value, XML_KEY, '.value', unit='eV'
+    outputs.ElectronicEigenvalues.n_levels, [XML_KEY, XML2_KEY], '.n_levels'
 )
 add_mapping_annotation(
-    outputs.ElectronicEigenvalues.value, XML2_KEY, '.value', unit='eV'
+    outputs.ElectronicEigenvalues.value,
+    [XML_KEY, XML2_KEY, OUTCAR_KEY],
+    '.value',
+    unit='eV',
 )
 add_mapping_annotation(
-    outputs.ElectronicEigenvalues.value, OUTCAR_KEY, '.value', unit='eV'
-)
-add_mapping_annotation(outputs.ElectronicEigenvalues.occupation, XML_KEY, '.occupation')
-add_mapping_annotation(
-    outputs.ElectronicEigenvalues.occupation, XML2_KEY, '.occupation'
+    outputs.ElectronicEigenvalues.occupation,
+    [XML_KEY, XML2_KEY, OUTCAR_KEY],
+    '.occupation',
 )
 add_mapping_annotation(
-    outputs.ElectronicEigenvalues.occupation, OUTCAR_KEY, '.occupation'
-)
-add_mapping_annotation(
-    outputs.ElectronicEigenvalues.spin_channel, XML_KEY, '.spin_channel'
-)
-add_mapping_annotation(
-    outputs.ElectronicEigenvalues.spin_channel, XML2_KEY, '.spin_channel'
-)
-add_mapping_annotation(
-    outputs.ElectronicEigenvalues.spin_channel, OUTCAR_KEY, '.spin_channel'
+    outputs.ElectronicEigenvalues.spin_channel,
+    [XML_KEY, XML2_KEY, OUTCAR_KEY],
+    '.spin_channel',
 )
 
 
 # outputs.ElectronicBandGap
-add_mapping_annotation(outputs.ElectronicBandGap.value, XML_KEY, '.value', unit='eV')
-add_mapping_annotation(outputs.ElectronicBandGap.value, XML2_KEY, '.value', unit='eV')
-add_mapping_annotation(outputs.ElectronicBandGap.value, OUTCAR_KEY, '.value', unit='eV')
-add_mapping_annotation(outputs.ElectronicBandGap.spin_channel, XML_KEY, '.spin_channel')
 add_mapping_annotation(
-    outputs.ElectronicBandGap.spin_channel, XML2_KEY, '.spin_channel'
+    outputs.ElectronicBandGap.value,
+    [XML_KEY, XML2_KEY, OUTCAR_KEY],
+    '.value',
+    unit='eV',
 )
 add_mapping_annotation(
-    outputs.ElectronicBandGap.spin_channel, OUTCAR_KEY, '.spin_channel'
+    outputs.ElectronicBandGap.spin_channel,
+    [XML_KEY, XML2_KEY, OUTCAR_KEY],
+    '.spin_channel',
 )
 
 
 # variables.Energy2
-add_mapping_annotation(variables.Energy2.points, XML_KEY, '.energies', unit='eV')
-add_mapping_annotation(variables.Energy2.points, XML2_KEY, '.energies', unit='eV')
-add_mapping_annotation(variables.Energy2.points, DOSCAR_KEY, '.energies', unit='eV')
+add_mapping_annotation(
+    variables.Energy2.points, [XML_KEY, XML2_KEY, DOSCAR_KEY], '.energies', unit='eV'
+)
 
 
 # outputs.ElectronicDensityOfStates
 add_mapping_annotation(
-    outputs.ElectronicDensityOfStates.value, XML_KEY, '.value', unit='1/eV'
+    outputs.ElectronicDensityOfStates.value, [XML_KEY, XML2_KEY], '.value', unit='1/eV'
 )
 add_mapping_annotation(
-    outputs.ElectronicDensityOfStates.value, XML2_KEY, '.value', unit='1/eV'
-)
-add_mapping_annotation(
-    outputs.ElectronicDensityOfStates.spin_channel, XML_KEY, '.spin_channel'
-)
-add_mapping_annotation(
-    outputs.ElectronicDensityOfStates.spin_channel, XML2_KEY, '.spin_channel'
+    outputs.ElectronicDensityOfStates.spin_channel, [XML_KEY, XML2_KEY], '.spin_channel'
 )
 add_mapping_annotation(
     outputs.ElectronicDensityOfStates.spin_channel, DOSCAR_KEY, '.spin'
 )
 add_mapping_annotation(
     outputs.ElectronicDensityOfStates.energies_origin,
-    XML_KEY,
-    '.energy_fermi',
-    unit='eV',
-)
-add_mapping_annotation(
-    outputs.ElectronicDensityOfStates.energies_origin,
-    XML2_KEY,
+    [XML_KEY, XML2_KEY],
     '.energy_fermi',
     unit='eV',
 )
@@ -446,8 +385,7 @@ add_mapping_annotation(
     'e_fermi',
     unit='eV',
 )
-add_mapping_annotation(variables.Energy2.m_def, XML_KEY, '.@')
-add_mapping_annotation(variables.Energy2.m_def, XML2_KEY, '.@')
+add_mapping_annotation(variables.Energy2.m_def, [XML_KEY, XML2_KEY], '.@')
 add_mapping_annotation(variables.Energy2.m_def, DOSCAR_KEY, '@')
 add_mapping_annotation(
     outputs.ElectronicDensityOfStates.value, DOSCAR_KEY, '.dos', unit='1/eV'

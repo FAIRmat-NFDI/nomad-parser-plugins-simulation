@@ -172,12 +172,11 @@ add_mapping_annotation(model_system.ModelSystem.branch_label, TPR_KEY, '.branch_
 
 
 # outputs.TotalEnergy
-add_mapping_annotation(outputs.TotalEnergy.name, LOG_KEY, '.label')
-add_mapping_annotation(outputs.TotalEnergy.name, EDR_KEY, '.label')
-add_mapping_annotation(outputs.TotalEnergy.value, LOG_KEY, '.value')
-add_mapping_annotation(outputs.TotalEnergy.value, EDR_KEY, '.value')
-add_mapping_annotation(outputs.TotalEnergy.contributions, LOG_KEY, '.contributions')
-add_mapping_annotation(outputs.TotalEnergy.contributions, EDR_KEY, '.contributions')
+add_mapping_annotation(outputs.TotalEnergy.name, [LOG_KEY, EDR_KEY], '.label')
+add_mapping_annotation(outputs.TotalEnergy.value, [LOG_KEY, EDR_KEY], '.value')
+add_mapping_annotation(
+    outputs.TotalEnergy.contributions, [LOG_KEY, EDR_KEY], '.contributions'
+)
 
 
 # outputs.TotalForce
@@ -185,34 +184,26 @@ add_mapping_annotation(outputs.TotalForce.value, TPR_KEY, '.@')
 
 
 class Outputs(outputs.TrajectoryOutputs):
-    add_mapping_annotation(outputs.TrajectoryOutputs.step, LOG_KEY, '.step')
-    add_mapping_annotation(outputs.TrajectoryOutputs.step, EDR_KEY, '.step')
-    add_mapping_annotation(outputs.Outputs.total_energies, LOG_KEY, '.energy')
-    add_mapping_annotation(outputs.Outputs.total_energies, EDR_KEY, '.energy')
-    add_mapping_annotation(outputs.Outputs.model_system_ref, LOG_KEY, '.system_ref')
-    add_mapping_annotation(outputs.Outputs.model_system_ref, EDR_KEY, '.system_ref')
+    add_mapping_annotation(outputs.TrajectoryOutputs.step, [LOG_KEY, EDR_KEY], '.step')
+    add_mapping_annotation(
+        outputs.Outputs.total_energies, [LOG_KEY, EDR_KEY], '.energy'
+    )
+    add_mapping_annotation(
+        outputs.Outputs.model_system_ref, [LOG_KEY, EDR_KEY], '.system_ref'
+    )
     add_mapping_annotation(outputs.Outputs.total_forces, TPR_KEY, '.forces')
-    add_mapping_annotation(outputs.TrajectoryOutputs.time, LOG_KEY, '.time')
-    add_mapping_annotation(outputs.TrajectoryOutputs.time, EDR_KEY, '.time')
+    add_mapping_annotation(outputs.TrajectoryOutputs.time, [LOG_KEY, EDR_KEY], '.time')
     add_mapping_annotation(
-        outputs.TrajectoryOutputs.temperatures, LOG_KEY, '.temperatures'
+        outputs.TrajectoryOutputs.temperatures, [LOG_KEY, EDR_KEY], '.temperatures'
     )
-    add_mapping_annotation(
-        outputs.TrajectoryOutputs.temperatures, EDR_KEY, '.temperatures'
-    )
-    add_mapping_annotation(properties.Temperature.value, LOG_KEY, '.value')
-    add_mapping_annotation(properties.Temperature.value, EDR_KEY, '.value')
-    add_mapping_annotation(properties.Temperature.name, LOG_KEY, '.name')
-    add_mapping_annotation(properties.Temperature.name, EDR_KEY, '.name')
+    add_mapping_annotation(properties.Temperature.value, [LOG_KEY, EDR_KEY], '.value')
+    add_mapping_annotation(properties.Temperature.name, [LOG_KEY, EDR_KEY], '.name')
 
 
 # general.Simulation
 add_mapping_annotation(general.Simulation.program, LOG_KEY, '.header')
 add_mapping_annotation(
-    general.Simulation.model_system, LOG_KEY, ('get_configurations', [])
-)
-add_mapping_annotation(
-    general.Simulation.model_system, TPR_KEY, ('get_configurations', [])
+    general.Simulation.model_system, [LOG_KEY, TPR_KEY], ('get_configurations', [])
 )
 # The LOG pass on archive.data creates ForceField in model_method via
 # ModelMethod polymorphism. ForceField-specific TPR contributions are then
@@ -220,12 +211,9 @@ add_mapping_annotation(
 # directly; they do not come from the Simulation-level TPR pass here.
 
 
-add_mapping_annotation(Outputs.m_def, LOG_KEY, ('get_outputs', []))
-add_mapping_annotation(Outputs.m_def, TPR_KEY, ('get_outputs', []))
+add_mapping_annotation(Outputs.m_def, [LOG_KEY, TPR_KEY], ('get_outputs', []))
 add_mapping_annotation(Outputs.m_def, EDR_KEY, ('get_outputs', ['.@']))
-add_mapping_annotation(general.Simulation.m_def, LOG_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, TPR_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, EDR_KEY, '@')
+add_mapping_annotation(general.Simulation.m_def, [LOG_KEY, TPR_KEY, EDR_KEY], '@')
 
 
 # geometry_optimization.GeometryOptimization
@@ -244,12 +232,7 @@ add_mapping_annotation(
 # geometry_optimization.GeometryOptimizationResults
 add_mapping_annotation(
     geometry_optimization.GeometryOptimizationResults.energies,
-    LOG_KEY,
-    ('get_energies', []),
-)
-add_mapping_annotation(
-    geometry_optimization.GeometryOptimizationResults.energies,
-    EDR_KEY,
+    [LOG_KEY, EDR_KEY],
     ('get_energies', []),
 )
 add_mapping_annotation(
@@ -265,10 +248,7 @@ add_mapping_annotation(
     geometry_optimization.GeometryOptimizationMethod.m_def, LOG_KEY, '.@'
 )
 add_mapping_annotation(
-    geometry_optimization.GeometryOptimizationResults.m_def, LOG_KEY, '.@'
-)
-add_mapping_annotation(
-    geometry_optimization.GeometryOptimizationResults.m_def, EDR_KEY, '.@'
+    geometry_optimization.GeometryOptimizationResults.m_def, [LOG_KEY, EDR_KEY], '.@'
 )
 
 
@@ -497,10 +477,12 @@ add_mapping_annotation(molecular_dynamics.MolecularDynamicsMethod.m_def, LOG_KEY
 # Block Level 3 polymorphism on tasks: prevents GeometryOptimization/MolecularDynamics
 # from being instantiated as sub-tasks via the MappingParser. Tasks are filled in by
 # map_tasks() during normalization from outputs (same pattern as FHI-aims parser).
-add_mapping_annotation(workflow_general.SimulationWorkflow.tasks, LOG_KEY, '.tasks')
-add_mapping_annotation(workflow_general.SimulationWorkflow.tasks, EDR_KEY, '.tasks')
-add_mapping_annotation(geometry_optimization.GeometryOptimization.m_def, LOG_KEY, '@')
-add_mapping_annotation(geometry_optimization.GeometryOptimization.m_def, EDR_KEY, '@')
+add_mapping_annotation(
+    workflow_general.SimulationWorkflow.tasks, [LOG_KEY, EDR_KEY], '.tasks'
+)
+add_mapping_annotation(
+    geometry_optimization.GeometryOptimization.m_def, [LOG_KEY, EDR_KEY], '@'
+)
 add_mapping_annotation(molecular_dynamics.MolecularDynamics.m_def, LOG_KEY, '@')
 
 
@@ -524,8 +506,7 @@ class ForceField(force_field.ForceField):
     )
 
 
-add_mapping_annotation(ForceField.m_def, LOG_KEY, '@')
-add_mapping_annotation(ForceField.m_def, TPR_KEY, '@')
+add_mapping_annotation(ForceField.m_def, [LOG_KEY, TPR_KEY], '@')
 
 
 # force_field.ForceCalculations

@@ -34,25 +34,16 @@ MD_WORKFLOW_KEY = 'fhiaims_md_workflow'
 # add_mapping_annotations(EntryArchive.m_def, GEO_OPT_WORKFLOW_KEY, '@')
 # add_mapping_annotations(EntryArchive.m_def, MD_WORKFLOW_KEY, '@')
 
-add_mapping_annotation(general.Simulation.m_def, TEXT_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, TEXT_DOS_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, TEXT_GW_KEY, '@')
+add_mapping_annotation(
+    general.Simulation.m_def, [TEXT_KEY, TEXT_DOS_KEY, TEXT_GW_KEY], '@'
+)
 
 
 # general.Simulation
 add_mapping_annotation(general.Simulation.program, TEXT_KEY, '.@')
 add_mapping_annotation(
     general.Simulation.model_system,
-    TEXT_KEY,
-    (
-        'get_sections',
-        ['.@'],
-        dict(include=['lattice_vectors', 'structure', 'sub_structure']),
-    ),
-)
-add_mapping_annotation(
-    general.Simulation.model_system,
-    TEXT_GW_KEY,
+    [TEXT_KEY, TEXT_GW_KEY],
     (
         'get_sections',
         ['.@'],
@@ -138,17 +129,10 @@ add_mapping_annotation(model_method.GW.type, TEXT_GW_KEY, ('get_gw_flag', ['.gw_
 
 
 # model_system.ModelSystem
-add_mapping_annotation(model_system.Representation.m_def, TEXT_KEY, '.@')
-add_mapping_annotation(model_system.Representation.m_def, TEXT_GW_KEY, '.@')
+add_mapping_annotation(model_system.Representation.m_def, [TEXT_KEY, TEXT_GW_KEY], '.@')
 add_mapping_annotation(
     model_system.ModelSystem.positions,
-    TEXT_KEY,
-    '.structure.positions',
-    unit='angstrom',
-)
-add_mapping_annotation(
-    model_system.ModelSystem.positions,
-    TEXT_GW_KEY,
+    [TEXT_KEY, TEXT_GW_KEY],
     '.structure.positions',
     unit='angstrom',
 )
@@ -160,40 +144,28 @@ add_mapping_annotation(
 )
 add_mapping_annotation(
     model_system.AtomsState.m_def,
-    TEXT_KEY,
-    ('get_topology_labels', ['.structure.labels', '.frame_index']),
-)
-add_mapping_annotation(
-    model_system.AtomsState.m_def,
-    TEXT_GW_KEY,
+    [TEXT_KEY, TEXT_GW_KEY],
     ('get_topology_labels', ['.structure.labels', '.frame_index']),
 )
 
 
 # model_system.Representation
 add_mapping_annotation(
-    model_system.Representation.lattice_vectors, TEXT_KEY, '.lattice_vectors'
-)
-add_mapping_annotation(
     model_system.Representation.lattice_vectors,
-    TEXT_GW_KEY,
+    [TEXT_KEY, TEXT_GW_KEY],
     '.lattice_vectors',
 )
 add_mapping_annotation(
     model_system.Representation.periodic_boundary_conditions,
-    TEXT_KEY,
-    ('get_periodic_boundary_conditions', ['.@']),
-)
-add_mapping_annotation(
-    model_system.Representation.periodic_boundary_conditions,
-    TEXT_GW_KEY,
+    [TEXT_KEY, TEXT_GW_KEY],
     ('get_periodic_boundary_conditions', ['.@']),
 )
 
 
 # model_system.AtomsState
-add_mapping_annotation(model_system.AtomsState.chemical_symbol, TEXT_KEY, '.@')
-add_mapping_annotation(model_system.AtomsState.chemical_symbol, TEXT_GW_KEY, '.@')
+add_mapping_annotation(
+    model_system.AtomsState.chemical_symbol, [TEXT_KEY, TEXT_GW_KEY], '.@'
+)
 
 
 # outputs.Outputs
@@ -312,10 +284,9 @@ add_mapping_annotation(variables.Energy2.points, TEXT_DOS_KEY, '.energies', unit
 # Map `tasks` to a non-existent `.tasks` so it resolves empty: the `.@` root
 # mappers would otherwise recurse into `tasks` and nest the workflow in itself.
 add_mapping_annotation(
-    workflow.general.SimulationWorkflow.tasks, GEO_OPT_WORKFLOW_KEY, '.tasks'
-)
-add_mapping_annotation(
-    workflow.general.SimulationWorkflow.tasks, MD_WORKFLOW_KEY, '.tasks'
+    workflow.general.SimulationWorkflow.tasks,
+    [GEO_OPT_WORKFLOW_KEY, MD_WORKFLOW_KEY],
+    '.tasks',
 )
 
 # single point
