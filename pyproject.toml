@@ -204,10 +204,9 @@ mypy_path = "$MYPY_CONFIG_FILE_DIR/../nomad-FAIR"
 [[tool.mypy.overrides]]
 module = ["nomad", "nomad.*"]
 follow_imports = "skip"
-# nomad-lab ships the `py.typed` marker only from nomad-FAIR develop 9e46e25e6 on
-# (not in the registry builds up to 2.0.2.dev78, nor in release 2.0.1). Until such
-# a build is locked, CI reports `import-untyped` for `nomad.*`; if so, uncomment:
-# ignore_missing_imports = true
+# nomad-lab ships `py.typed` only from nomad-FAIR develop 9e46e25e6 on; the 2.0.2
+# release lacks it. Drop this line once the locked build includes the marker.
+ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = ["nomad_file_parser", "nomad_file_parser.*", "nomad_simulations", "nomad_simulations.*", "nomad_nmr_schema", "nomad_nmr_schema.*"]
