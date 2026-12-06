@@ -1,6 +1,4 @@
-from nomad.datamodel.metainfo.annotations import Mapper
 from nomad.metainfo import SchemaPackage
-from nomad_file_parser.mapping_parser import MAPPING_ANNOTATION_KEY
 from nomad_simulations.schema_packages import (
     general,
     model_method,
@@ -33,25 +31,16 @@ add_mapping_annotation(
 )
 
 
-class ModelSystem(model_system.ModelSystem):
-    model_system.ModelSystem.positions.m_annotations.setdefault(
-        MAPPING_ANNOTATION_KEY, {}
-    ).update(dict(ams_out=Mapper(mapper='.labels_positions[1]')))
-    model_system.AtomsState.m_def.m_annotations.setdefault(
-        MAPPING_ANNOTATION_KEY, {}
-    ).update(
-        dict(
-            ams_out=Mapper(
-                mapper=(
-                    'get_topology_labels',
-                    ['.labels_positions[0]', '.frame_index'],
-                )
-            )
-        )
-    )
-    model_system.Representation.m_def.m_annotations.setdefault(  # type: ignore[union-attr]
-        MAPPING_ANNOTATION_KEY, {}
-    ).update(dict(ams_out=Mapper(mapper='.lattice_vectors')))
+# model_system.ModelSystem
+add_mapping_annotation(
+    model_system.ModelSystem.positions, OUT_KEY, '.labels_positions[1]'
+)
+add_mapping_annotation(
+    model_system.AtomsState.m_def,
+    OUT_KEY,
+    ('get_topology_labels', ['.labels_positions[0]', '.frame_index']),
+)
+add_mapping_annotation(model_system.Representation.m_def, OUT_KEY, '.lattice_vectors')
 
 
 # model_method.DFT
@@ -82,46 +71,30 @@ add_mapping_annotation(
 )
 
 
-class ElectronicEigenvalues(outputs.ElectronicEigenvalues):
-    add_mapping_annotation(outputs.ElectronicEigenvalues.value, OUT_KEY, '.eigenvalues')
-    add_mapping_annotation(
-        outputs.ElectronicEigenvalues.occupation, OUT_KEY, '.occupations'
-    )
+# outputs.ElectronicEigenvalues
+add_mapping_annotation(outputs.ElectronicEigenvalues.value, OUT_KEY, '.eigenvalues')
+add_mapping_annotation(
+    outputs.ElectronicEigenvalues.occupation, OUT_KEY, '.occupations'
+)
 
-    # class Outputs(outputs.Outputs):
-    outputs.Outputs.total_energies.m_annotations.setdefault(
-        MAPPING_ANNOTATION_KEY, {}
-    ).update(dict(ams_out=Mapper(mapper='.@')))
-    outputs.Outputs.total_forces.m_annotations.setdefault(
-        MAPPING_ANNOTATION_KEY, {}
-    ).update(dict(ams_out=Mapper(mapper='.@')))
-    outputs.Outputs.electronic_eigenvalues.m_annotations.setdefault(
-        MAPPING_ANNOTATION_KEY, {}
-    ).update(
-        dict(
-            ams_out=Mapper(
-                mapper=('get_eigenvalues', ['.eigenvalues || .band_energy_ranges'])
-            )
-        )
-    )
-    outputs.Outputs.scf_steps.m_annotations.setdefault(
-        MAPPING_ANNOTATION_KEY, {}
-    ).update(dict(ams_out=Mapper(mapper=('get_scf_steps', ['.@']))))
-    outputs.Outputs.electronic_band_gaps.m_annotations.setdefault(
-        MAPPING_ANNOTATION_KEY, {}
-    ).update(
-        dict(
-            ams_out=Mapper(
-                mapper=(
-                    'get_band_gaps',
-                    ['.band_gap || .band_gap_info || .band_energy_ranges'],
-                )
-            )
-        )
-    )
-    outputs.Outputs.electronic_dos.m_annotations.setdefault(
-        MAPPING_ANNOTATION_KEY, {}
-    ).update(dict(ams_out=Mapper(mapper=('get_dos', ['.total_dos']))))
+
+# outputs.Outputs
+add_mapping_annotation(outputs.Outputs.total_energies, OUT_KEY, '.@')
+add_mapping_annotation(outputs.Outputs.total_forces, OUT_KEY, '.@')
+add_mapping_annotation(
+    outputs.Outputs.electronic_eigenvalues,
+    OUT_KEY,
+    ('get_eigenvalues', ['.eigenvalues || .band_energy_ranges']),
+)
+add_mapping_annotation(outputs.Outputs.scf_steps, OUT_KEY, ('get_scf_steps', ['.@']))
+add_mapping_annotation(
+    outputs.Outputs.electronic_band_gaps,
+    OUT_KEY,
+    ('get_band_gaps', ['.band_gap || .band_gap_info || .band_energy_ranges']),
+)
+add_mapping_annotation(
+    outputs.Outputs.electronic_dos, OUT_KEY, ('get_dos', ['.total_dos'])
+)
 
 
 # outputs.ElectronicBandGap
