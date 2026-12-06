@@ -1,5 +1,6 @@
 import os
 from datetime import datetime
+from typing import Any
 
 import numpy as np
 from ase.data import chemical_symbols
@@ -1225,7 +1226,7 @@ class RKFParser(FileParser):
             if (dipole := amsresults.get('DipoleMoment')) is not None:
                 dipole = np.sqrt(np.sum(np.array(dipole) ** 2))
                 self._results['dipole_moment'] = (
-                    ([dipole] * ureg.elementary_charge * ureg.bohr)
+                    (np.array([dipole]) * ureg.elementary_charge * ureg.bohr)
                     .to('C * m')
                     .magnitude
                 )
@@ -1251,7 +1252,7 @@ class RKFParser(FileParser):
                     .magnitude
                 )
 
-        calc_results = {}
+        calc_results: dict[str, list[Any]] = {}
 
         self._parse_geometry_optimization(calc_results)
 
@@ -1293,7 +1294,9 @@ class RKFParser(FileParser):
         if (dipole := properties.get('Dipole')) is not None:
             dipole = np.sqrt(np.sum(np.array(dipole) ** 2))
             self._results['dipole_moment'] = (
-                ([dipole] * ureg.elementary_charge * ureg.bohr).to('C * m').magnitude
+                (np.array([dipole]) * ureg.elementary_charge * ureg.bohr)
+                .to('C * m')
+                .magnitude
             )
 
         self._results['band_gap'] = {}

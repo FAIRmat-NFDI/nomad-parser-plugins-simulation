@@ -29,7 +29,7 @@ class InputParser(TextParser):
 
 class NetCDFParser(FileParser):
     def init_parameters(self) -> None:
-        self._keys = []
+        self._keys: list[str] = []
 
     @property
     def netcdf_file(self):
@@ -42,7 +42,7 @@ class NetCDFParser(FileParser):
 
         return self._file_handler
 
-    def parse(self, key=None) -> None:
+    def parse(self, quantity_key: str | None = None, **kwargs) -> None:
         self._results = dict() if self._results is None else self._results
         if self.netcdf_file is None:
             return

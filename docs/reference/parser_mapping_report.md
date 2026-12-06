@@ -798,31 +798,30 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 
 ## Exciting / INFO.OUT
 
-**Summary:** 47 mapped, 100 unmapped quantities (31.97% coverage).
+**Summary:** 64 mapped, 82 unmapped quantities (43.84% coverage).
 
 | File-parser quantity | Status | Archive mapper source |
 | --- | --- | --- |
 | `program_version` | Mapped | `program_version` |
-| `hash_id` | Unmapped | — |
-| `initialization` | Mapped | `initialization.xc_functional.type.libxc` |
+| `hash_id` | Mapped | `hash_id` |
+| `initialization` | Mapped | `initialization.dimensionality`<br>`initialization.grid`<br>`initialization.n_total_points`<br>`initialization.smearing_kind`<br>`initialization.smearing_width`<br>`initialization.species`<br>`initialization.species.dimensionality`<br>`initialization.species.file`<br>`initialization.species.grid`<br>`initialization.species.muffin_tin_radius`<br>`initialization.species.n_total_points`<br>`initialization.x_exciting_lmaxapw`<br>`initialization.x_exciting_number_of_atoms`<br>`initialization.x_exciting_rgkmax`<br>`initialization.x_exciting_spin_treatment`<br>`initialization.x_exciting_unit_cell_volume`<br>`initialization.xc_functional.dimensionality`<br>`initialization.xc_functional.file`<br>`initialization.xc_functional.grid`<br>`initialization.xc_functional.n_total_points`<br>`initialization.xc_functional.type`<br>`initialization.xc_functional.type.libxc` |
 | `initialization.lattice_vectors` | Mapped | `lattice_vectors`<br>`get_configurations(lattice_vectors)` |
 | `initialization.lattice_vectors_reciprocal` | Unmapped | — |
-| `initialization.x_exciting_unit_cell_volume` | Unmapped | — |
+| `initialization.x_exciting_unit_cell_volume` | Mapped | `initialization.x_exciting_unit_cell_volume` |
 | `initialization.x_exciting_brillouin_zone_volume` | Unmapped | — |
-| `initialization.x_exciting_number_of_atoms` | Unmapped | — |
-| `initialization.x_exciting_spin_treatment` | Unmapped | — |
+| `initialization.x_exciting_number_of_atoms` | Mapped | `initialization.x_exciting_number_of_atoms` |
+| `initialization.x_exciting_spin_treatment` | Mapped | `initialization.x_exciting_spin_treatment` |
 | `initialization.x_exciting_number_of_bravais_lattice_symmetries` | Unmapped | — |
 | `initialization.x_exciting_number_of_crystal_symmetries` | Unmapped | — |
 | `initialization.kpoint_grid` | Unmapped | — |
-| `initialization.kpoint_offset` | Unmapped | — |
 | `initialization.x_exciting_number_kpoints` | Unmapped | — |
-| `initialization.x_exciting_rgkmax` | Unmapped | — |
+| `initialization.x_exciting_rgkmax` | Mapped | `initialization.x_exciting_rgkmax` |
 | `initialization.x_exciting_species_rtmin` | Unmapped | — |
 | `initialization.x_exciting_gkmax` | Unmapped | — |
 | `initialization.x_exciting_gmaxvr` | Unmapped | — |
 | `initialization.x_exciting_gvector_size` | Unmapped | — |
 | `initialization.x_exciting_gvector_total` | Unmapped | — |
-| `initialization.x_exciting_lmaxapw` | Unmapped | — |
+| `initialization.x_exciting_lmaxapw` | Mapped | `initialization.x_exciting_lmaxapw` |
 | `initialization.x_exciting_nuclear_charge` | Unmapped | — |
 | `initialization.x_exciting_electronic_charge` | Unmapped | — |
 | `initialization.x_exciting_core_charge_initial` | Unmapped | — |
@@ -833,23 +832,23 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 | `initialization.x_exciting_hamiltonian_size` | Unmapped | — |
 | `initialization.x_exciting_pw` | Unmapped | — |
 | `initialization.x_exciting_lo` | Unmapped | — |
-| `initialization.smearing_kind` | Unmapped | — |
-| `initialization.smearing_width` | Unmapped | — |
-| `initialization.species` | Mapped | `get_configurations(species)` |
-| `initialization.species.number` | Unmapped | — |
-| `initialization.species.symbol` | Unmapped | — |
-| `initialization.species.file` | Unmapped | — |
-| `initialization.species.name` | Unmapped | — |
-| `initialization.species.nuclear_charge` | Unmapped | — |
-| `initialization.species.electronic_charge` | Unmapped | — |
-| `initialization.species.atomic_mass` | Unmapped | — |
-| `initialization.species.muffin_tin_radius` | Unmapped | — |
-| `initialization.species.radial_points` | Unmapped | — |
-| `initialization.species.positions_format` | Mapped | `get_configurations(positions_format)` |
-| `initialization.species.positions` | Mapped | `positions`<br>`get_configurations(positions)` |
+| `initialization.smearing_kind` | Mapped | `initialization.smearing_kind` |
+| `initialization.smearing_width` | Mapped | `initialization.smearing_width` |
+| `initialization.species` | Mapped | `initialization.species`<br>`initialization.species.dimensionality`<br>`initialization.species.file`<br>`initialization.species.grid`<br>`initialization.species.muffin_tin_radius`<br>`initialization.species.n_total_points`<br>`get_configurations(species)` |
+| `initialization.species.number` | Mapped | `initialization.species` |
+| `initialization.species.symbol` | Mapped | `initialization.species` |
+| `initialization.species.file` | Mapped | `initialization.species`<br>`initialization.species.file` |
+| `initialization.species.name` | Mapped | `initialization.species` |
+| `initialization.species.nuclear_charge` | Mapped | `initialization.species` |
+| `initialization.species.electronic_charge` | Mapped | `initialization.species` |
+| `initialization.species.atomic_mass` | Mapped | `initialization.species` |
+| `initialization.species.muffin_tin_radius` | Mapped | `initialization.species`<br>`initialization.species.muffin_tin_radius` |
+| `initialization.species.radial_points` | Mapped | `initialization.species` |
+| `initialization.species.positions_format` | Mapped | `initialization.species`<br>`get_configurations(positions_format)` |
+| `initialization.species.positions` | Mapped | `initialization.species`<br>`positions`<br>`get_configurations(positions)` |
 | `initialization.potential_mixing` | Unmapped | — |
-| `initialization.xc_functional` | Mapped | `initialization.xc_functional.type.libxc` |
-| `initialization.xc_functional.type` | Mapped | `initialization.xc_functional.type.libxc` |
+| `initialization.xc_functional` | Mapped | `initialization.xc_functional.dimensionality`<br>`initialization.xc_functional.file`<br>`initialization.xc_functional.grid`<br>`initialization.xc_functional.n_total_points`<br>`initialization.xc_functional.type`<br>`initialization.xc_functional.type.libxc` |
+| `initialization.xc_functional.type` | Mapped | `initialization.xc_functional.type`<br>`initialization.xc_functional.type.libxc` |
 | `initialization.xc_functional.name_reference` | Unmapped | — |
 | `initialization.xc_functional.parameters` | Unmapped | — |
 | `groundstate` | Mapped | `get_scf_steps(groundstate)` |
@@ -949,6 +948,10 @@ Optional manual corrections can be supplied with `nomad-sim-parser mapping-repor
 | `hybrids.atomic_positions.positions` | Mapped | `positions`<br>`get_configurations(positions)` |
 | `hybrids.forces` | Mapped | `forces`<br>`get_forces(forces)` |
 | `total_time` | Unmapped | — |
+
+## Exciting / species (*.xml)
+
+**Coverage:** Not available. A reliable coverage report cannot be generated because this parser does not expose reportable file-parser quantities.
 
 ## Exciting / EIGVAL.OUT
 

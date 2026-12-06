@@ -198,6 +198,11 @@ Read more about python packages, `pyproject.toml`, and how to upload packages to
 on the [PyPI documentation](https://packaging.python.org/en/latest/tutorials/packaging-projects/).
 
 
+### Publish a release
+
+Follow the [release workflow](docs/how_to/contribute_to_this_plugin.md#release-workflow)
+in the contributor guide.
+
 ### Template update
 
 We use cruft to update the project based on template changes. A `cruft-update.yml` is included in Github workflows to automatically check for updates and create pull requests to apply updates. Follow the [instructions](https://github.blog/changelog/2022-05-03-github-actions-prevent-github-actions-from-creating-and-approving-pull-requests/) on how to enable Github Actions to create pull requests. 

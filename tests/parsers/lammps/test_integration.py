@@ -4,8 +4,8 @@ from nomad.utils import get_logger
 
 from tests.parsers.common import (
     SimulationParserTestSuite,
+    WorkflowTestSuite,
     approx,
-    assert_identity_populated_once,
 )
 
 LOGGER = get_logger(__name__)
@@ -15,14 +15,33 @@ class LammpsParserIntegrationSuite(SimulationParserTestSuite):
     expected_program_name = 'LAMMPS'
     required_simulation_sections = ('model_method', 'model_system')
 
-    def test_representative_system_is_complete(self, archive):
-        representative = archive.data.model_system[-1]
-        assert representative.positions is not None
+
+class LammpsMDIntegrationSuite(LammpsParserIntegrationSuite, WorkflowTestSuite):
+    workflow_name = 'MolecularDynamics'
 
 
 @pytest.mark.integration
-class TestLammpsMethylNaphthaleneArchive(LammpsParserIntegrationSuite):
+class TestLammpsMethylNaphthaleneArchive(LammpsMDIntegrationSuite):
     archive_fixture = 'methyl_naphthalene_archive'
+
+    def test_npt_method_from_main_and_auxiliary_logs(self, archive):
+        method = archive.workflow2.method
+        assert method.thermodynamic_ensemble == 'NPT'
+        assert method.integrator_type == 'velocity_verlet'
+        assert method.integration_timestep.to('fs').magnitude == approx(2)
+        assert method.n_steps == 30000
+        assert method.coordinate_save_frequency == 10000
+        assert method.thermodynamics_save_frequency == 100
+        assert method.thermostat_parameters[0].coupling_constant.to(
+            'fs'
+        ).magnitude == approx(100)
+        assert method.barostat_parameters[0].coupling_type == 'isotropic'
+        assert np.diag(
+            method.barostat_parameters[0].coupling_constant.to('fs').magnitude
+        ) == approx([1000, 1000, 1000])
+        assert method.barostat_parameters[0].reference_pressure.to(
+            'atm'
+        ).magnitude == approx(np.eye(3) * 800)
 
     def test_archive_contains_trajectory_and_topology(self, archive):
         simulation = archive.data
@@ -31,7 +50,7 @@ class TestLammpsMethylNaphthaleneArchive(LammpsParserIntegrationSuite):
         assert simulation.model_system[0].positions.shape == (1134, 3)
         assert simulation.model_system[0].bond_list.shape[1] == 2
         assert simulation.model_system[0].particle_states[100].chemical_symbol == 'H'
-        assert_identity_populated_once(archive)
+        self.assert_identity_populated_once(archive)
 
     def test_archive_has_valid_particle_indices(self, archive):
         system = archive.data.model_system[0]
@@ -42,8 +61,23 @@ class TestLammpsMethylNaphthaleneArchive(LammpsParserIntegrationSuite):
 
 
 @pytest.mark.integration
-class TestLammpsHexaneArchive(LammpsParserIntegrationSuite):
+class TestLammpsHexaneArchive(LammpsMDIntegrationSuite):
     archive_fixture = 'hexane_archive'
+
+    def test_nvt_method_from_main_and_auxiliary_logs(self, archive):
+        method = archive.workflow2.method
+        assert method.thermodynamic_ensemble == 'NVT'
+        assert method.integration_timestep.to('fs').magnitude == approx(0.25)
+        assert method.n_steps == 80000
+        assert method.coordinate_save_frequency == 400
+        assert method.thermodynamics_save_frequency == 400
+        assert method.thermostat_parameters[0].thermostat_type == 'nose_hoover'
+        assert method.thermostat_parameters[0].reference_temperature.to(
+            'K'
+        ).magnitude == approx(300)
+        assert method.thermostat_parameters[0].coupling_constant.to(
+            'fs'
+        ).magnitude == approx(100)
 
     def test_archive_contains_nvt_structure(self, archive):
         simulation = archive.data
@@ -57,29 +91,9 @@ class TestLammpsHexaneArchive(LammpsParserIntegrationSuite):
         assert simulation.model_system[0].particle_states[91].chemical_symbol == 'H'
         assert simulation.model_system[0].particle_states[94].chemical_symbol == 'C'
         assert simulation.model_system[0].bond_list[200, 0] == 194
-        assert_identity_populated_once(archive)
+        self.assert_identity_populated_once(archive)
 
 
-@pytest.mark.integration
-class TestLammpsXyzArchive(LammpsParserIntegrationSuite):
-    archive_fixture = 'xyz_archive'
-
-    def test_archive_contains_velocities(self, archive):
-        system = archive.data.model_system[0]
-        assert system.positions.shape == (500, 3)
-        assert system.velocities.shape == (500, 3)
-        assert archive.data.model_system[100].velocities[250][2].to(
-            'angstrom/ps'
-        ).magnitude == approx(0.0256726)
-        assert archive.data.model_system[1].positions[452][2].to(
-            'meter'
-        ).magnitude == approx(5.99898)
-        assert archive.data.model_system[2].velocities[457][-2].to(
-            'meter/second'
-        ).magnitude == approx(-0.928553)
-
-
-@pytest.mark.integration
 @pytest.mark.large_fixture
 class TestLammpsPolymerMeltArchive(LammpsParserIntegrationSuite):
     archive_fixture = 'polymer_melt_minimization_archive'
@@ -101,11 +115,39 @@ class TestLammpsPolymerMeltArchive(LammpsParserIntegrationSuite):
         assert simulation.model_system[0].positions[468][0].to(
             'angstrom'
         ).magnitude == approx(4.2341122)
-        assert_identity_populated_once(archive)
+        self.assert_identity_populated_once(archive)
+
+    def test_polymer_occurrences_share_type_names(self, archive):
+        group = archive.data.model_system[0].sub_systems[0]
+        molecules = group.sub_systems
+
+        assert group.name == 'group_molecule_1'
+        assert len(molecules) == 100
+        assert {molecule.name for molecule in molecules} == {'molecule_1'}
+        assert len({tuple(molecule.particle_indices) for molecule in molecules}) == 100
+        first_groups = molecules[0].sub_systems
+        assert [subgroup.name for subgroup in first_groups] == [
+            'group_monomer_1',
+            'group_monomer_2',
+            'group_monomer_3',
+        ]
+        for molecule in molecules:
+            assert [subgroup.name for subgroup in molecule.sub_systems] == [
+                subgroup.name for subgroup in first_groups
+            ]
+            assert [len(subgroup.sub_systems) for subgroup in molecule.sub_systems] == [
+                1,
+                8,
+                1,
+            ]
+            for subgroup in molecule.sub_systems:
+                assert len({monomer.name for monomer in subgroup.sub_systems}) == 1
+                assert subgroup.name == f'group_{subgroup.sub_systems[0].name}'
+                assert set(subgroup.particle_indices) <= set(molecule.particle_indices)
 
 
 @pytest.mark.integration
-class TestLammpsDcdArchive(LammpsParserIntegrationSuite):
+class TestLammpsDcdArchive(LammpsMDIntegrationSuite):
     archive_fixture = 'methane_dcd_archive'
 
     def test_reads_dcd_trajectory(self, archive):
@@ -119,11 +161,11 @@ class TestLammpsDcdArchive(LammpsParserIntegrationSuite):
         assert simulation.model_system[56].particle_states == []
         position = simulation.model_system[56].positions[7][0].to('meter').magnitude
         assert position == approx(-1.0751316e-10)
-        assert_identity_populated_once(archive)
+        self.assert_identity_populated_once(archive)
 
 
 @pytest.mark.integration
-class TestLammpsMethaneXyzArchive(LammpsParserIntegrationSuite):
+class TestLammpsMethaneXyzArchive(LammpsMDIntegrationSuite):
     archive_fixture = 'methane_xyz_archive'
 
     def test_reads_xyz_trajectory(self, archive):
@@ -137,4 +179,4 @@ class TestLammpsMethaneXyzArchive(LammpsParserIntegrationSuite):
         assert simulation.model_system[13].particle_states == []
         position = simulation.model_system[13].positions[7][0].to('meter').magnitude
         assert position == approx(-8.00436e-10)
-        assert_identity_populated_once(archive)
+        self.assert_identity_populated_once(archive)

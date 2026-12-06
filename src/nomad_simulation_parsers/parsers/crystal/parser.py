@@ -24,6 +24,8 @@ from nomad_simulations.schema_packages.workflow.single_point import (
 )
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.general import write_parsed_blocks
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import crystal
 
 from .file_parser import F25Parser, OutputParser
@@ -74,7 +76,7 @@ class CrystalOutputParser(TextParser):
             lattice_vectors = atomutils.cellpar_to_cell(lattice_vectors, degrees=True)
         return lattice_vectors * ureg.angstrom
 
-    def get_positions(self, source: dict[str, Any]) -> pint.Quantity:
+    def get_positions(self, source: dict[str, Any]) -> pint.Quantity | None:
         labels_positions = source.get(
             'labels_positions_nanotube', source.get('labels_positions')
         )
@@ -83,7 +85,7 @@ class CrystalOutputParser(TextParser):
             labels_positions = self.data.get('labels_positions_restart')
 
         if labels_positions is None:
-            return labels_positions
+            return None
 
         positions = labels_positions[:, 4:7].astype(np.float64)
 
@@ -100,7 +102,7 @@ class CrystalOutputParser(TextParser):
 
         return cart_pos * ureg.angstrom
 
-    def get_atoms(self, source: dict[str, Any]) -> list[str]:
+    def get_atoms(self, source: dict[str, Any]) -> list[dict[str, Any]] | None:
         labels_positions = source.get(
             'labels_positions_nanotube', source.get('labels_positions')
         )
@@ -115,7 +117,7 @@ class CrystalOutputParser(TextParser):
                 labels = labels_positions[:, 2]
                 numbers = labels_positions[:, 1]
 
-        def normalize_label(label: str) -> str:
+        def normalize_label(label: str) -> str | None:
             norm = self.re_label.match(label.lower())
             # unknown specie
             # TODO not possible to define ghost atom
@@ -154,11 +156,17 @@ class CrystalOutputParser(TextParser):
 
         return atoms or None
 
-    def get_xc_functionals(self, source: dict[str, Any]) -> list[dict[str, Any]]:
-        xc_functionals = set()
-        for key in ['exchange', 'correlation', 'exchange_correlation']:
-            xc_functionals.update(self.libxc_map.get(source.get(key), []))
-        return [dict(name=xc) for xc in xc_functionals]
+    def get_xc_functionals(self, source: dict[str, Any] | None) -> list[dict[str, Any]]:
+        if source is None:
+            return []
+        # `dict.fromkeys` deduplicates in first-seen order; a set's iteration
+        # order varies between processes.
+        names = (
+            xc
+            for key in ('exchange', 'correlation', 'exchange_correlation')
+            for xc in self.libxc_map.get(source.get(key, ''), [])
+        )
+        return [dict(name=xc) for xc in dict.fromkeys(names)]
 
     def get_outputs(self, source: dict[str, Any]) -> list[dict[str, Any]]:
         outputs = []
@@ -202,11 +210,11 @@ class CrystalOutputParser(TextParser):
         if not energies_total:
             return {}
 
-        scf_steps = {'energies_total': energies_total}
+        scf_steps: dict[str, Any] = {'energies_total': energies_total}
         if delta_energies_total:
             scf_steps['delta_energies_total'] = delta_energies_total
 
-        code_specific_quantities = {}
+        code_specific_quantities: dict[str, int | list[float]] = {}
         n_scf_steps = source.get('number_of_scf_iterations')
         n_scf_steps_max = source.get('scf_max_iteration')
         if n_scf_steps is not None:
@@ -222,6 +230,7 @@ class CrystalOutputParser(TextParser):
         return scf_steps
 
     def build_workflow(self, source: dict[str, Any]):
+        workflow: GeometryOptimization | SinglePoint
         scf_threshold = source.get('scf_threshold_energy_change')
         if source.get('geo_opt') is not None:
             workflow = GeometryOptimization()
@@ -292,10 +301,10 @@ class CrystalF25Parser(TextParser):
     def to_array(cols: int, rows: int, values: str) -> np.ndarray:
         """Transforms the Crystal-specific f25 array syntax into a numpy array."""
         values = values.replace('\n', '').replace('\r', '')
-        values = [values[n : n + 12] for n in range(0, len(values), 12)]
+        wrapped = [values[n : n + 12] for n in range(0, len(values), 12)]
         # does not seem to work
-        # values = textwrap.wrap(values, 12)
-        return np.array(values, dtype=np.float64).reshape((rows, cols))
+        # wrapped = textwrap.wrap(values, 12)
+        return np.array(wrapped, dtype=np.float64).reshape((rows, cols))
 
     def get_dos(self, source: dict[str, Any]) -> list[dict[str, Any]]:
         if source is None:
@@ -366,6 +375,14 @@ class CrystalArchiveWriter(ArchiveWriter):
             )
             self.f25_parser.convert(self.archive_parser)
 
+        write_parsed_blocks(
+            self.archive,
+            [
+                self.output_parser.data_object,
+                *([self.f25_parser.data_object] if self.f25_parser.data_object else []),
+            ],
+        )
+
 
 class CrystalParser(MatchingParser):
     archive_writer = CrystalArchiveWriter()
@@ -374,7 +391,9 @@ class CrystalParser(MatchingParser):
         self,
         mainfile: str,
         archive: EntryArchive,
-        logger: BoundLogger,
-        child_arhives: dict[str, EntryArchive] = {},
+        logger: BoundLogger | None = None,
+        child_arhives: dict[str, EntryArchive] | None = None,
     ):
-        self.archive_writer.write(mainfile, archive, logger, child_arhives)
+        self.archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_arhives
+        )

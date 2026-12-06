@@ -12,15 +12,13 @@ from nomad.datamodel import EntryArchive, EntryMetadata
 from nomad.utils import get_logger
 
 
-def assert_identity_populated_once(
-    archive: EntryArchive, topology_index: int = 0
-) -> None:
+def assert_identity_populated_once(archive: EntryArchive, topology_index: int) -> None:
     """Assert per-particle identity is stored on exactly one (topology) frame.
 
     In a multi-frame ``model_system`` sequence -- an MD trajectory or a
     geometry-optimization step series -- the per-particle identity
     (``particle_states``) is frame-independent and must be written only on the
-    topology/representative frame, never duplicated per frame. Duplicating it
+    topology frame, never duplicated per frame. Duplicating it
     scales the archive and the Elasticsearch index document with
     ``n_frames x n_particles`` and can push a single entry past the Elasticsearch
     payload limit, failing the whole upload (FAIRmat-NFDI/nomad-simulations#474).
@@ -60,11 +58,21 @@ def assert_approx(actual, expected, **kwargs):
         assert actual == approx(expected, **kwargs)
 
 
+def get_representative_system(archive: EntryArchive, *, default_index: int):
+    """Return the representative system from a multi-frame ``model_system``."""
+    return next(
+        (system for system in archive.data.model_system if system.is_representative),
+        archive.data.model_system[default_index],
+    )
+
+
 class _SimulationParserSuite:
     """Configuration and fixtures shared by parser contract suites."""
 
     archive_fixture: str
     expected_program_name: str
+    DEFAULT_REPRESENTATIVE = -1
+    DEFAULT_TOPOLOGY = 0
 
     @pytest.fixture(scope='class')
     @classmethod
@@ -83,6 +91,13 @@ class SimulationParserTestSuite(_SimulationParserSuite):
     required_simulation_sections = ('model_method', 'model_system', 'outputs')
     require_lattice_vectors = False
     require_periodic_boundary_conditions = False
+
+    def assert_identity_populated_once(
+        self, archive: EntryArchive, topology_index: int | None = None
+    ) -> None:
+        if topology_index is None:
+            topology_index = self.DEFAULT_TOPOLOGY
+        assert_identity_populated_once(archive, topology_index=topology_index)
 
     @pytest.mark.integration
     def test_archive_is_valid(self, archive):
@@ -125,41 +140,68 @@ class SimulationParserTestSuite(_SimulationParserSuite):
 
     @pytest.mark.integration
     def test_representative_system_is_complete(self, archive):
+        """Representative system must contain positions, lattice vectors, and
+        periodic boundary conditions if required by the parser contract."""
         required_sections = self.required_simulation_sections or ()
         if 'model_system' not in required_sections:
             pytest.skip('model-system contract is not required for this parser case')
-        simulation = archive.data
-        representative = next(
-            (
-                system
-                for system in simulation.model_system
-                if getattr(system, 'is_representative', False)
-            ),
-            simulation.model_system[0],
+        representative = get_representative_system(
+            archive, default_index=self.DEFAULT_REPRESENTATIVE
         )
-
         assert representative.positions is not None
-        assert representative.particle_states
-        assert all(
-            state.get_label() is not None for state in representative.particle_states
-        )
+
         if self.require_periodic_boundary_conditions:
             assert representative.periodic_boundary_conditions is not None
-        if self.require_lattice_vectors:
-            assert representative.lattice_vectors is not None
-        if representative.periodic_boundary_conditions is not None and any(
-            representative.periodic_boundary_conditions
+
+        if self.require_lattice_vectors or (
+            representative.periodic_boundary_conditions is not None
+            and any(representative.periodic_boundary_conditions)
         ):
             assert representative.lattice_vectors is not None
+
+    def _test_topology_frame_has_particle_states(self, validator, archive):
+        required_sections = self.required_simulation_sections or ()
+        if 'model_system' not in required_sections:
+            pytest.skip('model-system contract is not required for this parser case')
+        topology = archive.data.model_system[self.DEFAULT_TOPOLOGY]
+        assert topology.particle_states
+        assert all(validator(state) for state in topology.particle_states)
+
+    @pytest.mark.integration
+    def test_topology_frame_is_complete(self, archive):
+        """Topology frame must contain per-particle identity."""
+        self._test_topology_frame_has_particle_states(
+            (lambda state: state.get_label() is not None), archive
+        )
+
+    def _test_topology_frame_has_numbers(self, archive):
+        """For special parsers/cases where topology frame contain atomic numbers
+        and not labels. Can be used to override the default
+        test_topology_frame_is_complete() in subclasses in a consistent way."""
+        self._test_topology_frame_has_particle_states(
+            (lambda state: state.atomic_number is not None), archive
+        )
+
+    @pytest.mark.integration
+    def test_particle_numbers_match(self, archive):
+        """Particle numbers must match between topology and representative frames."""
+        required_sections = self.required_simulation_sections or ()
+        if 'model_system' not in required_sections:
+            pytest.skip('model-system contract is not required for this parser case')
+        topology = archive.data.model_system[self.DEFAULT_TOPOLOGY]
+        representative = get_representative_system(
+            archive, default_index=self.DEFAULT_REPRESENTATIVE
+        )
+        assert representative.positions.shape == (len(topology.particle_states), 3)
 
     @pytest.mark.integration
     def test_identity_populated_once(self, archive):
         # Per-particle identity must be stored on exactly one (topology) frame,
         # not duplicated across a trajectory / optimization sequence (see
-        # FAIRmat-NFDI/nomad-simulations#474).
+        # FAIRmat-NFDI/nomad-simulations#474, FAIRmat-NFDI/nomad-simulations#543).
         if not any(system.particle_states for system in archive.data.model_system):
             pytest.skip('fixture does not contain particle-state identities')
-        assert_identity_populated_once(archive)
+        assert_identity_populated_once(archive, topology_index=self.DEFAULT_TOPOLOGY)
 
     @pytest.mark.integration
     def test_model_system_serialization_round_trip(self, archive):
@@ -191,13 +233,23 @@ class WorkflowTestSuite(_SimulationParserSuite):
 class SimulationParserPipelineTestSuite(_SimulationParserSuite):
     """Common NOMAD normalization compatibility contract for a parser."""
 
-    @pytest.mark.pipeline
-    def test_normalizer_consumes_archive(self, archive):
+    composition_formula: str | None = None
+    chemical_formula: str | None = None
+
+    @pytest.fixture(scope='class')
+    @classmethod
+    def normalized_archive(cls, archive: EntryArchive) -> EntryArchive:
         normalized = EntryArchive.m_from_dict(archive.m_to_dict())
         normalized.metadata = EntryMetadata()
-
         normalize_all(normalized, logger=get_logger(__name__))
+        normalize_all(
+            normalized, logger=get_logger(__name__)
+        )  # TODO FAIRmat-NFDI/nomad-simulations/issues/576
+        return normalized
 
+    @pytest.mark.pipeline
+    def test_normalizer_consumes_archive(self, normalized_archive):
+        normalized = normalized_archive
         representative_index = normalized.data.representative_system_index
         assert representative_index is not None
         assert (
@@ -208,3 +260,18 @@ class SimulationParserPipelineTestSuite(_SimulationParserSuite):
         assert normalized.data.model_system[representative_index].is_representative
         assert normalized.results is not None
         assert normalized.results.properties is not None
+
+    @pytest.mark.pipeline
+    def test_composition_formula(self, normalized_archive):
+        if self.composition_formula is None:
+            pytest.skip('composition formula contract is not set for this case')
+        topology = normalized_archive.data.model_system[self.DEFAULT_TOPOLOGY]
+        assert topology.composition_formula == self.composition_formula
+
+    @pytest.mark.pipeline
+    def test_chemical_formula(self, normalized_archive):
+        if self.chemical_formula is None:
+            pytest.skip('chemical formula contract is not set for this case')
+        topology = normalized_archive.data.model_system[self.DEFAULT_TOPOLOGY]
+        assert topology.chemical_formula is not None
+        assert topology.chemical_formula.hill == self.chemical_formula

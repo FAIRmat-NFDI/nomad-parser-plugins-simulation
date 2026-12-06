@@ -67,10 +67,11 @@ class Simulation(general.Simulation):
     add_mapping_annotation(general.Simulation.outputs, XML_KEY, '.calculation')
     add_mapping_annotation(general.Simulation.outputs, XML2_KEY, '.calculation')
     add_mapping_annotation(general.Simulation.outputs, OUTCAR_KEY, '.calculation')
-    # TODO: make update_mode merge@last when mapping parser is updated
-    add_mapping_annotation(VASPOutputs.m_def, CHGCAR_KEY, '.@', update_mode='append')
     add_mapping_annotation(
-        general.Simulation.outputs, DOSCAR_KEY, '.@', update_mode='append'
+        VASPOutputs.m_def, CHGCAR_KEY, '.@', update_mode='merge@last'
+    )
+    add_mapping_annotation(
+        general.Simulation.outputs, DOSCAR_KEY, '.@', update_mode='merge@last'
     )
 
 
@@ -338,12 +339,12 @@ class SCFSteps(outputs.SCFSteps):
 
 class TotalEnergy(properties.energies.TotalEnergy):
     # value is already defined in TotalEnergy since they use the same def
-    # get_energy function should be able to handle extraction from both sources
+    # get_value handles extraction from both sources
     add_mapping_annotation(
         properties.energies.TotalEnergy.value,
         XML_KEY,
         (
-            'get_data',
+            'get_value',
             ['.@'],
             dict(path='.i[?"@name"==\'e_fr_energy\'] | [0].__value'),
         ),
@@ -352,7 +353,7 @@ class TotalEnergy(properties.energies.TotalEnergy):
     add_mapping_annotation(
         properties.energies.TotalEnergy.value,
         OUTCAR_KEY,
-        ('get_data', ['.@'], dict(path='.energy_total')),
+        ('get_value', ['.@'], dict(path='.energy_total')),
         unit='eV',
     )
     add_mapping_annotation(

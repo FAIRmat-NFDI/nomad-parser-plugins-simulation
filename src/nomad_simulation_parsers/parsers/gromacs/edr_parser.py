@@ -14,18 +14,18 @@ class GromacsEDRParser(FileParser):
 
         return self._file_handler
 
-    def parse(self, key: str):
-        if self.fileedr is None:
+    def parse(self, quantity_key: str | None = None, **kwargs) -> None:
+        fileedr = self.fileedr
+        if fileedr is None:
             return
 
-        val = self.fileedr.get(key, None)
         if self._results is None:
             self._results = dict()
 
-        if val is not None:
-            val = np.asarray(val)
-
-        self._results[key] = val
+        keys = fileedr.keys() if quantity_key is None else (quantity_key,)
+        for key in keys:
+            values = fileedr.get(key)
+            self._results[key] = np.asarray(values) if values is not None else None
 
     def keys(self) -> list[str]:
         if self.fileedr is None:

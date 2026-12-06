@@ -1,7 +1,7 @@
 import os
 import re
 from collections.abc import Iterable
-from typing import Any
+from typing import Any, cast
 
 import numpy as np
 from nomad.config import config
@@ -12,12 +12,21 @@ from nomad.units import ureg
 from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.mapping_parser import MetainfoParser, TextParser
 from nomad_file_parser.text_parser import DataTextParser
+from nomad_file_parser.text_parser import TextParser as FileTextParser
 from nomad_simulations.schema_packages.general import Program, Simulation
 from nomad_simulations.schema_packages.workflow import SinglePoint
 from nomad_simulations.schema_packages.workflow.dmft import DFTTBDMFTWorkflow
 from structlog.stdlib import BoundLogger
 
-from nomad_simulation_parsers.parsers.utils.general import search_files
+from nomad_simulation_parsers.parsers import Wannier90ParserEntryPoint
+from nomad_simulation_parsers.parsers.utils.archive import (
+    require_archive,
+    require_archive_inputs,
+)
+from nomad_simulation_parsers.parsers.utils.general import (
+    search_files,
+    write_parsed_blocks,
+)
 from nomad_simulation_parsers.schema_packages import wannier90
 
 from .file_parsers import HrParser, WInParser, WOutParser
@@ -33,10 +42,19 @@ class Wannier90MetainfoParser(MetainfoParser):
 
 class WHrTextParser(TextParser):
     def get_hoppings(self, source: dict[str, Any], **kwargs) -> dict[str, Any]:
-        degeneracy_factors = source.get('degeneracy_factors')[2:]
-        full_hoppings = np.asarray(source.get('hoppings', []), dtype=float)
-        n_wigner_seitz_points = source.get('degeneracy_factors')[1]
+        degeneracy_data = source.get('degeneracy_factors')
         n_orbitals = source.get('n_orbitals')
+        header_size = 2
+        if (
+            degeneracy_data is None
+            or len(degeneracy_data) < header_size
+            or n_orbitals is None
+        ):
+            return {}
+
+        degeneracy_factors = degeneracy_data[header_size:]
+        full_hoppings = np.asarray(source.get('hoppings', []), dtype=float)
+        n_wigner_seitz_points = degeneracy_data[1]
 
         expected_size = n_wigner_seitz_points * n_orbitals * n_orbitals * 7
         if full_hoppings.size > expected_size:
@@ -86,17 +104,14 @@ class WDosTextParser(TextParser):
 
 class WBandTextParser(TextParser):
     # aux data set by the archive writer; kept out of the parsed `data` payload
-    _k_path = None
+    _k_path: dict[str, Any] | None = None
     _highest_occupied = None
 
-    def get_data(self, data: np.ndarray) -> np.ndarray:
+    def get_band_values(self, data: np.ndarray) -> np.ndarray:
         return np.transpose(data)[1:].transpose()
 
     def get_band_structure(self, data: np.ndarray) -> dict[str, Any]:
-        transposed = np.transpose(data)
-        band_values = transposed[1:].transpose()
-
-        result = dict(value=band_values)
+        result: dict[str, Any] = dict(value=self.get_band_values(data))
         if self._k_path:
             result['k_path'] = self._k_path
         if self._highest_occupied is not None:
@@ -116,13 +131,18 @@ class WOutTextParser(TextParser):
         return (niter or default) > 1
 
     def get_kpoints(self, points: np.ndarray) -> np.ndarray:
-        return np.float64(points[::2])
+        return np.asarray(points[::2], dtype=np.float64)
 
-    def get_k_line_path(self, k_line_path: dict[str, Any]):
+    def get_k_line_path(self, k_line_path: dict[str, Any] | None) -> dict[str, Any]:
+        if k_line_path is None:
+            return {}
+
         high_symm_names = k_line_path.get('high_symm_name')
-        high_symm_values = [
-            np.reshape(val, (2, 3)) for val in k_line_path.get('high_symm_value')
-        ]
+        path_values = k_line_path.get('high_symm_value')
+        if not high_symm_names or not path_values:
+            return {}
+
+        high_symm_values = [np.reshape(val, (2, 3)) for val in path_values]
         # Start with the first element of the first pair
         names = [high_symm_names[0][0]]
         values = [high_symm_values[0][0]]
@@ -286,6 +306,8 @@ class WInTextParser(TextParser):
 
             # Use global config for tolerance (instance-level tolerance would require
             # refactoring the mapping system to pass parser context)
+            if not isinstance(configuration, Wannier90ParserEntryPoint):
+                raise TypeError('Expected a Wannier90 parser entry point.')
             tolerance = configuration.equal_cell_positions_tolerance
 
             for n, pos in enumerate(positions):
@@ -299,7 +321,7 @@ class WInTextParser(TextParser):
 
         return dict(label=''.join(symbols), indices=indices)
 
-    def get_orbitals_state(self, orbital: Any) -> list[dict[str, Any]]:
+    def get_orbitals_state(self, orbital: Any) -> list[dict[str, Any]] | None:
         """
         Parse orbital projections from Wannier90 input and create
         ElectronicState dictionary specifications.
@@ -379,9 +401,11 @@ class WannierArchiveWriter(ArchiveWriter):
         """
         Write to archive workflow2 section.
         """
+        archive = require_archive(self, 'Parsing the Wannier90 workflow')
         workflow = SinglePoint()
-        workflow.normalize(archive=self.archive, logger=self.logger)
-        self.archive.workflow2 = workflow
+        # SinglePoint normalizes with structured logging calls.
+        workflow.normalize(archive=archive, logger=cast(BoundLogger, self.logger))
+        archive.workflow2 = workflow
 
         # dft+tb workflow
         if self.child_archives:
@@ -390,20 +414,16 @@ class WannierArchiveWriter(ArchiveWriter):
             if not match:
                 self.logger.error('DFT calculation not found.')
                 return
-            dft_archive: EntryArchive = self.archive.m_context.resolve_archive(
+            dft_archive: EntryArchive = archive.m_context.resolve_archive(
                 f'../upload/archive/mainfile/{match.group(1)}'
             )
 
             workflow_archive = self.child_archives[dft_file]
-            if (
-                dft_archive is not None
-                and dft_archive.workflow2
-                and self.archive.workflow2
-            ):
+            if dft_archive is not None and dft_archive.workflow2 and archive.workflow2:
                 workflow_archive.workflow2 = DFTTBDMFTWorkflow(
                     tasks=[
                         TaskReference(task=dft_archive.workflow2),
-                        TaskReference(task=self.archive.workflow2),
+                        TaskReference(task=archive.workflow2),
                     ]
                 )
 
@@ -416,6 +436,7 @@ class WannierArchiveWriter(ArchiveWriter):
         )
         if not win_files:
             return
+        archive = require_archive(self, 'Parsing Wannier90 input')
         if len(win_files) > 1:
             self.logger.warning('Multiple `*.win` files found, parsing only first.')
 
@@ -425,7 +446,8 @@ class WannierArchiveWriter(ArchiveWriter):
         for key in ['structure', 'lattice_vectors']:
             win_parser.data[key] = self.wout_parser.data.get(key)
         self.data_parser.annotation_key = wannier90.WIN_KEY
-        self.data_parser.data_object = self.archive.data
+        self.data_parser.data_object = archive.data
+        self._parsed_text_parsers.append(win_parser.data_object)
         win_parser.convert(self.data_parser)
 
         reference_energy = win_parser.data.get('energy_fermi')
@@ -445,12 +467,14 @@ class WannierArchiveWriter(ArchiveWriter):
         if len(hr_files) > 1:
             self.logger.info('Multiple `*hr.dat` files found.')
         for hr_file in hr_files:
+            archive = require_archive(self, 'Parsing Wannier90 hopping data')
             whr_parser.filepath = hr_file
             # need data from out
             whr_parser.data['n_orbitals'] = self.wout_parser.data.get('Nwannier')
             self.data_parser.annotation_key = wannier90.WHR_KEY
-            self.data_parser.data_object = self.archive.data
+            self.data_parser.data_object = archive.data
             whr_parser.convert(self.data_parser)
+            self._parsed_text_parsers.append(whr_parser.data_object)
         whr_parser.close()
 
     def parse_dos(self) -> None:
@@ -464,11 +488,13 @@ class WannierArchiveWriter(ArchiveWriter):
         if len(dos_files) > 1:
             self.logger.info('Multiple `*dos.dat` files found.')
         for dos_file in dos_files:
+            archive = require_archive(self, 'Parsing Wannier90 density of states')
             wdos_parser.filepath = dos_file
             wdos_parser.data_object.parse('data')
             wdos_parser._energies_origin = self.reference_energy
             self.data_parser.annotation_key = wannier90.DOS_KEY
-            self.data_parser.data_object = self.archive.data
+            self.data_parser.data_object = archive.data
+            self._parsed_text_parsers.append(wdos_parser.data_object)
             wdos_parser.convert(self.data_parser)
         wdos_parser.close()
 
@@ -485,33 +511,38 @@ class WannierArchiveWriter(ArchiveWriter):
             pattern='*band.dat', basedir=self.basedir, re_pattern=self.basename
         )
         for band_file in band_files:
+            archive = require_archive(self, 'Parsing Wannier90 band data')
             wband_parser.filepath = band_file
             wband_parser.data_object.parse('data')
             wband_parser._k_path = k_path
             wband_parser._highest_occupied = self.reference_energy
             self.data_parser.annotation_key = wannier90.BAND_KEY
-            self.data_parser.data_object = self.archive.data
+            self.data_parser.data_object = archive.data
+            self._parsed_text_parsers.append(wband_parser.data_object)
             wband_parser.convert(self.data_parser)
         wband_parser.close()
 
     def write_to_archive(self) -> None:
-        self.basename = os.path.basename(self.mainfile)
-        self.basedir = os.path.dirname(self.mainfile)
+        mainfile, archive = require_archive_inputs(self, 'Wannier90 archive writing')
+
+        self.basename = os.path.basename(mainfile)
+        self.basedir = os.path.dirname(mainfile)
         # define mapping parser interface to OutParser
         self.wout_parser = WOutTextParser(logger=self.logger, text_parser=WOutParser())
-        self.wout_parser.filepath = self.mainfile
+        self.wout_parser.filepath = mainfile
 
         # construct metainfo parser
         data = Simulation(program=Program(name='Wannier90'))
         self.data_parser = Wannier90MetainfoParser(logger=self.logger)
         self.data_parser.annotation_key = wannier90.WOUT_KEY
         self.data_parser.data_object = data
-        self.archive.data = data
+        archive.data = data
         # The .wout mapping supplies the version, but the source format does
         # not contain a separate metainfo field for the program name.
         self.reference_energy = None
 
         self.wout_parser.convert(self.data_parser)
+        self._parsed_text_parsers: list[FileTextParser] = [self.wout_parser.data_object]
 
         # parse input file
         if data.model_system:
@@ -527,6 +558,8 @@ class WannierArchiveWriter(ArchiveWriter):
         self.parse_band()
 
         self.parse_workflow()
+
+        write_parsed_blocks(archive, self._parsed_text_parsers)
 
         # close parser contexts
         self.wout_parser.close()
@@ -551,7 +584,7 @@ class Wannier90Parser(MatchingParser):
         mime: str,
         buffer: bytes,
         decoded_buffer: str,
-        compression: str = None,
+        compression: str | None = None,
     ) -> bool | Iterable[str]:
         """
         Returns DFT file if present.
@@ -580,8 +613,8 @@ class Wannier90Parser(MatchingParser):
     def parse(
         self,
         mainfile: str,
-        archive: 'EntryArchive',
-        logger: 'BoundLogger',
-        child_archives: dict[str, 'EntryArchive'] = {},
+        archive: EntryArchive,
+        logger: BoundLogger | None = None,
+        child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
         self.archive_writer.write(mainfile, archive, logger, child_archives)

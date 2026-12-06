@@ -29,12 +29,14 @@ from structlog.stdlib import BoundLogger
 
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
+    write_parsed_blocks,
 )
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import abinit
 
 from .file_parser import AbinitOutParser
 
-ABINIT_NATIVE_IXC = {
+ABINIT_NATIVE_IXC: dict[int, list[dict[str, str]]] = {
     0: [{}],
     1: [{'XC_functional_name': 'LDA_XC_TETER93'}],
     2: [{'XC_functional_name': 'LDA_X'}, {'XC_functional_name': 'LDA_C_PZ'}],
@@ -457,7 +459,7 @@ class MainfileParser(TextParser):
         super().__init__()
         self.text_parser = AbinitOutParser()
 
-    def get_workflow_method(self) -> str:
+    def get_workflow_method(self) -> str | None:
         ionmov = self.get_input_var('ionmov', 1, 0, scalar=True)
         return {
             1: 'viscous_damped_md',
@@ -484,7 +486,7 @@ class MainfileParser(TextParser):
         return datetime.strptime(f'{date} {time}', '%a %d %b %Y %Hh%M')
 
     def get_systems(self) -> list[dict[str, Any]]:
-        def get_positions() -> np.ndarray:
+        def get_positions() -> np.ndarray | None:
             natom = self.get_input_var('natom', scalar=True)
             xcart = self.get_input_var('xcart')
             if xcart is not None:
@@ -497,6 +499,7 @@ class MainfileParser(TextParser):
                 return np.dot(xred, rprim.transpose())
             if natom == 1:  # handling exception
                 return np.array([[0.0, 0.0, 0.0]])
+            return None
 
         # initial system
         systems = [dict(cartesian_coordinates=get_positions())]
@@ -656,7 +659,7 @@ class MainfileParser(TextParser):
 
         energies_total = []
         delta_energies_total = []
-        extra_columns = {}
+        extra_columns: dict[str, list[float]] = {}
 
         for step in iterations:
             row = np.array(step, dtype=float).reshape(-1)
@@ -668,7 +671,7 @@ class MainfileParser(TextParser):
             for col_idx, val in enumerate(row[2:], start=3):
                 extra_columns.setdefault(f'column_{col_idx}', []).append(float(val))
 
-        scf_steps = {'energies_total': energies_total}
+        scf_steps: dict[str, Any] = {'energies_total': energies_total}
         if delta_energies_total:
             scf_steps['delta_energies_total'] = delta_energies_total
         if extra_columns:
@@ -798,7 +801,8 @@ class AbinitArchiveWriter(ArchiveWriter):
 
         self.parse_workflow()
 
-        gw_archive = self.child_archives.get('GW')
+        child_archives = self.child_archives or {}
+        gw_archive = child_archives.get('GW')
         if gw_archive is not None:
             gw_archive.data = Simulation(program=Program(name=self.code_name))
 
@@ -806,11 +810,15 @@ class AbinitArchiveWriter(ArchiveWriter):
             writer.annotation_key = 'gw_out'
             writer.write(self.mainfile, gw_archive, self.logger)
 
-            workflow_archive = self.child_archives['GW_workflow']
+            workflow_archive = child_archives['GW_workflow']
             workflow_archive.workflow2 = DFTGWWorkflow(
                 tasks=[self.archive.workflow2, gw_archive.workflow2]
             )
 
+        write_parsed_blocks(
+            self.archive,
+            [self.mainfile_parser.data_object, self.dos_parser.data_object],
+        )
         self.metainfo_parser.close()
         self.mainfile_parser.close()
         self.dos_parser.close()
@@ -827,7 +835,7 @@ class AbinitParser(MatchingParser):
         mime,
         buffer: bytes,
         decoded_buffer: str,
-        compression: str = None,
+        compression: str | None = None,
     ) -> bool | Iterable:
         is_mainfile = super().is_mainfile(
             filename, mime, buffer, decoded_buffer, compression
@@ -846,13 +854,16 @@ class AbinitParser(MatchingParser):
                 self.creates_children = True
                 return ['GW', 'GW_workflow']
             return True
+        return is_mainfile
 
     def parse(
         self,
         mainfile: str,
         archive: EntryArchive,
-        logger: BoundLogger = None,
-        child_archives: dict[str, EntryArchive] = {},
+        logger: BoundLogger | None = None,
+        child_archives: dict[str, EntryArchive] | None = None,
     ):
         archive_writer = AbinitArchiveWriter()
-        archive_writer.write(mainfile, archive, logger, child_archives)
+        archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )

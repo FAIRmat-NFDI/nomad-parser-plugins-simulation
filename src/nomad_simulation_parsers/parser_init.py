@@ -274,14 +274,10 @@ def initialize_from_metadata(  # noqa: PLR0915
         metadata.get('description') or f'NOMAD parser for {code_name}.'
     )
 
-    parser_meta = (
-        metadata.get('parser') if isinstance(metadata.get('parser'), dict) else {}
-    )
-    schema_meta = (
-        metadata.get('schema_package')
-        if isinstance(metadata.get('schema_package'), dict)
-        else {}
-    )
+    parser_section = metadata.get('parser')
+    parser_meta = parser_section if isinstance(parser_section, dict) else {}
+    schema_section = metadata.get('schema_package')
+    schema_meta = schema_section if isinstance(schema_section, dict) else {}
 
     parser_class_name = str(
         parser_meta.get('class_name') or f'{_to_pascal_case(code_key)}Parser'

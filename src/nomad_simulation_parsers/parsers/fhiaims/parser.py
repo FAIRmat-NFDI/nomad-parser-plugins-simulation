@@ -25,13 +25,6 @@ from nomad_simulations.schema_packages.workflow.general import (
     ForceConvergenceTarget,
     SimulationTaskReference,
 )
-from nomad_simulations.schema_packages.workflow.geometry_optimization import (
-    GeometryOptimizationMethod,
-)
-from nomad_simulations.schema_packages.workflow.molecular_dynamics import (
-    MolecularDynamicsMethod,
-    MolecularDynamicsResults,
-)
 from nomad_simulations.schema_packages.workflow.single_point import SinglePointMethod
 from phonopy import Phonopy
 from phonopy.structure.atoms import PhonopyAtoms
@@ -43,10 +36,13 @@ from nomad_simulation_parsers.parsers.fhiaims.out_parser import (
     FHIAimsOutFileParserLine,
 )
 from nomad_simulation_parsers.parsers.phonopy.parser import phonopy_obj_to_archive
+from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     search_files,
+    write_parsed_blocks,
 )
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import fhiaims
 
 from .common import ControlParser, GeometryParser
@@ -104,8 +100,8 @@ class FHIAimsOutMappingParser(TextMappingParser):
 
     def get_fhiaims_file(self, default: str) -> list[str]:
         maindir = os.path.dirname(self.filepath)
-        base, *ext = default.split('.')
-        ext = '.'.join(ext)
+        base, *ext_parts = default.split('.')
+        ext = '.'.join(ext_parts)
         base = base.lower()
         files = os.listdir(maindir)
         files = [os.path.basename(f) for f in files]
@@ -137,9 +133,9 @@ class FHIAimsOutMappingParser(TextMappingParser):
 
     def get_dos(
         self,
-        total_dos_files: list[list[str]],
-        atom_dos_files: list[list[str]],
-        species_dos_files: list[list[str]],
+        total_dos_files: tuple[list[str], list[str]],
+        atom_dos_files: tuple[list[str], list[str]],
+        species_dos_files: tuple[list[str], list[str]],
     ) -> list[dict[str, Any]]:
         # TODO implement separate dos parser
         def load_dos(dos_file: str) -> list[dict[str, Any]]:
@@ -161,7 +157,7 @@ class FHIAimsOutMappingParser(TextMappingParser):
                 for value in data[1:]
             ]
 
-        def get_pdos(dos_files: list[str], dos_labels: list[str], type=str):
+        def get_pdos(dos_files: list[str], dos_labels: list[str], *, dos_type=str):
             dos = []
             for dos_file in dos_files:
                 labels = [label for label in dos_labels if label in dos_file]
@@ -170,7 +166,7 @@ class FHIAimsOutMappingParser(TextMappingParser):
                     continue
                 for n, data in enumerate(pdos):
                     # TODO use these to link pdos to system
-                    data['type'] = type
+                    data['type'] = dos_type
                     data['label'] = labels[n % len(labels)]
                     data['spin'] = 1 if 'spin_dn' in dos_file else 0
                     data['orbital'] = n - 1 if n else None
@@ -180,11 +176,11 @@ class FHIAimsOutMappingParser(TextMappingParser):
         projected_dos = []
         # atom-projected dos
         if atom_dos_files:
-            projected_dos.extend(get_pdos(*atom_dos_files, type='atom'))
+            projected_dos.extend(get_pdos(*atom_dos_files, dos_type='atom'))
 
         # species-projected dos
         if species_dos_files:
-            projected_dos.extend(get_pdos(*species_dos_files, type='species'))
+            projected_dos.extend(get_pdos(*species_dos_files, dos_type='species'))
 
         # total dos
         total_dos = []
@@ -277,7 +273,7 @@ class FHIAimsOutMappingParser(TextMappingParser):
 
     def get_energies(self, source: dict[str, Any]) -> dict[str, Any]:
         total_keys = ['Total energy uncorrected', 'Total energy']
-        energies = {}
+        energies: dict[str, Any] = {}
         components = []
         if source is None:
             return energies
@@ -441,7 +437,7 @@ class FHIAimsOutMappingParser(TextMappingParser):
             if duration is not None:
                 durations.append(float(duration))
 
-        scf_steps = {}
+        scf_steps: dict[str, Any] = {}
         if delta_energies_total:
             scf_steps['delta_energies_total'] = delta_energies_total
         if delta_charge_abs:
@@ -482,13 +478,14 @@ class FHIAimsArchiveWriter(ArchiveWriter):
     geometry_parser = GeometryParser()
     control_parser = ControlParser()
 
-    def build_phonopy_object(
+    def build_phonopy_object(  # noqa: PLR0915
         self, tolerance=1e-6
     ) -> tuple[Phonopy, dict[str, EntryArchive]]:
         """
         Generate Phonopy object from FHI-aims files, also returns the archives
         containing the force sets.
         """
+        mainfile, main_archive = require_archive_inputs(self, 'Building phonon data')
 
         def is_equal(reference: Atoms, calculated: Atoms) -> bool:
             """
@@ -513,13 +510,13 @@ class FHIAimsArchiveWriter(ArchiveWriter):
             return True
 
         def get_forces(
-            mainfile: str, supercell: PhonopyAtoms, archive: EntryArchive = None
+            mainfile: str, supercell: PhonopyAtoms, archive: EntryArchive | None = None
         ) -> tuple[EntryArchive, np.ndarray]:
             """
             Load archive in upload corresponding to mainfile.
             """
             if archive is None:
-                archive = self.archive.m_context.resolve_archive(
+                archive = main_archive.m_context.resolve_archive(
                     f'../upload/archive/mainfile/{mainfile}'
                 )
             # check if supercell match calculation cell
@@ -545,7 +542,7 @@ class FHIAimsArchiveWriter(ArchiveWriter):
 
             return archive, forces
 
-        maindir = os.path.dirname(os.path.dirname(self.mainfile))
+        maindir = os.path.dirname(os.path.dirname(mainfile))
 
         self.control_parser.mainfile = os.path.join(maindir, 'control.in')
         supercell_matrix = self.control_parser.get('supercell')
@@ -553,13 +550,23 @@ class FHIAimsArchiveWriter(ArchiveWriter):
         sym = self.control_parser.get('symmetry_thresh', 1e-6)
 
         self.geometry_parser.mainfile = os.path.join(maindir, 'geometry.in')
-        unit_atoms = PhonopyAtoms(atoms=self.geometry_parser.get_atoms())
+        geometry = self.geometry_parser.get_atoms()
+        unit_atoms = PhonopyAtoms(
+            symbols=geometry.get_chemical_symbols(),
+            cell=geometry.cell.array,
+            scaled_positions=geometry.get_scaled_positions(),
+            masses=geometry.get_masses(),
+        )
 
         phonopy_obj = Phonopy(
             unit_atoms, supercell_matrix, symprec=sym, calculator='fhi-aims'
         )
         phonopy_obj.generate_displacements(distance=displacement)
         supercells = phonopy_obj.supercells_with_displacements
+        if not supercells:
+            raise RuntimeError(
+                'Phonopy did not generate any FHI-aims displacement cells.'
+            )
 
         force_sets = []
         n_pad = int(np.ceil(np.log10(len(supercells) + 1))) + 1
@@ -581,7 +588,7 @@ class FHIAimsArchiveWriter(ArchiveWriter):
 
             # TODO put a try here, wait until archive is processed
             archive, forces = get_forces(
-                match.group(1), supercell, self.archive if n == 0 else None
+                match.group(1), supercell, main_archive if n == 0 else None
             )
             force_archives[f'supercell {n}'] = archive
             force_sets.append(forces)
@@ -597,6 +604,10 @@ class FHIAimsArchiveWriter(ArchiveWriter):
     def write_to_archive(  # noqa: PLR0915, PLR0912
         self,
     ) -> None:
+        mainfile, main_archive = require_archive_inputs(
+            self, 'FHI-aims archive writing'
+        )
+
         out_parser = FHIAimsOutMappingParser(logger=self.logger)
         parser_class = (
             FHIAimsOutFileParserLine if self.line_parsing else FHIAimsOutFileParser
@@ -604,13 +615,14 @@ class FHIAimsArchiveWriter(ArchiveWriter):
         out_parser.text_parser = parser_class(logger=self.logger)
         out_parser.text_parser.line_parsing = self.line_parsing
         out_parser.text_parser.allow_overlap = self.line_parsing
-        out_parser.filepath = self.mainfile
+        out_parser.filepath = mainfile
+        text_parsers = [out_parser.data_object]
 
         archive_handler = FHIAimsMetainfoParser(logger=self.logger)
         archive_handler.annotation_key = self.annotation_key
 
-        self.archive.data = Simulation(program=Program(name='FHI-aims'))
-        archive_handler.data_object = self.archive.data
+        main_archive.data = Simulation(program=Program(name='FHI-aims'))
+        archive_handler.data_object = main_archive.data
 
         out_parser.convert(archive_handler, remove=False)
 
@@ -619,81 +631,84 @@ class FHIAimsArchiveWriter(ArchiveWriter):
         archive_handler.annotation_key = fhiaims.TEXT_DOS_KEY
         out_parser.convert(archive_handler, remove=False)
 
-        # workflow
+        # workflow — polymorphic convergence targets are built here and assigned
+        # after convert() (see below).
+        force_threshold = out_parser.data.get('convergence_forces')
+        energy_threshold = out_parser.data.get('convergence_energy')
+
+        workflow_key = None
+        convergence_targets = None
+        single_point_convergence_targets = None
         if out_parser.data.get('geometry_optimization'):
-            workflow_key = 'geo_opt_workflow'
-            self.archive.workflow2 = GeometryOptimization()
-            self.archive.workflow2.method = GeometryOptimizationMethod()
-            self.archive.workflow2.method.optimization_method = out_parser.data.get(
-                'geometry_relaxation_method'
-            )
-            force_threshold = out_parser.data.get('convergence_forces')
+            workflow_key = fhiaims.GEO_OPT_WORKFLOW_KEY
+            main_archive.workflow2 = GeometryOptimization()
+            # `method` is created + filled by convert() via the geo_opt annotations.
             if force_threshold is not None:
-                self.archive.workflow2.method.convergence_targets = [
+                convergence_targets = [
                     ForceConvergenceTarget(
-                        threshold=force_threshold,
-                        threshold_type='maximum',
+                        threshold=force_threshold, threshold_type='maximum'
                     )
                 ]
-            energy_threshold = out_parser.data.get('convergence_energy')
             if energy_threshold is not None:
-                # Handle both pint Quantity (with units) and plain float
-                if hasattr(energy_threshold, 'units'):
-                    threshold_value = energy_threshold
-                else:
-                    threshold_value = energy_threshold * ureg.eV
-
-                self.archive.workflow2.method.single_point_convergence_targets = [
+                single_point_convergence_targets = [
                     EnergyConvergenceTarget(
-                        threshold=threshold_value,
-                        threshold_type='absolute',
+                        threshold=energy_threshold, threshold_type='absolute'
                     )
                 ]
         elif out_parser.data.get('molecular_dynamics'):
-            workflow_key = 'md_workflow'
-            self.archive.workflow2 = MolecularDynamics()
+            workflow_key = fhiaims.MD_WORKFLOW_KEY
+            main_archive.workflow2 = MolecularDynamics()
         else:
-            workflow_key = None
-            self.archive.workflow2 = SinglePoint()
-            self.archive.workflow2.method = SinglePointMethod()
-            energy_threshold = out_parser.data.get('convergence_energy')
+            # single point: populated manually, not via convert() (its `.@` root
+            # mapper would clear the un-annotated `method`).
+            main_archive.workflow2 = SinglePoint()
+            main_archive.workflow2.method = SinglePointMethod()
+            n_max_iterations = out_parser.data.get('max_scf_iterations')
+            if n_max_iterations is not None:
+                main_archive.workflow2.method.n_max_iterations = n_max_iterations
             if energy_threshold is not None:
-                self.archive.workflow2.method.convergence_targets = [
+                main_archive.workflow2.method.convergence_targets = [
                     EnergyConvergenceTarget(
-                        threshold=energy_threshold,
-                        threshold_type='absolute',
+                        threshold=energy_threshold, threshold_type='absolute'
                     )
                 ]
+
         if workflow_key:
-            if workflow_key == 'md_workflow':
-                self.archive.workflow2.method = MolecularDynamicsMethod()
-                self.archive.workflow2.results = MolecularDynamicsResults()
-            archive_handler.data_object = self.archive.workflow2
-            archive_handler.annotation_key = fhiaims.MD_WORKFLOW_KEY
+            archive_handler.data_object = main_archive.workflow2
+            archive_handler.annotation_key = workflow_key
             out_parser.convert(archive_handler)
 
-        gw_archive = self.child_archives.get('GW') if self.child_archives else None
+            # assign polymorphic targets after convert() (it rebuilds subsections
+            # as their declared base type).
+            if convergence_targets is not None:
+                main_archive.workflow2.method.convergence_targets = convergence_targets
+            if single_point_convergence_targets is not None:
+                main_archive.workflow2.method.single_point_convergence_targets = (
+                    single_point_convergence_targets
+                )
+
+        child_archives = self.child_archives or {}
+        gw_archive = child_archives.get('GW')
         if gw_archive is not None:
-            self.archive.workflow2.name = 'DFT'
+            main_archive.workflow2.name = 'DFT'
 
             # GW single point
             parser = FHIAimsArchiveWriter()
             parser.annotation_key = fhiaims.TEXT_GW_KEY
-            parser.write(self.mainfile, gw_archive, self.logger)
+            parser.write(mainfile, gw_archive, self.logger)
             gw_archive.workflow2.name = 'GW'
 
             # DFT-GW workflow
-            gw_workflow_archive = self.child_archives.get('GW_workflow')
-            gw_workflow_archive.workflow2 = DFTGWWorkflow(
+            child_archives['GW_workflow'].workflow2 = DFTGWWorkflow(
                 tasks=[
-                    TaskReference(task=self.archive.workflow2),
+                    TaskReference(task=main_archive.workflow2),
                     TaskReference(task=gw_archive.workflow2),
                 ]
             )
 
-        phonon_archive = (
-            self.child_archives.get('phonon') if self.child_archives else None
-        )
+        write_parsed_blocks(main_archive, text_parsers)
+
+        phonon_archive = child_archives.get('phonon')
         if phonon_archive is not None:
             # TODO generalize this to a parser/normalizer
             # create phonony object
@@ -704,12 +719,12 @@ class FHIAimsArchiveWriter(ArchiveWriter):
             except Exception:
                 self.logger.error('Failed to run phonopy.')
             # link calculations and phonon workflow
-            phonon_workflow_archive = self.child_archives.get('phonon_workflow')
-            phonon_workflow_archive.workflow2 = Phonon(
+            phonon_workflow = Phonon(
                 # unit cell
                 inputs=[
                     Link(
-                        name='Input system', section=phonon_archive.data.model_system[0]
+                        name='Input system',
+                        section=phonon_archive.data.model_system[0],
                     )
                 ],
                 tasks=[
@@ -724,16 +739,13 @@ class FHIAimsArchiveWriter(ArchiveWriter):
                     SimulationTaskReference(task=phonon_archive.workflow2),
                 ],
             )
-            phonon_workflow_archive.workflow2.tasks[0].inputs.extend(
-                phonon_workflow_archive.workflow2.inputs
-            )
+            child_archives['phonon_workflow'].workflow2 = phonon_workflow
+            phonon_workflow.tasks[0].inputs.extend(phonon_workflow.inputs)
             for archive in force_archives.values():
                 if not archive.workflow2:
                     continue
                 archive.workflow2.normalize(archive, self.logger)
-                phonon_workflow_archive.workflow2.tasks[0].outputs.extend(
-                    archive.workflow2.inputs
-                )
+                phonon_workflow.tasks[0].outputs.extend(archive.workflow2.inputs)
 
         # close file contexts
         out_parser.close()
@@ -757,7 +769,7 @@ class FHIAimsParser(MatchingParser):
         mime: str,
         buffer: bytes,
         decoded_buffer: str,
-        compression: str = None,
+        compression: str | None = None,
     ) -> bool | Iterable[str]:
         is_mainfile = super().is_mainfile(
             filename=filename,
@@ -801,8 +813,10 @@ class FHIAimsParser(MatchingParser):
     def parse(
         self,
         mainfile: str,
-        archive: 'EntryArchive',
-        logger: 'BoundLogger',
-        child_archives: dict[str, EntryArchive] = None,
+        archive: EntryArchive,
+        logger: BoundLogger | None = None,
+        child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
-        self.archive_writer.write(mainfile, archive, logger, child_archives)
+        self.archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )

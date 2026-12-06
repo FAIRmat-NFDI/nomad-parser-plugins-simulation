@@ -2,22 +2,21 @@ import os
 import re
 
 import numpy as np
-from nomad.parsing.file_parser.file_parser import FileParser
-from nomad.parsing.file_parser.mapping_parser import MappingParser
+from nomad_file_parser import FileParser, MappingParser
 
 from nomad_simulation_parsers.parsers.utils.general import search_files
 
 
 class CHGCARFileParser(FileParser):
-    def parse(self, key=None):
+    def parse(self, quantity_key: str | None = None, **kwargs) -> None:
         if self._results is None:
             self._results = {}
 
         values = []
         with self.open_mainfile_obj() as f:
-            grid = None
+            grid: list[int] | None = None
             n_points = 0
-            charge_density = []
+            charge_density: list[float] = []
             re_grid = re.compile(r' *\d+ +\d+ +\d+\s+')
             N = -1
             for line in f:

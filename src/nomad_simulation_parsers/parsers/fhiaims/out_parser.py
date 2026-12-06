@@ -94,7 +94,7 @@ def str_to_atomic_forces(val_in: str) -> pint.Quantity:
     return forces * ureg.eV / ureg.angstrom
 
 
-def str_to_dos_files(val_in: str) -> tuple[str, list[str]]:
+def str_to_dos_files(val_in: str) -> tuple[list[str], list[str]]:
     """
     Parse dos files and species data from string.
     """
@@ -128,7 +128,7 @@ def str_to_species_in(val_in: str) -> list[dict[str, Any]]:
     val = [v.strip() for v in val_in.splitlines()]
     data = []
     min_n = 2
-    species = dict()
+    species: dict[str, Any] = {}
     for i in range(len(val)):
         if val[i].startswith('Reading configuration options for species'):
             if species:
@@ -136,31 +136,31 @@ def str_to_species_in(val_in: str) -> list[dict[str, Any]]:
             species = dict(species=val[i].split('species')[1].split()[0])
         elif not val[i].startswith('| Found'):
             continue
-        val[i] = val[i].split(':')
-        if len(val[i]) == 1:
-            val[i] = val[i][0].split('treatment for')
-        if len(val[i]) < min_n:
+        fields = val[i].split(':')
+        if len(fields) == 1:
+            fields = fields[0].split('treatment for')
+        if len(fields) < min_n:
             continue
-        k = val[i][0].split('Found')[1].strip()
-        v = val[i][1].replace(',', '').split()
+        k = fields[0].split('Found')[1].strip()
+        v = fields[1].replace(',', '').split()
         if 'Gaussian basis function' in k and 'elementary' in v:
             n_gaussians = int(v[v.index('elementary') - 1])
             for j in range(n_gaussians):
                 v.extend(val[i + j + 1].lstrip('|').split())
-        v = v[0] if len(v) == 1 else v
-        if val[i][0] in species:
-            species[k].extend([v])
+        parsed_value = v[0] if len(v) == 1 else v
+        if k in species:
+            species[k].append(parsed_value)
         else:
-            species[k] = [v]
+            species[k] = [parsed_value]
     data.append(species)
     return data
 
 
-def str_to_species(val_in: str) -> dict[str, list[str]]:
+def str_to_species(val_in: str) -> dict[str, Any]:
     """
     Parse species data from string.
     """
-    data = dict()
+    data: dict[str, Any] = {}
     min_n = 2
     val = [v.strip() for v in val_in.splitlines()]
     for i in range(len(val)):
@@ -168,38 +168,38 @@ def str_to_species(val_in: str) -> dict[str, list[str]]:
             data['species'] = val[i].split()[1]
         elif not val[i].startswith('| Found'):
             continue
-        val[i] = val[i].split(':')
-        if len(val[i]) == 1:
-            val[i] = val[i][0].split('treatment for')
-        if len(val[i]) < min_n:
+        fields = val[i].split(':')
+        if len(fields) == 1:
+            fields = fields[0].split('treatment for')
+        if len(fields) < min_n:
             continue
-        k = val[i][0].split('Found')[1].strip()
-        v = val[i][1].replace(',', '').split()
+        k = fields[0].split('Found')[1].strip()
+        v = fields[1].replace(',', '').split()
         if 'Gaussian basis function' in k and 'elementary' in v:
             n_gaussians = int(v[v.index('elementary') - 1])
             for j in range(n_gaussians):
                 v.extend(val[i + j + 1].lstrip('|').split())
-        v = v[0] if len(v) == 1 else v
+        parsed_value = v[0] if len(v) == 1 else v
         if k in data:
-            data[k].extend([v])
+            data[k].append(parsed_value)
         else:
-            data[k] = [v]
+            data[k] = [parsed_value]
     return data
 
 
-def str_to_hirshfeld(val_in: str) -> dict[str, list[float]]:
+def str_to_hirshfeld(val_in: str) -> dict[str, str | list[float]]:
     """
     Parse Hirshfeld parameters
     """
     val = [v.strip() for v in val_in.strip().splitlines()]
-    data = dict(atom=val[0])
+    data: dict[str, str | list[float]] = dict(atom=val[0])
     for val_n in val[1:]:
         if val_n.startswith('|'):
             v = val_n.strip(' |').split(':')
             if v[0][0].isalpha():
-                key = v[0].strip()
-                data[key] = []
-            data[key].extend([float(vi) for vi in v[-1].split()])
+                values: list[float] = []
+                data[v[0].strip()] = values
+            values.extend(float(vi) for vi in v[-1].split())
     return data
 
 
@@ -217,13 +217,11 @@ def str_to_gw_eigs(val_in: str) -> dict[str, np.ndarray]:
     """
     val = [v.split() for v in val_in.splitlines()]
     keys = val[0]
-    data = []
-    for v in val[1:]:
-        if len(keys) == len(v) and v[0].isdecimal():
-            data.append(v)
-    data = np.array(data, dtype=float)
-    data = np.transpose(data)
-    res = {keys[i]: data[i] for i in range(len(data))}
+    rows = [v for v in val[1:] if len(keys) == len(v) and v[0].isdecimal()]
+    if not rows:
+        return {}
+    data = np.array(rows, dtype=float)
+    res = {key: column for key, column in zip(keys, data.T, strict=True)}
     return res
 
 
@@ -248,7 +246,7 @@ def str_to_md_calculation_info(val_in: str) -> dict[str, float | pint.Quantity]:
     """
     val = [v.strip() for v in val_in.strip().splitlines()]
     min_n = 2
-    res = dict()
+    res: dict[str, float | pint.Quantity] = {}
     for val_n in val:
         v = val_n.lstrip(' |').strip().split(':')
         if len(v) < min_n or not v[1]:

@@ -18,6 +18,8 @@ from nomad_file_parser.mapping_parser import (
 from nomad_simulations.schema_packages.general import Program, Simulation
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.general import write_parsed_blocks
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import yambo
 
 from .file_parsers import MainfileParser, NetCDFParser
@@ -36,7 +38,7 @@ class YamboNetCDFParser(MappingParser):
         self.netcdf_parser.mainfile = self.filepath
         return self.netcdf_parser.netcdf_file
 
-    def to_dict(self, **kwargs) -> dict[str, Any]:
+    def to_dict(self, **kwargs) -> dict[str | int, Any]:
         self.netcdf_parser.parse()
         return self.netcdf_parser.results
 
@@ -344,6 +346,7 @@ class YamboArchiveWriter(ArchiveWriter):
             data_parser.annotation_key = yambo.NETCDF_KEY
             netcdf_parser.convert(data_parser)
 
+        write_parsed_blocks(self.archive, mainfile_parser.data_object)
         data_parser.close()
         if netcdf_parser is not None:
             netcdf_parser.close()
@@ -356,10 +359,12 @@ class YamboParser(MatchingParser):
         self,
         mainfile: str,
         archive: EntryArchive,
-        logger: BoundLogger,
-        child_archives: dict[str, EntryArchive] = {},
+        logger: BoundLogger | None = None,
+        child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
         # reload schema to load yambo annotations
         reload(yambo)
 
-        self.archive_writer.write(mainfile, archive, logger, child_archives)
+        self.archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )

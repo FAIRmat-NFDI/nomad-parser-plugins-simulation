@@ -17,7 +17,11 @@ from nomad_file_parser.mapping_parser import (
 from nomad_simulations.schema_packages.general import Program, Simulation
 from structlog.stdlib import BoundLogger
 
-from nomad_simulation_parsers.parsers.utils.general import search_files
+from nomad_simulation_parsers.parsers.utils.general import (
+    search_files,
+    write_parsed_blocks,
+)
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.parsers.vasp.doscar_parser import (
     DOSCARFileParser,
     DOSCARParser,
@@ -81,7 +85,11 @@ class LobsterStructureParser(MappingParser):
         if not files:
             raise self.logger.error('No Lobster structure file found.')
 
-        return ase.io.read(files[0], format=structure_format)
+        atoms = ase.io.read(files[0], format=structure_format)
+        if not isinstance(atoms, ase.Atoms):
+            msg = f'Expected a single structure from {files[0]}'
+            raise ValueError(msg)
+        return atoms
 
     def to_dict(self):
         if self.data_object is not None:
@@ -99,32 +107,39 @@ class LobsterStructureParser(MappingParser):
 
 
 class LobsterTextParser(TextParser):
-    _sources = []
+    _sources: list[str] = []
+    source_data_objects: list[FileParser] = []
 
-    def to_dict(self) -> dict[str, Any]:
-        dct = {}
+    def to_dict(self, **kwargs) -> dict[str | int, Any]:
+        dct: dict[str | int, Any] = {}
         if self.data_object is None:
             return dct
 
+        self.source_data_objects = []
         basedir = os.path.dirname(self.filepath)
         for source in self._sources:
             files = search_files(f'{source}.lobster*', basedir)
             if not files:
                 continue
-            self.data_object.mainfile = files[0]
-            self.data_object.parse()
-            dct[source] = self.data_object._results
+            parser_template = self.text_parser or self.data_object
+            if parser_template is None:
+                continue
+            source_data_object = type(parser_template)()
+            source_data_object.mainfile = files[0]
+            source_data_object.parse()
+            self.source_data_objects.append(source_data_object)
+            dct[source] = source_data_object._results
         return dct
 
 
 class LobsterICOXPLISTParser(LobsterTextParser):
     text_parser = ICOXPLISTParser()
     _sources = ['ICOHPLIST', 'ICOOPLIST', 'ICOBILIST']
-    _atom_indices = []
+    _atom_indices: list[int] = []
 
-    def to_dict(self):
+    def to_dict(self, **kwargs):
         self._atom_indices = []
-        return super().to_dict()
+        return super().to_dict(**kwargs)
 
     def get_atom_pair_indices(self, source: dict[str, Any]) -> list[int]:
         if not self._atom_indices:
@@ -136,7 +151,9 @@ class LobsterICOXPLISTParser(LobsterTextParser):
                     self._atom_indices.append(n)
         return self._atom_indices
 
-    def get_orbital_pairs(self, index: int, source: np.ndarray) -> list[int]:
+    def get_orbital_pairs(
+        self, index: int, source: dict[str, Any]
+    ) -> list[dict[str, Any]]:
         data = source['data'][0]
         atom_index = data[0][index]
         return [
@@ -154,7 +171,7 @@ class LobsterICOXPLISTParser(LobsterTextParser):
         ]
         return labels
 
-    def get_atom_distances(self, source: dict[str, Any]) -> list[float]:
+    def get_atom_distances(self, source: dict[str, Any]) -> np.ndarray:
         return np.array(
             [source['data'][0][3][n] for n in self.get_atom_pair_indices(source)],
             dtype=np.float64,
@@ -203,16 +220,16 @@ class LobsterCOXPCARParser(LobsterTextParser):
     def load_file(self) -> FileParser:
         return COXPCARParser()
 
-    def to_dict(self):
+    def to_dict(self, **kwargs):
         self._nspin = 0
-        return super().to_dict()
+        return super().to_dict(**kwargs)
 
     def get_bond_label(self, source: tuple) -> str:
         return f'{source[1]} -> {source[2]}'
 
     def get_orbital_pairs(
         self, bond_pair: tuple, source: dict[str, Any], name=''
-    ) -> list[dict[str, Any]]:
+    ) -> list[int]:
         coxp_pairs = source.get('coxp_pairs', [])
         return [n for n, pair in enumerate(coxp_pairs) if pair[0] == bond_pair[0]][1:]
 
@@ -239,7 +256,7 @@ class LobsterCHARGEParser(LobsterTextParser):
     text_parser = CHARGEParser()
     _sources = ['CHARGE']
 
-    def load_file(self) -> TextParser:
+    def load_file(self) -> CHARGEParser:
         charge_files = search_files('CHARGE.lobster*', os.path.dirname(self.filepath))
         if not charge_files:
             self.logger.error('No Lobster CHARGE file found.')
@@ -259,9 +276,15 @@ class LobsterCHARGEParser(LobsterTextParser):
             contributions.append(contribution)
         return contributions
 
-    def get_charges(self, source: dict[str, Any]) -> list[dict[str, Any]]:
-        charges = []
+    def get_charges(self, source: dict[str, Any] | None) -> list[dict[str, Any]]:
+        if source is None:
+            return []
+
         total = source.get('total')
+        if total is None:
+            return []
+
+        charges = []
         for n, kind in enumerate(self.text_parser.kinds):
             charge = dict(kind=kind, value=total[n])
             contributions = self.get_contributions(source.get('charges', {}), kind)
@@ -277,13 +300,13 @@ class LobsterDOSCARParser(LobsterTextParser, DOSCARParser):
     def load_file(self) -> FileParser:
         return DOSCARFileParser()
 
-    def to_dict(self):
+    def to_dict(self, **kwargs):
         doscar_files = search_files(
             'DOSCAR.LSO.lobster*', os.path.dirname(self.filepath)
         )
         if doscar_files:
             self._sources = ['DOSCAR.LSO']
-        return super().to_dict()
+        return super().to_dict(**kwargs)
 
 
 class LobsterMetainfoParser(MetainfoParser):
@@ -347,8 +370,25 @@ class LobsterArchiveWriter(ArchiveWriter):
         self.doscar_parser.filepath = self.mainfile
         self.doscar_parser.convert(self.metainfo_parser)
 
+        write_parsed_blocks(
+            self.archive,
+            [
+                self.mainfile_parser.data_object,
+                *self.icoxplist_parser.source_data_objects,
+                *self.charge_parser.source_data_objects,
+            ],
+        )
+
 
 class LobsterParser(MatchingParser):
-    def parse(self, mainfile: str, archive: EntryArchive, logger: BoundLogger) -> None:
+    def parse(
+        self,
+        mainfile: str,
+        archive: EntryArchive,
+        logger: BoundLogger | None = None,
+        child_archives: dict[str, EntryArchive] | None = None,
+    ) -> None:
         archive_writer = LobsterArchiveWriter()
-        archive_writer.write(mainfile, archive, logger)
+        archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )

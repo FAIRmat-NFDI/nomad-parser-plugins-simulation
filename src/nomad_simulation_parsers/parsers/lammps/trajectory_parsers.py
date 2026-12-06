@@ -1,7 +1,8 @@
-from typing import Any
+from typing import Any, Final, Literal, overload
 
 import numpy as np
 from nomad_file_parser import Quantity, TextParser
+from nomad_file_parser.logging import normalize_logger
 
 from nomad_simulation_parsers.parsers.utils.constants import (
     CHEMICAL_SYMBOLS,
@@ -28,35 +29,35 @@ class TrajParser(TextParser):
         self._masses = None
         self._chemical_symbols = None
 
-    def get_pbc_cell(self, val: str) -> tuple[list, np.ndarray]:
+    def get_pbc_cell(self, val: str) -> tuple[list[bool], np.ndarray]:
         # TODO: extend logic to handle all LAMMPS-supported pbc styles
         # TODO: collect example outputs!
         # https://docs.lammps.org/boundary.html
         # https://docs.lammps.org/Howto_triclinic.html
-        val = val.split()
+        tokens = val.split()
         cell = np.zeros((3, 3))
-        if 'xy' == val[0]:
-            pbc = [v == 'pp' for v in val[3:6]]
+        if 'xy' == tokens[0]:
+            pbc = [v == 'pp' for v in tokens[3:6]]
             tilt_factors = np.zeros(3)
             for i in range(3):
-                tilt_factors[i] = float(val[i * 3 + 8])
-                cell[i][i] = float(val[i * 3 + 7]) - float(val[i * 3 + 6])
+                tilt_factors[i] = float(tokens[i * 3 + 8])
+                cell[i][i] = float(tokens[i * 3 + 7]) - float(tokens[i * 3 + 6])
             xy, yz, xz = tilt_factors
             cell[1][0] = xy
             cell[2][0] = xz
             cell[2][1] = yz
         else:  # TODO: orthogonal can be ff or ss (or mm?)
-            pbc = [v == 'pp' for v in val[:3]]
+            pbc = [v == 'pp' for v in tokens[:3]]
             for i in range(3):
-                cell[i][i] = float(val[i * 2 + 4]) - float(val[i * 2 + 3])
+                cell[i][i] = float(tokens[i * 2 + 4]) - float(tokens[i * 2 + 3])
 
         return pbc, cell
 
     def init_quantities(self) -> None:
         def get_atoms_info(val: str) -> dict[str, float]:
-            val = val.split('\n')
-            keys = val[0].split()
-            values = np.array([v.split() for v in val[1:] if v], dtype=float)
+            lines = val.split('\n')
+            keys = lines[0].split()
+            values = np.array([v.split() for v in lines[1:] if v], dtype=float)
             values = values[values[:, 0].argsort()].T
             return {keys[i]: values[i] for i in range(len(keys))}
 
@@ -99,7 +100,7 @@ class TrajParser(TextParser):
         return len(self.get('atoms_info', []))
 
     @property
-    def masses(self) -> np.ndarray:
+    def masses(self) -> np.ndarray | None:
         return self._masses
 
     # TODO: handle non-atomistic representations
@@ -145,10 +146,10 @@ class TrajParser(TextParser):
         if atoms_type is None:
             return default
         # Access property to trigger lazy computation from masses
-        if self.chemical_symbols is None:
+        if (chemical_symbols := self.chemical_symbols) is None:
             return default
 
-        atom_labels = [self._chemical_symbols[atype] for atype in atoms_type]
+        atom_labels = [chemical_symbols[atype] for atype in atoms_type]
 
         return [label for label in atom_labels if label is not None]
 
@@ -221,6 +222,16 @@ class TrajParser(TextParser):
         frame_atoms_info = self._get_frame_atoms_info(idx)
         return self._extract_vector_components(frame_atoms_info, 'fx', 'fy', 'fz')
 
+    @overload
+    def _get_cell_component(
+        self, idx: int, component: Literal[0]
+    ) -> list[bool] | None: ...
+
+    @overload
+    def _get_cell_component(
+        self, idx: int, component: Literal[1]
+    ) -> np.ndarray | None: ...
+
     def _get_cell_component(
         self, idx: int, component: int
     ) -> np.ndarray | list[bool] | None:
@@ -234,11 +245,11 @@ class TrajParser(TextParser):
             return None
 
     def get_lattice_vectors(self, idx: int) -> np.ndarray | None:
-        _LATTICE_VECTORS_IDX = 1
+        _LATTICE_VECTORS_IDX: Final = 1
         return self._get_cell_component(idx, _LATTICE_VECTORS_IDX)
 
     def get_pbc(self, idx: int) -> list[bool] | None:
-        _PBC_FLAGS_IDX = 0
+        _PBC_FLAGS_IDX: Final = 0
         return self._get_cell_component(idx, _PBC_FLAGS_IDX)
 
     def _get_trajectory_info(self, idx: int, key: str) -> int | None:
@@ -265,21 +276,25 @@ class XYZTrajParser(TrajParser):
     """
 
     def init_quantities(self) -> None:
-        def get_atoms_info(val_in: str) -> dict[str, int | float]:
-            val = [v.split('#')[0].split() for v in val_in.strip().splitlines()]
-            symbols = []
-            for v in val:
-                if v[0].isalpha():
-                    if v[0] not in symbols:
-                        symbols.append(v[0])
-                    v[0] = symbols.index(v[0]) + 1
+        def get_atoms_info(val_in: str) -> dict[str, np.ndarray]:
             N_VALS = 4
-            val = np.transpose(
-                np.array([v for v in val if len(v) == N_VALS], dtype=float)
-            )
-            # val[0] is the atomic number
-            val[0] = [list(set(val[0])).index(v) + 1 for v in val[0]]
-            return {key: val[n] for n, key in enumerate(['type', 'x', 'y', 'z'])}
+            symbols = []
+            val = []
+            for line in val_in.strip().splitlines():
+                v = line.split('#')[0].split()
+                if len(v) != N_VALS:
+                    continue
+                v0 = v[0]
+                atom_type: str | int = v0
+                if v0.isalpha():
+                    if v0 not in symbols:
+                        symbols.append(v0)
+                    atom_type = symbols.index(v0) + 1
+                val.append([atom_type, *v[1:]])
+            values = np.array(val, dtype=float).T
+            # values[0] is the atomic number
+            values[0] = [list(set(values[0])).index(v) + 1 for v in values[0]]
+            return {key: values[n] for n, key in enumerate(['type', 'x', 'y', 'z'])}
 
         self.quantities = [
             Quantity(
@@ -304,7 +319,7 @@ class TrajParsers:
         self, parsers: list[TrajParser | XYZTrajParser | MDAnalysisParser]
     ) -> None:
         self._parsers = parsers
-        self.logger = parsers[0].logger if parsers else None
+        self.logger = normalize_logger(parsers[0].logger if parsers else None)
         for parser in parsers:
             parser.parse()
 
