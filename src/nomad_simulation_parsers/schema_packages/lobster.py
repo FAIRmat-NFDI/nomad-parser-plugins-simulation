@@ -1009,20 +1009,14 @@ add_mapping_annotation(model_system.AtomsState.atomic_number, DOSCAR_KEY, '.@')
 add_mapping_annotation(
     model_system.AtomsState.chemical_symbol, STRUCTURE_KEY, '.symbol'
 )
+add_mapping_annotation(model_system.AtomsState.m_def, STRUCTURE_KEY, ('get_atoms', []))
+add_mapping_annotation(model_system.AtomsState.m_def, DOSCAR_KEY, '.atomic_numbers')
 
 
 # general.ModelSystem
 add_mapping_annotation(
     general.ModelSystem.positions, STRUCTURE_KEY, '.positions', unit='angstrom'
 )
-
-
-# model_system.AtomsState
-add_mapping_annotation(model_system.AtomsState.m_def, STRUCTURE_KEY, ('get_atoms', []))
-add_mapping_annotation(model_system.AtomsState.m_def, DOSCAR_KEY, '.atomic_numbers')
-
-
-# general.ModelSystem
 add_mapping_annotation(
     general.ModelSystem.lattice_vectors, STRUCTURE_KEY, '.cell', unit='angstrom'
 )
@@ -1063,6 +1057,11 @@ add_mapping_annotation(
 )
 add_mapping_annotation(general.Simulation.model_system, STRUCTURE_KEY, '.@')
 add_mapping_annotation(general.Simulation.model_system, DOSCAR_KEY, '.DOSCAR')
+add_mapping_annotation(
+    general.Simulation.m_def,
+    [OUT_KEY, STRUCTURE_KEY, ICOXPLIST_KEY, COXPCAR_KEY, CHARGE_KEY, DOSCAR_KEY],
+    '@',
+)
 
 
 # ModelMethod
@@ -1074,13 +1073,5 @@ add_mapping_annotation(
     Outputs.m_def, [OUT_KEY, ICOXPLIST_KEY, COXPCAR_KEY, CHARGE_KEY], '.@'
 )
 add_mapping_annotation(Outputs.m_def, DOSCAR_KEY, '.DOSCAR')
-
-
-# general.Simulation
-add_mapping_annotation(
-    general.Simulation.m_def,
-    [OUT_KEY, STRUCTURE_KEY, ICOXPLIST_KEY, COXPCAR_KEY, CHARGE_KEY, DOSCAR_KEY],
-    '@',
-)
 
 m_package.__init_metainfo__()

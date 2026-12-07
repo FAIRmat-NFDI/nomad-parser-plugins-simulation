@@ -38,9 +38,6 @@ add_mapping_annotation(
     OUT_KEY,
     '.particle_states',
 )
-
-
-# atoms_state.AtomsState
 add_mapping_annotation(
     atoms_state.AtomsState.atomic_number,
     OUT_KEY,
@@ -76,6 +73,11 @@ add_mapping_annotation(
 # model_method.DFT
 add_mapping_annotation(model_method.DFT.name, OUT_KEY, '.name')
 add_mapping_annotation(model_method.DFT.xc, OUT_KEY, '.xc')
+add_mapping_annotation(
+    model_method.DFT.m_def,
+    OUT_KEY,
+    ('get_dft_method', ['.@']),
+)
 
 
 # general.Simulation
@@ -88,17 +90,6 @@ add_mapping_annotation(
     ('get_atoms', ['.@']),
 )
 add_mapping_annotation(general.Simulation.outputs, OUT_KEY, ('get_outputs', ['.@']))
-
-
-# model_method.DFT
-add_mapping_annotation(
-    model_method.DFT.m_def,
-    OUT_KEY,
-    ('get_dft_method', ['.@']),
-)
-
-
-# general.Simulation
 add_mapping_annotation(general.Simulation.m_def, OUT_KEY, '@')
 
 try:

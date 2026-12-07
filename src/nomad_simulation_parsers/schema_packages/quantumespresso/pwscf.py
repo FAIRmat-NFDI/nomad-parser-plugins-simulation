@@ -54,6 +54,7 @@ add_mapping_annotation(
 # variables.Energy2
 add_mapping_annotation(variables.Energy2.points, OUT_KEY, '.points')
 add_mapping_annotation(variables.Energy2.points, DOS_KEY, '.energies')
+add_mapping_annotation(variables.Energy2.m_def, DOS_KEY, '.@')
 
 
 # outputs.ElectronicDensityOfStates
@@ -68,10 +69,7 @@ add_mapping_annotation(
     DOS_OUT_KEY,
     ('get_dos_contributions', ['.@']),
 )
-
-
-# variables.Energy2
-add_mapping_annotation(variables.Energy2.m_def, DOS_KEY, '.@')
+add_mapping_annotation(outputs.ElectronicDensityOfStates.m_def, DOS_OUT_KEY, '@')
 
 
 # outputs.Outputs
@@ -91,10 +89,6 @@ add_mapping_annotation(
     ('get_eigenvalues', ['.@']),
 )
 add_mapping_annotation(outputs.Outputs.electronic_dos, DOS_KEY, '.@')
-
-
-# outputs.ElectronicDensityOfStates
-add_mapping_annotation(outputs.ElectronicDensityOfStates.m_def, DOS_OUT_KEY, '@')
 
 
 # outputs.SCFSteps

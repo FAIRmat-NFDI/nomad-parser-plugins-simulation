@@ -105,17 +105,14 @@ add_mapping_annotation(
     search='indices',
     cache=True,
 )
+add_mapping_annotation(
+    model_system.ModelSystem.positions, WOUT_KEY, '.positions', unit='angstrom'
+)
 
 
 # model_system.AtomsState
 add_mapping_annotation(model_system.AtomsState.m_def, WOUT_KEY, '.labels')
 add_mapping_annotation(model_system.AtomsState.m_def, WIN_KEY, '.@')
-
-
-# model_system.ModelSystem
-add_mapping_annotation(
-    model_system.ModelSystem.positions, WOUT_KEY, '.positions', unit='angstrom'
-)
 
 
 # numerical_settings.KMesh
@@ -162,6 +159,7 @@ add_mapping_annotation(
 add_mapping_annotation(
     model_method.Wannier.energy_window_inner, WOUT_KEY, '.energy_windows.inner'
 )
+add_mapping_annotation(model_method.Wannier.m_def, WOUT_KEY, '.@')
 # add_mapping_annotations(model_method.Wannier.n_orbitals, WOUT_KEY, '.Nwannier')
 
 
@@ -179,6 +177,7 @@ add_mapping_annotation(
 # variables.WignerSeitz
 add_mapping_annotation(variables.WignerSeitz.n_points, WHR_KEY, '.n_ws_points')
 add_mapping_annotation(variables.WignerSeitz.points, WHR_KEY, '.ws_points')
+add_mapping_annotation(variables.WignerSeitz.m_def, WHR_KEY, '.@')
 
 
 # properties.HoppingMatrix
@@ -193,10 +192,6 @@ add_mapping_annotation(
 # )
 
 
-# variables.WignerSeitz
-add_mapping_annotation(variables.WignerSeitz.m_def, WHR_KEY, '.@')
-
-
 # properties.CrystalFieldSplitting
 add_mapping_annotation(
     properties.CrystalFieldSplitting.n_orbitals, WHR_KEY, 'n_orbitals'
@@ -208,6 +203,7 @@ add_mapping_annotation(
 
 # variables.Energy2
 add_mapping_annotation(variables.Energy2.points, DOS_KEY, '.energies', unit='eV')
+add_mapping_annotation(variables.Energy2.m_def, DOS_KEY, '.@')
 
 
 # properties.ElectronicDensityOfStates
@@ -219,10 +215,6 @@ add_mapping_annotation(
     DOS_KEY,
     '.energies_origin',
 )
-
-
-# variables.Energy2
-add_mapping_annotation(variables.Energy2.m_def, DOS_KEY, '.@')
 
 
 # outputs.Outputs
@@ -248,13 +240,6 @@ add_mapping_annotation(outputs.Outputs.electronic_dos, DOS_KEY, ('get_dos', ['.d
 add_mapping_annotation(general.Simulation.program, WOUT_KEY, '.@')
 add_mapping_annotation(general.Simulation.model_system, WIN_KEY, '.@')
 add_mapping_annotation(general.Simulation.model_system, WOUT_KEY, '.structure')
-
-
-# model_method.Wannier
-add_mapping_annotation(model_method.Wannier.m_def, WOUT_KEY, '.@')
-
-
-# general.Simulation
 add_mapping_annotation(
     general.Simulation.outputs, [WOUT_KEY, BAND_KEY, WHR_KEY, DOS_KEY], '.@'
 )

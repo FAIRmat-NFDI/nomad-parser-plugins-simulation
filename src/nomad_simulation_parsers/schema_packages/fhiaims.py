@@ -52,11 +52,14 @@ add_mapping_annotation(
 # model_method.DFT
 # DFT method - only annotate DFT.m_def, not ModelMethod base class
 add_mapping_annotation(model_method.DFT.m_def, TEXT_KEY, '.@')
+# Materialize the `xc` subsection so its child `functional_key` mapper runs.
+add_mapping_annotation(model_method.DFT.xc, TEXT_KEY, '.@')
 
 
 # model_method.GW
 # gw method
 add_mapping_annotation(model_method.GW.m_def, TEXT_GW_KEY, '.@')
+add_mapping_annotation(model_method.GW.type, TEXT_GW_KEY, ('get_gw_flag', ['.gw_flag']))
 
 
 # outputs.Outputs
@@ -89,101 +92,6 @@ add_mapping_annotation(
         dict(include=['total_dos_files', 'species_projected_dos_files']),
     ),
 )
-
-
-# general.Program
-add_mapping_annotation(general.Program.version, TEXT_KEY, '.version')
-
-
-# numerical_settings.SelfConsistency
-add_mapping_annotation(
-    numerical_settings.SelfConsistency.threshold_change,
-    TEXT_KEY,
-    '.threshold_change',
-)
-add_mapping_annotation(numerical_settings.SelfConsistency.name, TEXT_KEY, '.name')
-
-add_mapping_annotation(
-    numerical_settings.SelfConsistency.n_max_iterations,
-    TEXT_KEY,
-    '.n_max_iterations',
-)
-add_mapping_annotation(
-    numerical_settings.SelfConsistency.m_def,
-    TEXT_KEY,
-    ('get_all_criteria', ['.@']),
-    update_mode='append',
-)
-
-
-# numerical_settings.KSpace
-add_mapping_annotation(numerical_settings.KSpace.m_def, TEXT_KEY, '.@')
-
-
-# model_method.DFT
-# Materialize the `xc` subsection so its child `functional_key` mapper runs.
-add_mapping_annotation(model_method.DFT.xc, TEXT_KEY, '.@')
-
-
-# model_method.XCFunctional
-add_mapping_annotation(
-    model_method.XCFunctional.functional_key,
-    TEXT_KEY,
-    ('get_functional_key', ['.controlInOut_xc']),
-)
-
-
-# model_method.GW
-add_mapping_annotation(model_method.GW.type, TEXT_GW_KEY, ('get_gw_flag', ['.gw_flag']))
-
-
-# model_system.Representation
-add_mapping_annotation(model_system.Representation.m_def, [TEXT_KEY, TEXT_GW_KEY], '.@')
-
-
-# model_system.ModelSystem
-add_mapping_annotation(
-    model_system.ModelSystem.positions,
-    [TEXT_KEY, TEXT_GW_KEY],
-    '.structure.positions',
-    unit='angstrom',
-)
-add_mapping_annotation(
-    model_system.ModelSystem.velocities,
-    TEXT_KEY,
-    '.structure.velocities',
-    unit='angstrom / femtosecond',
-)
-
-
-# model_system.AtomsState
-add_mapping_annotation(
-    model_system.AtomsState.m_def,
-    [TEXT_KEY, TEXT_GW_KEY],
-    ('get_topology_labels', ['.structure.labels', '.frame_index']),
-)
-
-
-# model_system.Representation
-add_mapping_annotation(
-    model_system.Representation.lattice_vectors,
-    [TEXT_KEY, TEXT_GW_KEY],
-    '.lattice_vectors',
-)
-add_mapping_annotation(
-    model_system.Representation.periodic_boundary_conditions,
-    [TEXT_KEY, TEXT_GW_KEY],
-    ('get_periodic_boundary_conditions', ['.@']),
-)
-
-
-# model_system.AtomsState
-add_mapping_annotation(
-    model_system.AtomsState.chemical_symbol, [TEXT_KEY, TEXT_GW_KEY], '.@'
-)
-
-
-# outputs.Outputs
 add_mapping_annotation(
     outputs.Outputs.total_energies, TEXT_KEY, ('get_energies', ['.@'])
 )
@@ -219,6 +127,84 @@ add_mapping_annotation(
     outputs.Outputs.scf_steps,
     TEXT_KEY,
     ('get_scf_steps', ['.@']),
+)
+
+
+# general.Program
+add_mapping_annotation(general.Program.version, TEXT_KEY, '.version')
+
+
+# numerical_settings.SelfConsistency
+add_mapping_annotation(
+    numerical_settings.SelfConsistency.threshold_change,
+    TEXT_KEY,
+    '.threshold_change',
+)
+add_mapping_annotation(numerical_settings.SelfConsistency.name, TEXT_KEY, '.name')
+
+add_mapping_annotation(
+    numerical_settings.SelfConsistency.n_max_iterations,
+    TEXT_KEY,
+    '.n_max_iterations',
+)
+add_mapping_annotation(
+    numerical_settings.SelfConsistency.m_def,
+    TEXT_KEY,
+    ('get_all_criteria', ['.@']),
+    update_mode='append',
+)
+
+
+# numerical_settings.KSpace
+add_mapping_annotation(numerical_settings.KSpace.m_def, TEXT_KEY, '.@')
+add_mapping_annotation(numerical_settings.KSpace.k_mesh, TEXT_KEY, '.@')
+
+
+# model_method.XCFunctional
+add_mapping_annotation(
+    model_method.XCFunctional.functional_key,
+    TEXT_KEY,
+    ('get_functional_key', ['.controlInOut_xc']),
+)
+
+
+# model_system.Representation
+add_mapping_annotation(model_system.Representation.m_def, [TEXT_KEY, TEXT_GW_KEY], '.@')
+add_mapping_annotation(
+    model_system.Representation.lattice_vectors,
+    [TEXT_KEY, TEXT_GW_KEY],
+    '.lattice_vectors',
+)
+add_mapping_annotation(
+    model_system.Representation.periodic_boundary_conditions,
+    [TEXT_KEY, TEXT_GW_KEY],
+    ('get_periodic_boundary_conditions', ['.@']),
+)
+
+
+# model_system.ModelSystem
+add_mapping_annotation(
+    model_system.ModelSystem.positions,
+    [TEXT_KEY, TEXT_GW_KEY],
+    '.structure.positions',
+    unit='angstrom',
+)
+add_mapping_annotation(
+    model_system.ModelSystem.velocities,
+    TEXT_KEY,
+    '.structure.velocities',
+    unit='angstrom / femtosecond',
+)
+
+
+# model_system.AtomsState
+add_mapping_annotation(
+    model_system.AtomsState.m_def,
+    [TEXT_KEY, TEXT_GW_KEY],
+    ('get_topology_labels', ['.structure.labels', '.frame_index']),
+)
+add_mapping_annotation(
+    model_system.AtomsState.chemical_symbol, [TEXT_KEY, TEXT_GW_KEY], '.@'
 )
 
 
@@ -285,6 +271,7 @@ add_mapping_annotation(
 
 # variables.Energy2
 add_mapping_annotation(variables.Energy2.m_def, TEXT_DOS_KEY, '.@')
+add_mapping_annotation(variables.Energy2.points, TEXT_DOS_KEY, '.energies', unit='eV')
 
 
 # properties.ElectronicBandGap
@@ -292,10 +279,6 @@ add_mapping_annotation(properties.ElectronicBandGap.value, TEXT_KEY, '.value')
 add_mapping_annotation(
     properties.ElectronicBandGap.spin_channel, TEXT_KEY, '.spin_channel'
 )
-
-
-# variables.Energy2
-add_mapping_annotation(variables.Energy2.points, TEXT_DOS_KEY, '.energies', unit='eV')
 
 
 # workflow.general.SimulationWorkflow
@@ -375,10 +358,6 @@ add_mapping_annotation(
 # `convergence_targets` / `single_point_convergence_targets` are polymorphic and
 # share one global mapper slot, so they can't be annotated here — the parser
 # assigns them after `convert()` (nomad-file-parser#19).
-
-
-# numerical_settings.KSpace
-add_mapping_annotation(numerical_settings.KSpace.k_mesh, TEXT_KEY, '.@')
 
 
 # numerical_settings.KMesh

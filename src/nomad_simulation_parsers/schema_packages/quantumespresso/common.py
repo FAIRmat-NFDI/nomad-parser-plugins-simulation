@@ -40,6 +40,8 @@ add_mapping_annotation(
 
 # model_method.DFT
 add_mapping_annotation(model_method.DFT.xc, [OUT_KEY, XML_KEY], '.@')
+add_mapping_annotation(model_method.DFT.m_def, OUT_KEY, '.header')
+add_mapping_annotation(model_method.DFT.m_def, XML_KEY, '.input')
 
 
 # model_method.XCFunctional
@@ -56,6 +58,15 @@ add_mapping_annotation(
 # model_system.AtomsState
 add_mapping_annotation(model_system.AtomsState.chemical_symbol, OUT_KEY, '.@')
 add_mapping_annotation(model_system.AtomsState.chemical_symbol, XML_KEY, '."@name"')
+add_mapping_annotation(
+    model_system.AtomsState.m_def,
+    OUT_KEY,
+    (
+        'get_topology_value',
+        ['.@'],
+        dict(key='labels_positions.labels', units=''),
+    ),
+)
 
 
 # model_system.Representation
@@ -79,6 +90,14 @@ add_mapping_annotation(
     XML_KEY,
     ('get_periodic_boundary_conditions', ['.atomic_structure.cell']),
 )
+add_mapping_annotation(
+    model_system.Representation.m_def,
+    OUT_KEY,
+    ('get_value', ['.@'], dict(key='simulation_cell')),
+)
+add_mapping_annotation(
+    model_system.Representation.m_def, XML_KEY, '.atomic_structure.cell'
+)
 
 
 # model_system.ModelSystem
@@ -95,29 +114,6 @@ add_mapping_annotation(
         ['.atomic_structure.atomic_positions.atom[].__value'],
         dict(name='length'),
     ),
-)
-
-
-# model_system.AtomsState
-add_mapping_annotation(
-    model_system.AtomsState.m_def,
-    OUT_KEY,
-    (
-        'get_topology_value',
-        ['.@'],
-        dict(key='labels_positions.labels', units=''),
-    ),
-)
-
-
-# model_system.Representation
-add_mapping_annotation(
-    model_system.Representation.m_def,
-    OUT_KEY,
-    ('get_value', ['.@'], dict(key='simulation_cell')),
-)
-add_mapping_annotation(
-    model_system.Representation.m_def, XML_KEY, '.atomic_structure.cell'
 )
 
 
@@ -142,14 +138,6 @@ add_mapping_annotation(outputs.Outputs.total_energies, XML_KEY, '.total_energy')
 # general.Simulation
 add_mapping_annotation(general.Simulation.program, OUT_KEY, '.header')
 add_mapping_annotation(general.Simulation.program, XML_KEY, '.general_info')
-
-
-# model_method.DFT
-add_mapping_annotation(model_method.DFT.m_def, OUT_KEY, '.header')
-add_mapping_annotation(model_method.DFT.m_def, XML_KEY, '.input')
-
-
-# general.Simulation
 add_mapping_annotation(
     general.Simulation.model_system,
     [OUT_KEY, XML_KEY],

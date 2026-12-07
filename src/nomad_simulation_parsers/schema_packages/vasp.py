@@ -55,6 +55,7 @@ add_mapping_annotation(
     '.parameters.separator[?"@name"==\'electronic\']',
 )
 add_mapping_annotation(model_method.DFT.m_def, OUTCAR_KEY, 'parameters')
+add_mapping_annotation(model_method.DFT.xc, [XML_KEY, OUTCAR_KEY], '.@')
 
 
 # general.Simulation
@@ -66,16 +67,13 @@ add_mapping_annotation(
 add_mapping_annotation(
     general.Simulation.outputs, [XML_KEY, XML2_KEY, OUTCAR_KEY], '.calculation'
 )
+add_mapping_annotation(
+    general.Simulation.outputs, DOSCAR_KEY, '.@', update_mode='merge@last'
+)
 
 
 # VASPOutputs
 add_mapping_annotation(VASPOutputs.m_def, CHGCAR_KEY, '.@', update_mode='merge@last')
-
-
-# general.Simulation
-add_mapping_annotation(
-    general.Simulation.outputs, DOSCAR_KEY, '.@', update_mode='merge@last'
-)
 
 
 # general.Program
@@ -105,16 +103,16 @@ add_mapping_annotation(
 )
 
 
-# model_method.DFT
-add_mapping_annotation(model_method.DFT.xc, [XML_KEY, OUTCAR_KEY], '.@')
-
-
 # numerical_settings.KSpace
 add_mapping_annotation(numerical_settings.KSpace.m_def, XML_KEY, 'modeling.kpoints')
 add_mapping_annotation(
     numerical_settings.KSpace.m_def,
     OUTCAR_KEY,
     'kpoints',
+)
+add_mapping_annotation(numerical_settings.KSpace.k_mesh, XML_KEY, '.@')
+add_mapping_annotation(
+    numerical_settings.KSpace.k_mesh, OUTCAR_KEY, ('get_k_mesh', ['.@'])
 )
 
 
@@ -126,13 +124,6 @@ add_mapping_annotation(
 )
 add_mapping_annotation(
     numerical_settings.SelfConsistency.m_def, OUTCAR_KEY, 'parameters'
-)
-
-
-# numerical_settings.KSpace
-add_mapping_annotation(numerical_settings.KSpace.k_mesh, XML_KEY, '.@')
-add_mapping_annotation(
-    numerical_settings.KSpace.k_mesh, OUTCAR_KEY, ('get_k_mesh', ['.@'])
 )
 
 
@@ -183,6 +174,9 @@ add_mapping_annotation(
     OUTCAR_KEY,
     ('get_atoms', ['ions_per_type', 'species', '.frame_index']),
 )
+add_mapping_annotation(
+    model_system.AtomsState.chemical_symbol, [XML_KEY, OUTCAR_KEY], '.label'
+)
 
 
 # model_system.ModelSystem
@@ -222,12 +216,6 @@ add_mapping_annotation(
     model_system.ModelSystem.periodic_boundary_conditions,
     [XML_KEY, OUTCAR_KEY],
     ('get_periodic_boundary_conditions', []),
-)
-
-
-# model_system.AtomsState
-add_mapping_annotation(
-    model_system.AtomsState.chemical_symbol, [XML_KEY, OUTCAR_KEY], '.label'
 )
 
 
@@ -378,6 +366,8 @@ add_mapping_annotation(
 add_mapping_annotation(
     variables.Energy2.points, [XML_KEY, XML2_KEY, DOSCAR_KEY], '.energies', unit='eV'
 )
+add_mapping_annotation(variables.Energy2.m_def, [XML_KEY, XML2_KEY], '.@')
+add_mapping_annotation(variables.Energy2.m_def, DOSCAR_KEY, '@')
 
 
 # outputs.ElectronicDensityOfStates
@@ -402,14 +392,6 @@ add_mapping_annotation(
     'e_fermi',
     unit='eV',
 )
-
-
-# variables.Energy2
-add_mapping_annotation(variables.Energy2.m_def, [XML_KEY, XML2_KEY], '.@')
-add_mapping_annotation(variables.Energy2.m_def, DOSCAR_KEY, '@')
-
-
-# outputs.ElectronicDensityOfStates
 add_mapping_annotation(
     outputs.ElectronicDensityOfStates.value, DOSCAR_KEY, '.dos', unit='1/eV'
 )

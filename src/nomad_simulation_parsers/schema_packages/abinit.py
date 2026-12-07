@@ -39,6 +39,9 @@ add_mapping_annotation(general.Program.version, OUT_KEY, '.program_version')
 
 # model_system.AtomsState
 add_mapping_annotation(model_system.AtomsState.chemical_symbol, OUT_KEY, '.label')
+add_mapping_annotation(
+    model_system.AtomsState.m_def, OUT_KEY, ('get_atoms', []), cache=True
+)
 
 
 # model_system.Representation
@@ -54,12 +57,6 @@ add_mapping_annotation(
     ('get_periodic_boundary_conditions', ['dataset[0].x_abinit_vprim']),
 )
 add_mapping_annotation(model_system.Representation.m_def, OUT_KEY, '.@')
-
-
-# model_system.AtomsState
-add_mapping_annotation(
-    model_system.AtomsState.m_def, OUT_KEY, ('get_atoms', []), cache=True
-)
 
 
 # model_system.ModelSystem
@@ -87,6 +84,7 @@ add_mapping_annotation(
 
 # model_method.DFT
 add_mapping_annotation(model_method.DFT.xc, OUT_KEY, '.@')
+add_mapping_annotation(model_method.DFT.m_def, OUT_KEY, '.@')
 
 
 # outputs.TotalEnergy
@@ -112,6 +110,7 @@ add_mapping_annotation(
 
 # variables.Energy2
 add_mapping_annotation(variables.Energy2.points, DOS_KEY, '.energies', unit='hartree')
+add_mapping_annotation(variables.Energy2.m_def, DOS_KEY, '.@')
 
 
 # outputs.ElectronicBandStructure
@@ -168,23 +167,12 @@ add_mapping_annotation(
     ('get_datetime', ['x_abinit_start_date', 'x_abinit_start_time']),
 )
 add_mapping_annotation(general.Simulation.model_system, OUT_KEY, ('get_systems', []))
-
-
-# model_method.DFT
-add_mapping_annotation(model_method.DFT.m_def, OUT_KEY, '.@')
-
-
-# general.Simulation
 add_mapping_annotation(general.Simulation.outputs, OUT_KEY, ('get_outputs', []))
 add_mapping_annotation(general.Simulation.outputs, DOS_KEY, '.@')
 
 
 add_mapping_annotation(general.Simulation.m_def, OUT_KEY, '@')
 add_mapping_annotation(general.Simulation.m_def, DOS_KEY, '.@')
-
-
-# variables.Energy2
-add_mapping_annotation(variables.Energy2.m_def, DOS_KEY, '.@')
 
 
 try:

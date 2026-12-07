@@ -20,6 +20,11 @@ add_mapping_annotation(general.Program.version, OUT_KEY, '.program_version')
 
 # model_system.AtomsState
 add_mapping_annotation(model_system.AtomsState.chemical_symbol, OUT_KEY, '.@')
+add_mapping_annotation(
+    model_system.AtomsState.m_def,
+    OUT_KEY,
+    ('get_topology_labels', ['.labels_positions[0]', '.frame_index']),
+)
 
 
 # model_system.Representation
@@ -29,6 +34,7 @@ add_mapping_annotation(
     OUT_KEY,
     ('get_periodic_boundary_conditions', ['.@']),
 )
+add_mapping_annotation(model_system.Representation.m_def, OUT_KEY, '.lattice_vectors')
 
 
 # model_system.ModelSystem
@@ -37,20 +43,13 @@ add_mapping_annotation(
 )
 
 
-# model_system.AtomsState
-add_mapping_annotation(
-    model_system.AtomsState.m_def,
-    OUT_KEY,
-    ('get_topology_labels', ['.labels_positions[0]', '.frame_index']),
-)
-
-
-# model_system.Representation
-add_mapping_annotation(model_system.Representation.m_def, OUT_KEY, '.lattice_vectors')
-
-
 # model_method.DFT
 add_mapping_annotation(model_method.DFT.xc, OUT_KEY, '.@')
+add_mapping_annotation(
+    model_method.DFT.m_def,
+    OUT_KEY,
+    '.geometry_optimization || molecular_dynamics || .single_point',
+)
 
 
 # model_method.XCFunctional
@@ -119,25 +118,11 @@ add_mapping_annotation(
 
 # variables.Energy2
 add_mapping_annotation(variables.Energy2.m_def, OUT_KEY, '.@')
-
-
-# variables.Energy2
 add_mapping_annotation(variables.Energy2.points, OUT_KEY, '.energies', unit='hartree')
 
 
 # general.Simulation
 add_mapping_annotation(general.Simulation.program, OUT_KEY, '.@')
-
-
-# model_method.DFT
-add_mapping_annotation(
-    model_method.DFT.m_def,
-    OUT_KEY,
-    '.geometry_optimization || molecular_dynamics || .single_point',
-)
-
-
-# general.Simulation
 add_mapping_annotation(
     general.Simulation.model_system,
     OUT_KEY,
@@ -151,6 +136,7 @@ add_mapping_annotation(
     OUT_KEY,
     '.geometry_optimization.step|| molecular_dynamics.step || .single_point',
 )
+add_mapping_annotation(general.Simulation.m_def, OUT_KEY, '@')
 
 
 # outputs.SCFSteps
@@ -160,10 +146,6 @@ add_mapping_annotation(
 add_mapping_annotation(
     outputs.SCFSteps.code_specific_quantities, OUT_KEY, '.code_specific_quantities'
 )
-
-
-# general.Simulation
-add_mapping_annotation(general.Simulation.m_def, OUT_KEY, '@')
 
 
 try:

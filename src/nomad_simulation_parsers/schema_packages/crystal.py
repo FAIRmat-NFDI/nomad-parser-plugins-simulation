@@ -23,6 +23,7 @@ add_mapping_annotation(general.Program.version, OUT_KEY, '.program_version')
 # model_system.AtomsState
 add_mapping_annotation(model_system.AtomsState.chemical_symbol, OUT_KEY, '.label')
 add_mapping_annotation(model_system.AtomsState.atomic_number, OUT_KEY, '.number')
+add_mapping_annotation(model_system.AtomsState.m_def, OUT_KEY, '.atoms')
 
 
 # model_system.Representation
@@ -41,10 +42,6 @@ add_mapping_annotation(model_system.Representation.m_def, OUT_KEY, '.@')
 add_mapping_annotation(model_system.ModelSystem.positions, OUT_KEY, '.positions')
 
 
-# model_system.AtomsState
-add_mapping_annotation(model_system.AtomsState.m_def, OUT_KEY, '.atoms')
-
-
 # model_method.XCComponent
 add_mapping_annotation(model_method.XCComponent.canonical_label, OUT_KEY, '.name')
 
@@ -57,6 +54,7 @@ add_mapping_annotation(
 
 # model_method.DFT
 add_mapping_annotation(model_method.DFT.xc, OUT_KEY, '.@')
+add_mapping_annotation(model_method.DFT.m_def, OUT_KEY, '.dft')
 
 
 # outputs.TotalEnergy
@@ -73,6 +71,7 @@ add_mapping_annotation(outputs.ElectronicDensityOfStates.value, F25_KEY, '.value
 
 # variables.Energy2
 add_mapping_annotation(variables.Energy2.points, F25_KEY, '.energies')
+add_mapping_annotation(variables.Energy2.m_def, F25_KEY, '.@')
 
 
 # outputs.ElectronicBandStructure
@@ -111,15 +110,9 @@ add_mapping_annotation(
 add_mapping_annotation(
     general.Simulation.model_system, OUT_KEY, ('get_systems', ['.@'])
 )
-
-
-# model_method.DFT
-add_mapping_annotation(model_method.DFT.m_def, OUT_KEY, '.dft')
-
-
-# general.Simulation
 add_mapping_annotation(general.Simulation.outputs, OUT_KEY, ('get_outputs', ['.@']))
 add_mapping_annotation(general.Simulation.outputs, F25_KEY, '.@')
+add_mapping_annotation(general.Simulation.m_def, [OUT_KEY, F25_KEY], '@')
 
 
 # outputs.SCFSteps
@@ -130,14 +123,6 @@ add_mapping_annotation(
 add_mapping_annotation(
     outputs.SCFSteps.code_specific_quantities, OUT_KEY, '.code_specific_quantities'
 )
-
-
-# general.Simulation
-add_mapping_annotation(general.Simulation.m_def, [OUT_KEY, F25_KEY], '@')
-
-
-# variables.Energy2
-add_mapping_annotation(variables.Energy2.m_def, F25_KEY, '.@')
 
 
 try:
