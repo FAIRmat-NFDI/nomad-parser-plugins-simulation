@@ -606,13 +606,9 @@ class QuantumEspressoParser(MatchingParser):
             return
 
         parser = {
-            'pwscf': (
-                'electronicparsers.quantumespresso.parser.'
-                'QuantumEspressoParser'
-            ),
+            'pwscf': ('electronicparsers.quantumespresso.parser.QuantumEspressoParser'),
             'epw': (
-                'workflowparsers.quantum_espresso_epw.parser.'
-                'QuantumEspressoEPWParser'
+                'workflowparsers.quantum_espresso_epw.parser.QuantumEspressoEPWParser'
             ),
             'phonon': (
                 'workflowparsers.quantum_espresso_phonon.parser.'
