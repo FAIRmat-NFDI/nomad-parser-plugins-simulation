@@ -359,6 +359,9 @@ add_mapping_annotation(outputs.SCFSteps.delta_force_abs, INFO_KEY, '.delta_force
 
 # workflow.GeometryOptimization
 add_mapping_annotation(workflow.GeometryOptimization.m_def, GEO_OPT_KEY, '@')
+
+
+# workflow.geometry_optimization.GeometryOptimizationMethod
 add_mapping_annotation(
     workflow.geometry_optimization.GeometryOptimizationMethod.m_def,
     GEO_OPT_KEY,
@@ -376,8 +379,11 @@ add_mapping_annotation(
 #  GEO_OPT_KEY, ('get_single_point_convergence', ['.@'])),
 
 
-# workflow.SinglePoint
+# workflow.single_point.SinglePointMethod
 add_mapping_annotation(workflow.single_point.SinglePointMethod.m_def, INFO_KEY, '.@')
+
+
+# workflow.SinglePoint
 add_mapping_annotation(workflow.SinglePoint.m_def, INFO_KEY, '.@')
 
 

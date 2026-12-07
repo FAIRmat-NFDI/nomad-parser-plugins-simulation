@@ -43,9 +43,11 @@ class VASPOutputs(outputs.Outputs):
     add_mapping_annotation(charge_density, CHGCAR_KEY, '.values')
 
 
-# general.Simulation
 add_mapping_annotation(general.Simulation.program, XML_KEY, '.generator')
 add_mapping_annotation(general.Simulation.program, OUTCAR_KEY, '.header')
+
+
+# model_method.DFT
 # dft method
 add_mapping_annotation(
     model_method.DFT.m_def,
@@ -53,6 +55,9 @@ add_mapping_annotation(
     '.parameters.separator[?"@name"==\'electronic\']',
 )
 add_mapping_annotation(model_method.DFT.m_def, OUTCAR_KEY, 'parameters')
+
+
+# general.Simulation
 add_mapping_annotation(
     general.Simulation.model_system,
     [XML_KEY, OUTCAR_KEY],
@@ -61,7 +66,13 @@ add_mapping_annotation(
 add_mapping_annotation(
     general.Simulation.outputs, [XML_KEY, XML2_KEY, OUTCAR_KEY], '.calculation'
 )
+
+
+# VASPOutputs
 add_mapping_annotation(VASPOutputs.m_def, CHGCAR_KEY, '.@', update_mode='merge@last')
+
+
+# general.Simulation
 add_mapping_annotation(
     general.Simulation.outputs, DOSCAR_KEY, '.@', update_mode='merge@last'
 )
@@ -98,13 +109,16 @@ add_mapping_annotation(
 add_mapping_annotation(model_method.DFT.xc, [XML_KEY, OUTCAR_KEY], '.@')
 
 
-# model_method.ModelMethod
+# numerical_settings.KSpace
 add_mapping_annotation(numerical_settings.KSpace.m_def, XML_KEY, 'modeling.kpoints')
 add_mapping_annotation(
     numerical_settings.KSpace.m_def,
     OUTCAR_KEY,
     'kpoints',
 )
+
+
+# numerical_settings.SelfConsistency
 add_mapping_annotation(
     numerical_settings.SelfConsistency.m_def,
     XML_KEY,
@@ -158,7 +172,7 @@ add_mapping_annotation(
 )
 
 
-# model_system.ModelSystem
+# model_system.AtomsState
 add_mapping_annotation(
     model_system.AtomsState.m_def,
     XML_KEY,
@@ -169,6 +183,9 @@ add_mapping_annotation(
     OUTCAR_KEY,
     ('get_atoms', ['ions_per_type', 'species', '.frame_index']),
 )
+
+
+# model_system.ModelSystem
 add_mapping_annotation(
     model_system.ModelSystem.positions,
     XML_KEY,
@@ -385,8 +402,14 @@ add_mapping_annotation(
     'e_fermi',
     unit='eV',
 )
+
+
+# variables.Energy2
 add_mapping_annotation(variables.Energy2.m_def, [XML_KEY, XML2_KEY], '.@')
 add_mapping_annotation(variables.Energy2.m_def, DOSCAR_KEY, '@')
+
+
+# outputs.ElectronicDensityOfStates
 add_mapping_annotation(
     outputs.ElectronicDensityOfStates.value, DOSCAR_KEY, '.dos', unit='1/eV'
 )

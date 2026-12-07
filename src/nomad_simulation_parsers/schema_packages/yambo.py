@@ -35,6 +35,9 @@ add_mapping_annotation(
     ('get_lattice_vectors', []),
     unit='bohr',
 )
+
+
+# model_system.AtomsState
 add_mapping_annotation(model_system.AtomsState.m_def, NETCDF_KEY, ('get_labels', []))
 
 
@@ -46,9 +49,6 @@ add_mapping_annotation(numerical_settings.KMesh.all_points, NETCDF_KEY, '.@')
 add_mapping_annotation(
     numerical_settings.KSpace.k_mesh, NETCDF_KEY, ('get_kpoints', [])
 )
-
-
-# model_method.ModelMethod
 add_mapping_annotation(numerical_settings.KSpace.m_def, NETCDF_KEY, '.@')
 
 

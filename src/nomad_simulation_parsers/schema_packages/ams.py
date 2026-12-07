@@ -35,11 +35,17 @@ add_mapping_annotation(
 add_mapping_annotation(
     model_system.ModelSystem.positions, OUT_KEY, '.labels_positions[1]'
 )
+
+
+# model_system.AtomsState
 add_mapping_annotation(
     model_system.AtomsState.m_def,
     OUT_KEY,
     ('get_topology_labels', ['.labels_positions[0]', '.frame_index']),
 )
+
+
+# model_system.Representation
 add_mapping_annotation(model_system.Representation.m_def, OUT_KEY, '.lattice_vectors')
 
 
@@ -109,6 +115,9 @@ add_mapping_annotation(
 add_mapping_annotation(
     outputs.ElectronicDensityOfStates.spin_channel, OUT_KEY, '.spin_channel'
 )
+
+
+# variables.Energy2
 add_mapping_annotation(variables.Energy2.m_def, OUT_KEY, '.@')
 
 
@@ -118,11 +127,17 @@ add_mapping_annotation(variables.Energy2.points, OUT_KEY, '.energies', unit='har
 
 # general.Simulation
 add_mapping_annotation(general.Simulation.program, OUT_KEY, '.@')
+
+
+# model_method.DFT
 add_mapping_annotation(
     model_method.DFT.m_def,
     OUT_KEY,
     '.geometry_optimization || molecular_dynamics || .single_point',
 )
+
+
+# general.Simulation
 add_mapping_annotation(
     general.Simulation.model_system,
     OUT_KEY,
@@ -147,6 +162,7 @@ add_mapping_annotation(
 )
 
 
+# general.Simulation
 add_mapping_annotation(general.Simulation.m_def, OUT_KEY, '@')
 
 

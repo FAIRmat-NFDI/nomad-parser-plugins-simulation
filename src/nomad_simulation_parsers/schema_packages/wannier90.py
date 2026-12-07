@@ -65,10 +65,10 @@ add_mapping_annotation(
     WOUT_KEY,
     ('get_pbc', ['lattice_vectors']),
 )
+add_mapping_annotation(model_system.Representation.m_def, WOUT_KEY, '.@')
 
 
 # model_system.ModelSystem
-add_mapping_annotation(model_system.Representation.m_def, WOUT_KEY, '.@')
 add_mapping_annotation(model_system.ModelSystem.representations, WIN_KEY, '.@')
 add_mapping_annotation(
     model_system.ModelSystem.sub_systems,
@@ -105,8 +105,14 @@ add_mapping_annotation(
     search='indices',
     cache=True,
 )
+
+
+# model_system.AtomsState
 add_mapping_annotation(model_system.AtomsState.m_def, WOUT_KEY, '.labels')
 add_mapping_annotation(model_system.AtomsState.m_def, WIN_KEY, '.@')
+
+
+# model_system.ModelSystem
 add_mapping_annotation(
     model_system.ModelSystem.positions, WOUT_KEY, '.positions', unit='angstrom'
 )
@@ -141,9 +147,6 @@ add_mapping_annotation(
     ('get_k_line_path', ['.k_line_path']),
     cache=True,
 )
-
-
-# model_method.ModelMethod
 add_mapping_annotation(numerical_settings.KSpace.m_def, WOUT_KEY, '.@')
 
 
@@ -189,6 +192,8 @@ add_mapping_annotation(
 #     properties.HoppingMatrix.value, WHR_KEY, '.hoppings', unit='eV'
 # )
 
+
+# variables.WignerSeitz
 add_mapping_annotation(variables.WignerSeitz.m_def, WHR_KEY, '.@')
 
 
@@ -214,6 +219,9 @@ add_mapping_annotation(
     DOS_KEY,
     '.energies_origin',
 )
+
+
+# variables.Energy2
 add_mapping_annotation(variables.Energy2.m_def, DOS_KEY, '.@')
 
 
@@ -240,7 +248,13 @@ add_mapping_annotation(outputs.Outputs.electronic_dos, DOS_KEY, ('get_dos', ['.d
 add_mapping_annotation(general.Simulation.program, WOUT_KEY, '.@')
 add_mapping_annotation(general.Simulation.model_system, WIN_KEY, '.@')
 add_mapping_annotation(general.Simulation.model_system, WOUT_KEY, '.structure')
+
+
+# model_method.Wannier
 add_mapping_annotation(model_method.Wannier.m_def, WOUT_KEY, '.@')
+
+
+# general.Simulation
 add_mapping_annotation(
     general.Simulation.outputs, [WOUT_KEY, BAND_KEY, WHR_KEY, DOS_KEY], '.@'
 )

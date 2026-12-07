@@ -34,7 +34,13 @@ add_mapping_annotation(model_system.AtomsState.chemical_symbol, GPW_KEY, '.@')
 
 # model_system.ModelSystem
 add_mapping_annotation(model_system.ModelSystem.positions, GPW_KEY, '.atom_positions')
+
+
+# model_system.Representation
 add_mapping_annotation(model_system.Representation.m_def, GPW_KEY, '.@')
+
+
+# model_system.AtomsState
 add_mapping_annotation(model_system.AtomsState.m_def, GPW_KEY, '.labels')
 
 
@@ -107,7 +113,13 @@ add_mapping_annotation(outputs.Outputs.scf_steps, GPW_KEY, ('get_scf_steps', [])
 # general.Simulation
 add_mapping_annotation(general.Simulation.program, GPW_KEY, '.@')
 add_mapping_annotation(general.Simulation.model_system, GPW_KEY, '.@')
+
+
+# model_method.DFT
 add_mapping_annotation(model_method.DFT.m_def, GPW_KEY, '.@')
+
+
+# general.Simulation
 add_mapping_annotation(general.Simulation.outputs, GPW_KEY, '.@')
 
 
@@ -117,6 +129,7 @@ add_mapping_annotation(
 )
 
 
+# general.Simulation
 add_mapping_annotation(general.Simulation.m_def, GPW_KEY, '.@')
 
 

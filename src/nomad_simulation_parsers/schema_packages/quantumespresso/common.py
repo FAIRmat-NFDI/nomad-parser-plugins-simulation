@@ -96,6 +96,9 @@ add_mapping_annotation(
         dict(name='length'),
     ),
 )
+
+
+# model_system.AtomsState
 add_mapping_annotation(
     model_system.AtomsState.m_def,
     OUT_KEY,
@@ -105,6 +108,9 @@ add_mapping_annotation(
         dict(key='labels_positions.labels', units=''),
     ),
 )
+
+
+# model_system.Representation
 add_mapping_annotation(
     model_system.Representation.m_def,
     OUT_KEY,
@@ -136,8 +142,14 @@ add_mapping_annotation(outputs.Outputs.total_energies, XML_KEY, '.total_energy')
 # general.Simulation
 add_mapping_annotation(general.Simulation.program, OUT_KEY, '.header')
 add_mapping_annotation(general.Simulation.program, XML_KEY, '.general_info')
+
+
+# model_method.DFT
 add_mapping_annotation(model_method.DFT.m_def, OUT_KEY, '.header')
 add_mapping_annotation(model_method.DFT.m_def, XML_KEY, '.input')
+
+
+# general.Simulation
 add_mapping_annotation(
     general.Simulation.model_system,
     [OUT_KEY, XML_KEY],

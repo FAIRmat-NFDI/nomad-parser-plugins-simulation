@@ -30,6 +30,9 @@ add_mapping_annotation(
     OUT_KEY,
     '.positions',
 )
+
+
+# atoms_state.AtomsState
 add_mapping_annotation(
     atoms_state.AtomsState.m_def,
     OUT_KEY,
@@ -85,6 +88,9 @@ add_mapping_annotation(
     ('get_atoms', ['.@']),
 )
 add_mapping_annotation(general.Simulation.outputs, OUT_KEY, ('get_outputs', ['.@']))
+
+
+# model_method.DFT
 add_mapping_annotation(
     model_method.DFT.m_def,
     OUT_KEY,
@@ -92,6 +98,7 @@ add_mapping_annotation(
 )
 
 
+# general.Simulation
 add_mapping_annotation(general.Simulation.m_def, OUT_KEY, '@')
 
 try:

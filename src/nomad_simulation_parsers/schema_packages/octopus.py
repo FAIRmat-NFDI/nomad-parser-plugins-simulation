@@ -37,7 +37,13 @@ add_mapping_annotation(model_method.DFT.xc, OUT_KEY, '.@')
 
 # model_system.ModelSystem
 add_mapping_annotation(model_system.ModelSystem.positions, OUT_KEY, '.positions')
+
+
+# model_system.Representation
 add_mapping_annotation(model_system.Representation.m_def, OUT_KEY, '.@')
+
+
+# model_system.AtomsState
 add_mapping_annotation(model_system.AtomsState.m_def, OUT_KEY, '.labels')
 
 
@@ -139,7 +145,13 @@ add_mapping_annotation(
 
 # general.Simulation
 add_mapping_annotation(general.Simulation.program, OUT_KEY, ('get_header', ['.header']))
+
+
+# model_method.DFT
 add_mapping_annotation(model_method.DFT.m_def, OUT_KEY, '.@')
+
+
+# general.Simulation
 add_mapping_annotation(
     general.Simulation.model_system, OUT_KEY, ('get_systems', ['.minimization'])
 )

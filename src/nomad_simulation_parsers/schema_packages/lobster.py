@@ -1015,8 +1015,14 @@ add_mapping_annotation(
 add_mapping_annotation(
     general.ModelSystem.positions, STRUCTURE_KEY, '.positions', unit='angstrom'
 )
+
+
+# model_system.AtomsState
 add_mapping_annotation(model_system.AtomsState.m_def, STRUCTURE_KEY, ('get_atoms', []))
 add_mapping_annotation(model_system.AtomsState.m_def, DOSCAR_KEY, '.atomic_numbers')
+
+
+# general.ModelSystem
 add_mapping_annotation(
     general.ModelSystem.lattice_vectors, STRUCTURE_KEY, '.cell', unit='angstrom'
 )
@@ -1031,9 +1037,6 @@ add_mapping_annotation(
 add_mapping_annotation(
     basis_set.AtomCenteredBasisSet.basis_set, OUT_KEY, ('to_basis_set', ['.@'])
 )
-
-
-# basis_set.BasisSetContainer
 add_mapping_annotation(
     basis_set.AtomCenteredBasisSet.m_def, OUT_KEY, '.x_lobster_basis_species'
 )
@@ -1060,13 +1063,20 @@ add_mapping_annotation(
 )
 add_mapping_annotation(general.Simulation.model_system, STRUCTURE_KEY, '.@')
 add_mapping_annotation(general.Simulation.model_system, DOSCAR_KEY, '.DOSCAR')
+
+
+# ModelMethod
 add_mapping_annotation(ModelMethod.m_def, OUT_KEY, '.@')
+
+
+# Outputs
 add_mapping_annotation(
     Outputs.m_def, [OUT_KEY, ICOXPLIST_KEY, COXPCAR_KEY, CHARGE_KEY], '.@'
 )
 add_mapping_annotation(Outputs.m_def, DOSCAR_KEY, '.DOSCAR')
 
 
+# general.Simulation
 add_mapping_annotation(
     general.Simulation.m_def,
     [OUT_KEY, STRUCTURE_KEY, ICOXPLIST_KEY, COXPCAR_KEY, CHARGE_KEY, DOSCAR_KEY],

@@ -34,11 +34,14 @@ add_mapping_annotation(
     OUT_KEY,
     ('get_periodic_boundary_conditions', ['.lattice_vectors']),
 )
+add_mapping_annotation(model_system.Representation.m_def, OUT_KEY, '.@')
 
 
 # model_system.ModelSystem
-add_mapping_annotation(model_system.Representation.m_def, OUT_KEY, '.@')
 add_mapping_annotation(model_system.ModelSystem.positions, OUT_KEY, '.positions')
+
+
+# model_system.AtomsState
 add_mapping_annotation(model_system.AtomsState.m_def, OUT_KEY, '.atoms')
 
 
@@ -108,7 +111,13 @@ add_mapping_annotation(
 add_mapping_annotation(
     general.Simulation.model_system, OUT_KEY, ('get_systems', ['.@'])
 )
+
+
+# model_method.DFT
 add_mapping_annotation(model_method.DFT.m_def, OUT_KEY, '.dft')
+
+
+# general.Simulation
 add_mapping_annotation(general.Simulation.outputs, OUT_KEY, ('get_outputs', ['.@']))
 add_mapping_annotation(general.Simulation.outputs, F25_KEY, '.@')
 
@@ -123,7 +132,11 @@ add_mapping_annotation(
 )
 
 
+# general.Simulation
 add_mapping_annotation(general.Simulation.m_def, [OUT_KEY, F25_KEY], '@')
+
+
+# variables.Energy2
 add_mapping_annotation(variables.Energy2.m_def, F25_KEY, '.@')
 
 

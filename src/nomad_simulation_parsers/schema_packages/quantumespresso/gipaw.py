@@ -158,6 +158,7 @@ add_mapping_annotation(
 )
 
 
+# general.Simulation
 add_mapping_annotation(general.Simulation.m_def, [GIPAW_OUT_KEY, GIPAW_XML_KEY], '@')
 
 

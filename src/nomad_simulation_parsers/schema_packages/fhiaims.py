@@ -37,9 +37,6 @@ MD_WORKFLOW_KEY = 'fhiaims_md_workflow'
 add_mapping_annotation(
     general.Simulation.m_def, [TEXT_KEY, TEXT_DOS_KEY, TEXT_GW_KEY], '@'
 )
-
-
-# general.Simulation
 add_mapping_annotation(general.Simulation.program, TEXT_KEY, '.@')
 add_mapping_annotation(
     general.Simulation.model_system,
@@ -50,10 +47,19 @@ add_mapping_annotation(
         dict(include=['lattice_vectors', 'structure', 'sub_structure']),
     ),
 )
+
+
+# model_method.DFT
 # DFT method - only annotate DFT.m_def, not ModelMethod base class
 add_mapping_annotation(model_method.DFT.m_def, TEXT_KEY, '.@')
+
+
+# model_method.GW
 # gw method
 add_mapping_annotation(model_method.GW.m_def, TEXT_GW_KEY, '.@')
+
+
+# outputs.Outputs
 # electronic structure outputs
 add_mapping_annotation(
     outputs.Outputs.m_def,
@@ -102,16 +108,19 @@ add_mapping_annotation(
     TEXT_KEY,
     '.n_max_iterations',
 )
-
-
-# model_method.DFT
 add_mapping_annotation(
     numerical_settings.SelfConsistency.m_def,
     TEXT_KEY,
     ('get_all_criteria', ['.@']),
     update_mode='append',
 )
+
+
+# numerical_settings.KSpace
 add_mapping_annotation(numerical_settings.KSpace.m_def, TEXT_KEY, '.@')
+
+
+# model_method.DFT
 # Materialize the `xc` subsection so its child `functional_key` mapper runs.
 add_mapping_annotation(model_method.DFT.xc, TEXT_KEY, '.@')
 
@@ -128,8 +137,11 @@ add_mapping_annotation(
 add_mapping_annotation(model_method.GW.type, TEXT_GW_KEY, ('get_gw_flag', ['.gw_flag']))
 
 
-# model_system.ModelSystem
+# model_system.Representation
 add_mapping_annotation(model_system.Representation.m_def, [TEXT_KEY, TEXT_GW_KEY], '.@')
+
+
+# model_system.ModelSystem
 add_mapping_annotation(
     model_system.ModelSystem.positions,
     [TEXT_KEY, TEXT_GW_KEY],
@@ -142,6 +154,9 @@ add_mapping_annotation(
     '.structure.velocities',
     unit='angstrom / femtosecond',
 )
+
+
+# model_system.AtomsState
 add_mapping_annotation(
     model_system.AtomsState.m_def,
     [TEXT_KEY, TEXT_GW_KEY],
@@ -266,6 +281,9 @@ add_mapping_annotation(
     TEXT_DOS_KEY,
     '.projected_dos',
 )
+
+
+# variables.Energy2
 add_mapping_annotation(variables.Energy2.m_def, TEXT_DOS_KEY, '.@')
 
 
@@ -280,6 +298,7 @@ add_mapping_annotation(
 add_mapping_annotation(variables.Energy2.points, TEXT_DOS_KEY, '.energies', unit='eV')
 
 
+# workflow.general.SimulationWorkflow
 # workflow
 # Map `tasks` to a non-existent `.tasks` so it resolves empty: the `.@` root
 # mappers would otherwise recurse into `tasks` and nest the workflow in itself.
@@ -289,9 +308,13 @@ add_mapping_annotation(
     '.tasks',
 )
 
+
+# workflow.single_point.SinglePoint
 # single point
 add_mapping_annotation(workflow.single_point.SinglePoint.m_def, SINGLE_POINT_KEY, '.@')
 
+
+# workflow.geometry_optimization.GeometryOptimization
 # geometry optimization: `method` activated via its subsection edge;
 # `optimization_method` is the only mapped quantity (`results` is normalizer-filled).
 add_mapping_annotation(
@@ -304,12 +327,17 @@ add_mapping_annotation(
     GEO_OPT_WORKFLOW_KEY,
     '.@',
 )
+
+
+# workflow.geometry_optimization.GeometryOptimizationModel
 add_mapping_annotation(
     workflow.geometry_optimization.GeometryOptimizationModel.optimization_method,
     GEO_OPT_WORKFLOW_KEY,
     '.geometry_relaxation_method',
 )
 
+
+# workflow.molecular_dynamics.MolecularDynamics
 # molecular dynamics — `method` and `results` are activated via their subsection
 # edges, as for geometry optimization.
 add_mapping_annotation(
@@ -321,6 +349,9 @@ add_mapping_annotation(
 add_mapping_annotation(
     workflow.molecular_dynamics.MolecularDynamics.results, MD_WORKFLOW_KEY, '.@'
 )
+
+
+# workflow.molecular_dynamics.MolecularDynamicsMethod
 add_mapping_annotation(
     workflow.molecular_dynamics.MolecularDynamicsMethod.integration_timestep,
     MD_WORKFLOW_KEY,
@@ -331,6 +362,9 @@ add_mapping_annotation(
     MD_WORKFLOW_KEY,
     'length(molecular_dynamics)',
 )
+
+
+# workflow.molecular_dynamics.MolecularDynamicsResults
 add_mapping_annotation(
     workflow.molecular_dynamics.MolecularDynamicsResults.n_steps,
     MD_WORKFLOW_KEY,

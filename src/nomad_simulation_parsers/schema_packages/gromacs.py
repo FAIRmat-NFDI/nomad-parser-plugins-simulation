@@ -100,15 +100,13 @@ XVG_KEY = 'gromacs_xvg'
 add_mapping_annotation(general.Program.version, LOG_KEY, ('get_version', ['version']))
 
 
+# model_system.ModelSystem
 add_mapping_annotation(
     model_system.ModelSystem.lattice_vectors, TPR_KEY, '.lattice_vectors'
 )
 add_mapping_annotation(
     model_system.ModelSystem.periodic_boundary_conditions, LOG_KEY, '.pbc'
 )
-
-
-# model_system.ModelSystem
 # GROMACS model system with topology information extracted from TPR files.
 #
 # IMPLEMENTED:
@@ -129,6 +127,8 @@ add_mapping_annotation(model_system.ModelSystem.bond_list, TPR_KEY, '.bond_list'
 # use that dict as source root
 add_mapping_annotation(model_system.ModelSystem.m_def, TPR_KEY, '@')
 
+
+# atoms_state.AtomsState
 # The first configuration carries the topology's particle parameters. Map each
 # concrete ParticleState separately so atoms and coarse-grained beads retain
 # their appropriate schema types.
@@ -143,6 +143,8 @@ add_mapping_annotation(
 )
 add_mapping_annotation(atoms_state.AtomsState.mass, TPR_KEY, '.mass')
 
+
+# atoms_state.CGBeadState
 add_mapping_annotation(
     atoms_state.CGBeadState.m_def,
     TPR_KEY,
@@ -152,6 +154,8 @@ add_mapping_annotation(atoms_state.CGBeadState.label, TPR_KEY, '.label')
 add_mapping_annotation(atoms_state.CGBeadState.bead_symbol, TPR_KEY, '.bead_symbol')
 add_mapping_annotation(atoms_state.CGBeadState.mass, TPR_KEY, '.mass')
 
+
+# model_system.ModelSystem
 # Subsystem hierarchy annotations (apply to all ModelSystem instances including
 # subsystems)
 # sub_systems: recursively extract from nested dicts via function call
@@ -185,15 +189,24 @@ add_mapping_annotation(outputs.TotalForce.value, TPR_KEY, '.@')
 
 # outputs.TrajectoryOutputs
 add_mapping_annotation(outputs.TrajectoryOutputs.step, [LOG_KEY, EDR_KEY], '.step')
+
+
+# outputs.Outputs
 add_mapping_annotation(outputs.Outputs.total_energies, [LOG_KEY, EDR_KEY], '.energy')
 add_mapping_annotation(
     outputs.Outputs.model_system_ref, [LOG_KEY, EDR_KEY], '.system_ref'
 )
 add_mapping_annotation(outputs.Outputs.total_forces, TPR_KEY, '.forces')
+
+
+# outputs.TrajectoryOutputs
 add_mapping_annotation(outputs.TrajectoryOutputs.time, [LOG_KEY, EDR_KEY], '.time')
 add_mapping_annotation(
     outputs.TrajectoryOutputs.temperatures, [LOG_KEY, EDR_KEY], '.temperatures'
 )
+
+
+# properties.Temperature
 add_mapping_annotation(properties.Temperature.value, [LOG_KEY, EDR_KEY], '.value')
 add_mapping_annotation(properties.Temperature.name, [LOG_KEY, EDR_KEY], '.name')
 
@@ -209,16 +222,20 @@ add_mapping_annotation(
 # directly; they do not come from the Simulation-level TPR pass here.
 
 
+# outputs.TrajectoryOutputs
 add_mapping_annotation(
     outputs.TrajectoryOutputs.m_def, [LOG_KEY, TPR_KEY], ('get_outputs', [])
 )
 add_mapping_annotation(
     outputs.TrajectoryOutputs.m_def, EDR_KEY, ('get_outputs', ['.@'])
 )
+
+
+# general.Simulation
 add_mapping_annotation(general.Simulation.m_def, [LOG_KEY, TPR_KEY, EDR_KEY], '@')
 
 
-# geometry_optimization.GeometryOptimization
+# geometry_optimization.GeometryOptimizationMethod
 add_mapping_annotation(
     geometry_optimization.GeometryOptimizationMethod.optimization_method,
     LOG_KEY,
@@ -245,10 +262,13 @@ add_mapping_annotation(
 )
 
 
-# geometry_optimization.GeometryOptimization
+# geometry_optimization.GeometryOptimizationMethod
 add_mapping_annotation(
     geometry_optimization.GeometryOptimizationMethod.m_def, LOG_KEY, '.@'
 )
+
+
+# geometry_optimization.GeometryOptimizationResults
 add_mapping_annotation(
     geometry_optimization.GeometryOptimizationResults.m_def, [LOG_KEY, EDR_KEY], '.@'
 )
@@ -326,6 +346,8 @@ add_mapping_annotation(
 
 ## ThermostatParameters annotations
 
+
+# molecular_dynamics.ThermostatParameters
 add_mapping_annotation(
     molecular_dynamics.ThermostatParameters.thermostat_type,
     LOG_KEY,
@@ -348,6 +370,8 @@ add_mapping_annotation(
 
 ## BarostatParameters annotations
 
+
+# molecular_dynamics.BarostatParameters
 add_mapping_annotation(
     molecular_dynamics.BarostatParameters.barostat_type,
     LOG_KEY,
@@ -381,6 +405,8 @@ add_mapping_annotation(
     unit='1/bar',
 )
 
+
+# molecular_dynamics.FreeEnergyCalculationParameters
 # Free energy method annotations
 add_mapping_annotation(
     molecular_dynamics.FreeEnergyCalculationParameters.calc_type,
@@ -402,6 +428,9 @@ add_mapping_annotation(
     LOG_KEY,
     ('get_lambdas_schedule', ['.input_parameters']),
 )
+
+
+# molecular_dynamics.Lambdas
 add_mapping_annotation(molecular_dynamics.Lambdas.m_def, LOG_KEY, '@')
 add_mapping_annotation(
     molecular_dynamics.Lambdas.interaction_type, LOG_KEY, '.interaction_type'
@@ -421,6 +450,7 @@ add_mapping_annotation(
 )
 
 
+# molecular_dynamics.FreeEnergyCalculationParameters
 # XVG free-energy time-series annotations.
 # Target: a FreeEnergyCalculationParameters instance set as data_object directly.
 # from_dict would silently drop XVG data if the subsection at index 0 already
@@ -470,10 +500,11 @@ add_mapping_annotation(
 # nomad-simulations (e.g. per-frame pressure, density, box dimensions).
 
 
-# molecular_dynamics.MolecularDynamics
+# molecular_dynamics.MolecularDynamicsMethod
 add_mapping_annotation(molecular_dynamics.MolecularDynamicsMethod.m_def, LOG_KEY, '.@')
 
 
+# workflow_general.SimulationWorkflow
 # Workflow
 # Block Level 3 polymorphism on tasks: prevents GeometryOptimization/MolecularDynamics
 # from being instantiated as sub-tasks via the MappingParser. Tasks are filled in by
@@ -481,9 +512,15 @@ add_mapping_annotation(molecular_dynamics.MolecularDynamicsMethod.m_def, LOG_KEY
 add_mapping_annotation(
     workflow_general.SimulationWorkflow.tasks, [LOG_KEY, EDR_KEY], '.tasks'
 )
+
+
+# geometry_optimization.GeometryOptimization
 add_mapping_annotation(
     geometry_optimization.GeometryOptimization.m_def, [LOG_KEY, EDR_KEY], '@'
 )
+
+
+# molecular_dynamics.MolecularDynamics
 add_mapping_annotation(molecular_dynamics.MolecularDynamics.m_def, LOG_KEY, '@')
 
 
@@ -535,6 +572,7 @@ add_mapping_annotation(
 )
 
 
+# force_field.Potential
 add_mapping_annotation(force_field.Potential.m_def, TPR_KEY, '@')
 add_mapping_annotation(
     force_field.Potential.functional_form, TPR_KEY, '.functional_form'
@@ -542,11 +580,16 @@ add_mapping_annotation(
 add_mapping_annotation(
     force_field.Potential.particle_indices, TPR_KEY, '.particle_indices'
 )
+
+
+# force_field.ForceCalculations
 # NOTE: particle_labels is intentionally not annotated — it is a numpy array of
 # strings; archive string quantities are treated as potential keywords, which
 # triggers a numpy ambiguous-truth-value error on `if keyword:`.
 add_mapping_annotation(force_field.ForceCalculations.m_def, LOG_KEY, '@')
 
+
+# force_field.ParticleParametersContainer
 add_mapping_annotation(
     force_field.ParticleParametersContainer.m_def,
     TPR_KEY,
@@ -558,6 +601,9 @@ add_mapping_annotation(
     TPR_KEY,
     ('get_particle_parameters_by_type', []),
 )
+
+
+# force_field.ParticleParameters
 add_mapping_annotation(force_field.ParticleParameters.m_def, TPR_KEY, '@')
 add_mapping_annotation(
     force_field.ParticleParameters.particle_type,
