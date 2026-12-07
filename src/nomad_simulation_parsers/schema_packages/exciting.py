@@ -25,430 +25,366 @@ GEO_OPT_KEY = 'geo_opt'
 SPECIES_XML_KEY = 'species_xml'
 
 
-def add_mapping_annotations(*args):
-    for mapping_tuple in args:
-        add_mapping_annotation(*mapping_tuple)
-
-
-add_mapping_annotations(
-    (general.Simulation.m_def, INFO_KEY, '@'),
-    (general.Simulation.m_def, INPUT_XML_KEY, '@'),
-    (general.Simulation.m_def, EIGVAL_KEY, '@'),
-    (general.Simulation.m_def, BANDSTRUCTURE_XML_KEY, '@'),
-    (general.Simulation.m_def, DOS_XML_KEY, '@'),
-    (general.Simulation.m_def, GEO_OPT_KEY, '@'),
-    (general.Simulation.m_def, SPECIES_XML_KEY, '@'),
+add_mapping_annotation(
+    general.Simulation.m_def,
+    [
+        INFO_KEY,
+        INPUT_XML_KEY,
+        EIGVAL_KEY,
+        BANDSTRUCTURE_XML_KEY,
+        DOS_XML_KEY,
+        GEO_OPT_KEY,
+        SPECIES_XML_KEY,
+    ],
+    '@',
 )
 
 
-class Simulation(general.Simulation):
-    add_mapping_annotation(general.Simulation.program, INFO_KEY, '.@')
+# general.Simulation
+add_mapping_annotation(general.Simulation.program, INFO_KEY, '.@')
 
-    add_mapping_annotation(
-        general.Simulation.model_system,
-        INFO_KEY,
-        ('get_configurations', ['.@']),
-        cache=True,
-    )
-    add_mapping_annotation(
-        general.Simulation.model_method,
-        INFO_KEY,
-        '.initialization.xc_functional',
-        m_def=model_method.DFT.m_def,
-    )
-    add_mapping_annotations(
-        (
-            general.Simulation.outputs,
-            INFO_KEY,
-            ('get_configurations', ['.@']),
-        ),
-        (general.Simulation.outputs, EIGVAL_KEY, '.@'),
-        (general.Simulation.outputs, BANDSTRUCTURE_XML_KEY, '.@'),
-        (general.Simulation.outputs, DOS_XML_KEY, '.@'),
-    )
+add_mapping_annotation(
+    general.Simulation.model_system,
+    INFO_KEY,
+    ('get_configurations', ['.@']),
+    cache=True,
+)
+add_mapping_annotation(
+    general.Simulation.model_method,
+    INFO_KEY,
+    '.initialization.xc_functional',
+    m_def=model_method.DFT.m_def,
+)
+add_mapping_annotation(
+    general.Simulation.outputs, INFO_KEY, ('get_configurations', ['.@'])
+)
+add_mapping_annotation(
+    general.Simulation.outputs, [EIGVAL_KEY, BANDSTRUCTURE_XML_KEY, DOS_XML_KEY], '.@'
+)
 
-    # add_mapping_annotation(
-    #       general.Simulation.model_method,
-    #       INPUT_XML_KEY,
-    #       '.input.groundstate',
-    #       m_def=model_method.DFT.m_def,
-    # )
+# add_mapping_annotation(
+#       general.Simulation.model_method,
+#       INPUT_XML_KEY,
+#       '.input.groundstate',
+#       m_def=model_method.DFT.m_def,
+# )
 
-    # add_mapping_annotation(
-    #    model_method.DFT.m_def,
-    #     INPUT_XML_KEY,
-    #     '.input.groundstate',
-    # )
+# add_mapping_annotation(
+#    model_method.DFT.m_def,
+#     INPUT_XML_KEY,
+#     '.input.groundstate',
+# )
 
 
-class Program(general.Program):
-    add_mapping_annotations(
-        (general.Program.version, INFO_KEY, '.program_version'),
-        (general.Program.version_internal, INFO_KEY, '.hash_id'),
-    )
+# general.Program
+add_mapping_annotation(general.Program.version, INFO_KEY, '.program_version')
+add_mapping_annotation(general.Program.version_internal, INFO_KEY, '.hash_id')
 
 
-class DFT(model_method.DFT):
-    add_mapping_annotations(
-        (model_method.DFT.xc, INFO_KEY, '.@'),
-        (model_method.DFT.xc, INPUT_XML_KEY, '.@'),
-        (
-            model_method.DFT.is_spin_polarized,
-            INFO_KEY,
-            ('get_is_spin_polarized', ['initialization.x_exciting_spin_treatment']),
-        ),
-    )
+# model_method.DFT
+add_mapping_annotation(model_method.DFT.xc, [INFO_KEY, INPUT_XML_KEY], '.@')
+add_mapping_annotation(
+    model_method.DFT.is_spin_polarized,
+    INFO_KEY,
+    ('get_is_spin_polarized', ['initialization.x_exciting_spin_treatment']),
+)
 
 
-class XCFunctional(model_method.XCFunctional):
-    add_mapping_annotations(
-        (
-            model_method.XCFunctional.functional_key,
-            INFO_KEY,
-            ('get_xc_functional_key', ['.type']),
-        ),
-        (
-            model_method.XCFunctional.components,
-            INFO_KEY,
-            ('get_xc_functional_components', ['.type']),
-        ),
-        (
-            model_method.XCFunctional.components,
-            INPUT_XML_KEY,
-            ('get_xc_functionals', ['.libxc']),
-        ),
-    )
+# model_method.XCFunctional
+add_mapping_annotation(
+    model_method.XCFunctional.functional_key,
+    INFO_KEY,
+    ('get_xc_functional_key', ['.type']),
+)
+add_mapping_annotation(
+    model_method.XCFunctional.components,
+    INFO_KEY,
+    ('get_xc_functional_components', ['.type']),
+)
+add_mapping_annotation(
+    model_method.XCFunctional.components,
+    INPUT_XML_KEY,
+    ('get_xc_functionals', ['.libxc']),
+)
 
 
-class XCComponent(model_method.XCComponent):
-    add_mapping_annotations(
-        (model_method.XCComponent.canonical_label, INFO_KEY, '.libxc'),
-        (model_method.XCComponent.canonical_label, INPUT_XML_KEY, '.libxc'),
-    )
+# model_method.XCComponent
+add_mapping_annotation(
+    model_method.XCComponent.canonical_label, [INFO_KEY, INPUT_XML_KEY], '.libxc'
+)
 
 
-class Smearing(numerical_settings.Smearing):
-    add_mapping_annotations(
-        (numerical_settings.Smearing.m_def, INFO_KEY, '.@'),
-        (
-            numerical_settings.Smearing.kind,
-            INFO_KEY,
-            ('get_smearing_kind', ['initialization.smearing_kind']),
-        ),
-        (numerical_settings.Smearing.width, INFO_KEY, 'initialization.smearing_width'),
-    )
+# numerical_settings.Smearing
+add_mapping_annotation(numerical_settings.Smearing.m_def, INFO_KEY, '.@')
+add_mapping_annotation(
+    numerical_settings.Smearing.kind,
+    INFO_KEY,
+    ('get_smearing_kind', ['initialization.smearing_kind']),
+)
+add_mapping_annotation(
+    numerical_settings.Smearing.width, INFO_KEY, 'initialization.smearing_width'
+)
 
 
-class KSpace(numerical_settings.KSpace):
-    add_mapping_annotations(
-        (numerical_settings.KSpace.m_def, INFO_KEY, '.@'),
-        (
-            numerical_settings.KSpace.k_mesh,
-            INFO_KEY,
-            ('get_k_mesh', ['initialization']),
-        ),
-        (numerical_settings.KSpace.m_def, BANDSTRUCTURE_XML_KEY, '.@'),
-        (numerical_settings.KSpace.k_line_path, BANDSTRUCTURE_XML_KEY, '.@'),
-    )
+# numerical_settings.KSpace
+add_mapping_annotation(
+    numerical_settings.KSpace.m_def, [INFO_KEY, BANDSTRUCTURE_XML_KEY], '.@'
+)
+add_mapping_annotation(
+    numerical_settings.KSpace.k_mesh, INFO_KEY, ('get_k_mesh', ['initialization'])
+)
+add_mapping_annotation(
+    numerical_settings.KSpace.k_line_path, BANDSTRUCTURE_XML_KEY, '.@'
+)
 
 
-class KMesh(numerical_settings.KMesh):
-    add_mapping_annotations(
-        (
-            numerical_settings.KMesh.grid,
-            INFO_KEY,
-            '.grid',
-        ),
-        (
-            numerical_settings.KMesh.n_points,
-            INFO_KEY,
-            '.n_total_points',
-        ),
-        (
-            numerical_settings.KMesh.dimensionality,
-            INFO_KEY,
-            '.dimensionality',
-        ),
-    )
+# numerical_settings.KMesh
+add_mapping_annotation(numerical_settings.KMesh.grid, INFO_KEY, '.grid')
+add_mapping_annotation(numerical_settings.KMesh.n_points, INFO_KEY, '.n_total_points')
+add_mapping_annotation(
+    numerical_settings.KMesh.dimensionality, INFO_KEY, '.dimensionality'
+)
 
 
-class BasisSetContainer(basis_set.BasisSetContainer):
-    add_mapping_annotations(
-        (
-            basis_set.BasisSetContainer.m_def,
-            INFO_KEY,
-            '.@',
-        ),
-        (
-            basis_set.BasisSetContainer.m_def,
-            SPECIES_XML_KEY,
-            '.@',
-        ),
-    )
+# basis_set.BasisSetContainer
+add_mapping_annotation(
+    basis_set.BasisSetContainer.m_def, [INFO_KEY, SPECIES_XML_KEY], '.@'
+)
 
 
-class APWPlaneWaveBasisSet(basis_set.APWPlaneWaveBasisSet):
-    add_mapping_annotations(
-        (
-            basis_set.APWPlaneWaveBasisSet.m_def,
-            INFO_KEY,
-            '.@',
-        ),
-        (
-            basis_set.APWPlaneWaveBasisSet.cutoff_fractional,
-            INFO_KEY,
-            'initialization.x_exciting_rgkmax',
-        ),
-    )
+# basis_set.APWPlaneWaveBasisSet
+add_mapping_annotation(basis_set.APWPlaneWaveBasisSet.m_def, INFO_KEY, '.@')
+add_mapping_annotation(
+    basis_set.APWPlaneWaveBasisSet.cutoff_fractional,
+    INFO_KEY,
+    'initialization.x_exciting_rgkmax',
+)
 
 
-class ModelSystem(model_system.ModelSystem):
-    add_mapping_annotations(
-        (model_system.ModelSystem.positions, INFO_KEY, '.positions'),
-        (
-            model_system.ModelSystem.n_particles,
-            INFO_KEY,
-            'initialization.x_exciting_number_of_atoms',
-        ),
-    )
+# model_system.ModelSystem
+add_mapping_annotation(model_system.ModelSystem.positions, INFO_KEY, '.positions')
+add_mapping_annotation(
+    model_system.ModelSystem.n_particles,
+    INFO_KEY,
+    'initialization.x_exciting_number_of_atoms',
+)
 
 
-class Representation(model_system.Representation):
-    add_mapping_annotations(
-        (model_system.Representation.m_def, INFO_KEY, '.@'),
-        (model_system.Representation.lattice_vectors, INFO_KEY, '.lattice_vectors'),
-        (
-            model_system.Representation.periodic_boundary_conditions,
-            INFO_KEY,
-            '.periodic_boundary_conditions',
-        ),
-        (
-            model_system.Representation.volume,
-            INFO_KEY,
-            'initialization.x_exciting_unit_cell_volume',
-        ),
-    )
+# model_system.Representation
+add_mapping_annotation(model_system.Representation.m_def, INFO_KEY, '.@')
+add_mapping_annotation(
+    model_system.Representation.lattice_vectors, INFO_KEY, '.lattice_vectors'
+)
+add_mapping_annotation(
+    model_system.Representation.periodic_boundary_conditions,
+    INFO_KEY,
+    '.periodic_boundary_conditions',
+)
+add_mapping_annotation(
+    model_system.Representation.volume,
+    INFO_KEY,
+    'initialization.x_exciting_unit_cell_volume',
+)
 
 
-class AtomsState(atoms_state.AtomsState):
-    add_mapping_annotations(
-        (atoms_state.AtomsState.m_def, INFO_KEY, '.atoms'),
-        (atoms_state.AtomsState.chemical_symbol, INFO_KEY, '.symbol'),
-        (atoms_state.AtomsState.mass, INFO_KEY, '.atomic_mass'),
-    )
+# atoms_state.AtomsState
+add_mapping_annotation(atoms_state.AtomsState.m_def, INFO_KEY, '.atoms')
+add_mapping_annotation(atoms_state.AtomsState.chemical_symbol, INFO_KEY, '.symbol')
+add_mapping_annotation(atoms_state.AtomsState.mass, INFO_KEY, '.atomic_mass')
 
 
-class MuffinTinRegion(basis_set.MuffinTinRegion):
-    add_mapping_annotations(
-        (basis_set.MuffinTinRegion.m_def, INFO_KEY, 'initialization.species'),
-        (basis_set.MuffinTinRegion.radius, INFO_KEY, '.muffin_tin_radius'),
-        (
-            basis_set.MuffinTinRegion.l_max,
-            INFO_KEY,
-            'initialization.x_exciting_lmaxapw',
-        ),
-        (
-            basis_set.MuffinTinRegion.species_scope,
-            INFO_KEY,
-            (
-                'get_muffin_tin_species_scope',
-                ['.file', 'initialization.species'],
-            ),
-        ),
-    )
+# basis_set.MuffinTinRegion
+add_mapping_annotation(
+    basis_set.MuffinTinRegion.m_def, INFO_KEY, 'initialization.species'
+)
+add_mapping_annotation(basis_set.MuffinTinRegion.radius, INFO_KEY, '.muffin_tin_radius')
+add_mapping_annotation(
+    basis_set.MuffinTinRegion.l_max, INFO_KEY, 'initialization.x_exciting_lmaxapw'
+)
+add_mapping_annotation(
+    basis_set.MuffinTinRegion.species_scope,
+    INFO_KEY,
+    ('get_muffin_tin_species_scope', ['.file', 'initialization.species']),
+)
 
-    add_mapping_annotations(
-        (basis_set.MuffinTinRegion.m_def, SPECIES_XML_KEY, '.@'),
-        (
-            basis_set.MuffinTinRegion.l_channels,
-            SPECIES_XML_KEY,
-            ('build_l_channels', ['spdb.sp.basis']),
-        ),
-    )
+add_mapping_annotation(basis_set.MuffinTinRegion.m_def, SPECIES_XML_KEY, '.@')
+add_mapping_annotation(
+    basis_set.MuffinTinRegion.l_channels,
+    SPECIES_XML_KEY,
+    ('build_l_channels', ['spdb.sp.basis']),
+)
 
 
-class APWLChannel(basis_set.APWLChannel):
-    add_mapping_annotations(
-        (basis_set.APWLChannel.m_def, SPECIES_XML_KEY, '.@'),
-        (basis_set.APWLChannel.name, SPECIES_XML_KEY, '.name'),
-    )
+# basis_set.APWLChannel
+add_mapping_annotation(basis_set.APWLChannel.m_def, SPECIES_XML_KEY, '.@')
+add_mapping_annotation(basis_set.APWLChannel.name, SPECIES_XML_KEY, '.name')
 
 
-class APWOrbital(basis_set.APWOrbital):
-    add_mapping_annotations(
-        (
-            basis_set.APWOrbital.m_def,
-            SPECIES_XML_KEY,
-            '.orbitals[?"@type"]',
-        ),
-        (
-            basis_set.APWOrbital.type,
-            SPECIES_XML_KEY,
-            '."@type"',
-        ),
-        (
-            basis_set.APWOrbital.energy_parameter,
-            SPECIES_XML_KEY,
-            ('get_orbital_energy_parameter', ['.@']),
-        ),
-        (
-            basis_set.APWOrbital.differential_order,
-            SPECIES_XML_KEY,
-            ('get_orbital_differential_order', ['.@']),
-        ),
-        (
-            basis_set.APWOrbital.energy_status,
-            SPECIES_XML_KEY,
-            ('get_energy_status', ['.@']),
-        ),
-    )
+# basis_set.APWOrbital
+add_mapping_annotation(
+    basis_set.APWOrbital.m_def, SPECIES_XML_KEY, '.orbitals[?"@type"]'
+)
+add_mapping_annotation(basis_set.APWOrbital.type, SPECIES_XML_KEY, '."@type"')
+add_mapping_annotation(
+    basis_set.APWOrbital.energy_parameter,
+    SPECIES_XML_KEY,
+    ('get_orbital_energy_parameter', ['.@']),
+)
+add_mapping_annotation(
+    basis_set.APWOrbital.differential_order,
+    SPECIES_XML_KEY,
+    ('get_orbital_differential_order', ['.@']),
+)
+add_mapping_annotation(
+    basis_set.APWOrbital.energy_status,
+    SPECIES_XML_KEY,
+    ('get_energy_status', ['.@']),
+)
 
 
-class APWLocalOrbital(basis_set.APWLocalOrbital):
-    add_mapping_annotation(
-        basis_set.APWLocalOrbital.m_def,
-        SPECIES_XML_KEY,
-        '.orbitals[?wf]',
-    )
+# basis_set.APWLocalOrbital
+add_mapping_annotation(
+    basis_set.APWLocalOrbital.m_def,
+    SPECIES_XML_KEY,
+    '.orbitals[?wf]',
+)
 
 
-class Outputs(outputs.Outputs):
-    add_mapping_annotations(
-        (outputs.Outputs.total_energies, INFO_KEY, '.@'),
-        (outputs.Outputs.total_forces, INFO_KEY, ('get_forces', ['.@'])),
-        (
-            outputs.Outputs.electronic_eigenvalues,
-            EIGVAL_KEY,
-            ('get_eigenvalues', ['.@']),
-        ),
-        (outputs.Outputs.electronic_band_gaps, EIGVAL_KEY, ('get_band_gaps', ['.@'])),
-        (
-            outputs.Outputs.electronic_band_structures,
-            BANDSTRUCTURE_XML_KEY,
-            ('get_bandstructures', ['.@']),
-        ),
-        (outputs.Outputs.electronic_dos, DOS_XML_KEY, 'dos.totaldos.diagram'),
-        (outputs.Outputs.scf_steps, INFO_KEY, ('get_scf_steps', ['@'])),
-    )
+# outputs.Outputs
+add_mapping_annotation(outputs.Outputs.total_energies, INFO_KEY, '.@')
+add_mapping_annotation(outputs.Outputs.total_forces, INFO_KEY, ('get_forces', ['.@']))
+add_mapping_annotation(
+    outputs.Outputs.electronic_eigenvalues, EIGVAL_KEY, ('get_eigenvalues', ['.@'])
+)
+add_mapping_annotation(
+    outputs.Outputs.electronic_band_gaps, EIGVAL_KEY, ('get_band_gaps', ['.@'])
+)
+add_mapping_annotation(
+    outputs.Outputs.electronic_band_structures,
+    BANDSTRUCTURE_XML_KEY,
+    ('get_bandstructures', ['.@']),
+)
+add_mapping_annotation(
+    outputs.Outputs.electronic_dos, DOS_XML_KEY, 'dos.totaldos.diagram'
+)
+add_mapping_annotation(outputs.Outputs.scf_steps, INFO_KEY, ('get_scf_steps', ['@']))
 
 
-class TotalEnergy(properties.TotalEnergy):
-    add_mapping_annotation(
-        properties.TotalEnergy.value, INFO_KEY, '.final.energy_total || energy_total'
-    )
+# properties.TotalEnergy
+add_mapping_annotation(
+    properties.TotalEnergy.value, INFO_KEY, '.final.energy_total || energy_total'
+)
 
 
-class TotalForce(properties.forces.TotalForce):
-    add_mapping_annotation(properties.forces.TotalForce.value, INFO_KEY, '.forces')
+# properties.forces.TotalForce
+add_mapping_annotation(properties.forces.TotalForce.value, INFO_KEY, '.forces')
 
 
-class ElectronicEigenvalues(outputs.ElectronicEigenvalues):
-    add_mapping_annotations(
-        (outputs.ElectronicEigenvalues.n_levels, EIGVAL_KEY, '.n_states'),
-        (outputs.ElectronicEigenvalues.value, EIGVAL_KEY, '.eigenvalues'),
-        (outputs.ElectronicEigenvalues.occupation, EIGVAL_KEY, '.occupancies'),
-    )
+# outputs.ElectronicEigenvalues
+add_mapping_annotation(outputs.ElectronicEigenvalues.n_levels, EIGVAL_KEY, '.n_states')
+add_mapping_annotation(outputs.ElectronicEigenvalues.value, EIGVAL_KEY, '.eigenvalues')
+add_mapping_annotation(
+    outputs.ElectronicEigenvalues.occupation, EIGVAL_KEY, '.occupancies'
+)
 
 
-class ElectronicBandGap(outputs.ElectronicBandGap):
-    add_mapping_annotation(
-        outputs.ElectronicBandGap.spin_channel, EIGVAL_KEY, '.spin_channel'
-    )
-    add_mapping_annotation(
-        outputs.ElectronicBandGap.value, EIGVAL_KEY, '.value', unit='eV'
-    )
+# outputs.ElectronicBandGap
+add_mapping_annotation(
+    outputs.ElectronicBandGap.spin_channel, EIGVAL_KEY, '.spin_channel'
+)
+add_mapping_annotation(outputs.ElectronicBandGap.value, EIGVAL_KEY, '.value', unit='eV')
 
 
-class ElectronicBandStructure(outputs.ElectronicBandStructure):
-    add_mapping_annotations(
-        (outputs.ElectronicBandStructure.n_levels, BANDSTRUCTURE_XML_KEY, '.n_states'),
-        (outputs.ElectronicBandStructure.value, BANDSTRUCTURE_XML_KEY, '.energies'),
-        (outputs.ElectronicBandStructure.k_path, BANDSTRUCTURE_XML_KEY, '.k_path'),
-    )
+# outputs.ElectronicBandStructure
+add_mapping_annotation(
+    outputs.ElectronicBandStructure.n_levels, BANDSTRUCTURE_XML_KEY, '.n_states'
+)
+add_mapping_annotation(
+    outputs.ElectronicBandStructure.value, BANDSTRUCTURE_XML_KEY, '.energies'
+)
+add_mapping_annotation(
+    outputs.ElectronicBandStructure.k_path, BANDSTRUCTURE_XML_KEY, '.k_path'
+)
 
 
-class VariablesEnergy2(variables.Energy2):
-    add_mapping_annotation(
-        variables.Energy2.points,
-        DOS_XML_KEY,
-        ('to_float', [r'.point[*]."@e"']),
-        unit='hartree',
-    )
-    add_mapping_annotation(variables.Energy2.m_def, DOS_XML_KEY, '.@')
+# variables.Energy2
+add_mapping_annotation(
+    variables.Energy2.points,
+    DOS_XML_KEY,
+    ('to_float', [r'.point[*]."@e"']),
+    unit='hartree',
+)
+add_mapping_annotation(variables.Energy2.m_def, DOS_XML_KEY, '.@')
 
 
-class KLinePath(numerical_settings.KLinePath):
-    add_mapping_annotations(
-        (
-            numerical_settings.KLinePath.high_symmetry_path_names,
-            BANDSTRUCTURE_XML_KEY,
-            r'bandstructure.vertex[*]."@label"',
-        ),
-        (
-            numerical_settings.KLinePath.high_symmetry_path_values,
-            BANDSTRUCTURE_XML_KEY,
-            (
-                'reshape_coords',
-                [r'bandstructure.vertex[*]."@coord"'],
-            ),
-        ),
-    )
+# numerical_settings.KLinePath
+add_mapping_annotation(
+    numerical_settings.KLinePath.high_symmetry_path_names,
+    BANDSTRUCTURE_XML_KEY,
+    'bandstructure.vertex[*]."@label"',
+)
+add_mapping_annotation(
+    numerical_settings.KLinePath.high_symmetry_path_values,
+    BANDSTRUCTURE_XML_KEY,
+    ('reshape_coords', ['bandstructure.vertex[*]."@coord"']),
+)
 
 
-class ElectronicDensityOfStates(outputs.ElectronicDensityOfStates):
-    add_mapping_annotation(
-        outputs.ElectronicDensityOfStates.value,
-        DOS_XML_KEY,
-        ('to_float', [r'.point[*]."@dos"']),
-        unit='1/hartree',
-    )
-    add_mapping_annotation(
-        outputs.ElectronicDensityOfStates.projected_dos,
-        DOS_XML_KEY,
-        'dos.partialdos.diagram',
-    )
+# outputs.ElectronicDensityOfStates
+add_mapping_annotation(
+    outputs.ElectronicDensityOfStates.value,
+    DOS_XML_KEY,
+    ('to_float', [r'.point[*]."@dos"']),
+    unit='1/hartree',
+)
+add_mapping_annotation(
+    outputs.ElectronicDensityOfStates.projected_dos,
+    DOS_XML_KEY,
+    'dos.partialdos.diagram',
+)
 
 
-class OutputsSCFSteps(outputs.SCFSteps):
-    add_mapping_annotations(
-        (outputs.SCFSteps.durations, INFO_KEY, '.durations'),
-        (outputs.SCFSteps.energies_total, INFO_KEY, '.energies_total'),
-        (outputs.SCFSteps.delta_energies_total, INFO_KEY, '.delta_energies_total'),
-        (outputs.SCFSteps.delta_potential_rms, INFO_KEY, '.delta_potential_rms'),
-        (outputs.SCFSteps.delta_charge_abs, INFO_KEY, '.delta_charge_abs'),
-        (outputs.SCFSteps.delta_force_abs, INFO_KEY, '.delta_force_abs'),
-    )
+# outputs.SCFSteps
+add_mapping_annotation(outputs.SCFSteps.durations, INFO_KEY, '.durations')
+add_mapping_annotation(outputs.SCFSteps.energies_total, INFO_KEY, '.energies_total')
+add_mapping_annotation(
+    outputs.SCFSteps.delta_energies_total, INFO_KEY, '.delta_energies_total'
+)
+add_mapping_annotation(
+    outputs.SCFSteps.delta_potential_rms, INFO_KEY, '.delta_potential_rms'
+)
+add_mapping_annotation(outputs.SCFSteps.delta_charge_abs, INFO_KEY, '.delta_charge_abs')
+add_mapping_annotation(outputs.SCFSteps.delta_force_abs, INFO_KEY, '.delta_force_abs')
 
 
-class GeometryOptimization(workflow.GeometryOptimization):
-    add_mapping_annotations(
-        (workflow.GeometryOptimization.m_def, GEO_OPT_KEY, '@'),
-        (
-            workflow.geometry_optimization.GeometryOptimizationMethod.m_def,
-            GEO_OPT_KEY,
-            '.@',
-        ),
-    )
-    # TODO: Mapping annotations don't work for convergence targets because
-    # parser methods return fully-formed metainfo objects, not dictionaries.
-    # The mapper expects dict data. Convergence targets are now populated
-    # manually in the parser. Consider refactoring the mapping annotation
-    # system to support object instantiation or keep manual approach.
-    # (workflow.geometry_optimization.GeometryOptimizationMethod.convergence_targets,
-    #  GEO_OPT_KEY, ('get_geometry_convergence', ['.@'])),
-    # (workflow.geometry_optimization
-    #  .GeometryOptimizationMethod.single_point_convergence_targets,
-    #  GEO_OPT_KEY, ('get_single_point_convergence', ['.@'])),
+# workflow.GeometryOptimization
+add_mapping_annotation(workflow.GeometryOptimization.m_def, GEO_OPT_KEY, '@')
 
 
-class SinglePoint(workflow.SinglePoint):
-    add_mapping_annotations(
-        (workflow.single_point.SinglePointMethod.m_def, INFO_KEY, '.@'),
-        (workflow.SinglePoint.m_def, INFO_KEY, '.@'),
-        # TODO: Same issue as above - manually populated in parser
-        # (workflow.single_point.SinglePointMethod.convergence_targets,
-        #  INFO_KEY, ('get_single_point_convergence', ['.@']))
-    )
+# workflow.geometry_optimization.GeometryOptimizationMethod
+add_mapping_annotation(
+    workflow.geometry_optimization.GeometryOptimizationMethod.m_def,
+    GEO_OPT_KEY,
+    '.@',
+)
+# TODO: Mapping annotations don't work for convergence targets because
+# parser methods return fully-formed metainfo objects, not dictionaries.
+# The mapper expects dict data. Convergence targets are now populated
+# manually in the parser. Consider refactoring the mapping annotation
+# system to support object instantiation or keep manual approach.
+# (workflow.geometry_optimization.GeometryOptimizationMethod.convergence_targets,
+#  GEO_OPT_KEY, ('get_geometry_convergence', ['.@'])),
+# (workflow.geometry_optimization
+#  .GeometryOptimizationMethod.single_point_convergence_targets,
+#  GEO_OPT_KEY, ('get_single_point_convergence', ['.@'])),
+
+
+# workflow.single_point.SinglePointMethod
+add_mapping_annotation(workflow.single_point.SinglePointMethod.m_def, INFO_KEY, '.@')
+
+
+# workflow.SinglePoint
+add_mapping_annotation(workflow.SinglePoint.m_def, INFO_KEY, '.@')
 
 
 try:
