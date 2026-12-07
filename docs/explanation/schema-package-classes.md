@@ -1,33 +1,24 @@
 # Classes in parser schema packages
 
-Each parser in this plugin has a schema package, `nomad_simulation_parsers.schema_packages.<code>`, that tells the mapping parser where every quantity of the `nomad_simulations` schema is found in the files of that code.
-It does so with `add_mapping_annotation`, which writes a mapping annotation into the `m_annotations` of a definition.
-The packages place these calls at module level and define a class only where the parser needs a section of its own.
-This page explains why: wrapping the calls in a subclass of a `nomad_simulations` section produces the same archives, but not the same schema.
+Each parser in this plugin has a schema package, `nomad_simulation_parsers.schema_packages.<code>`, whose `add_mapping_annotation` calls tell the mapping parser where each quantity of the `nomad_simulations` schema is found in the files of that code.
+An annotation is stored on the definition it is passed, wherever the call is written. A subclass that only carries annotations therefore leaves every archive unchanged, yet it still registers as a section of its own: it shows up in the schema browser and the new-entry dialog, and the mapping parser scans it. So the packages annotate the `nomad_simulations` definitions at module level, and define a subclass only for quantities of their own.
 
 ## Where an annotation lands
 
-A mapping annotation is stored on the definition passed as the first argument of `add_mapping_annotation`, wherever the call is written.
-A class body is ordinary Python that runs once when the module is imported, so a call inside `class KMesh(numerical_settings.KMesh):` is equivalent to the same call at module level.
-In the following example, both annotations are stored on definitions of `nomad_simulations`, and the class `KMesh` itself receives none.
+A class body runs once at import, so a call inside `class KMesh(numerical_settings.KMesh):` is the same as that call at module level.
+Inherited quantities are not copied into a subclass: `KMesh.grid` is the very object `numerical_settings.KMesh.grid`.
+An annotation on it is shared by the base section and all its subclasses, and only the annotation key keeps the parsers apart.
 
 ```python
 class KMesh(numerical_settings.KMesh):
+    # stored on numerical_settings.KMesh.grid; the class KMesh receives nothing
     add_mapping_annotation(numerical_settings.KMesh.grid, TEXT_KEY, '.k_grid')
-
-
-class KSpace(numerical_settings.KSpace):
-    add_mapping_annotation(numerical_settings.KSpace.k_mesh, TEXT_KEY, '.@')
 ```
-
-Inherited quantities and subsections are not copied into a subclass: `KMesh.grid` of the subclass is the same object as `numerical_settings.KMesh.grid`, which is defined once on `numerical_settings.Mesh`.
-An annotation on an inherited quantity is therefore shared by the base section and all its subclasses, and only the annotation key separates the parsers.
 
 ## Which type ends up in the archive
 
-The type of a section in the archive is the class it was created from, recorded as its `m_def`.
-The mapping parser creates, for every subsection, the type the schema declares for it, and creates a subclass instead only when that subclass is selected while the mapper is built.
-For a subsection `S` with declared type `T`, the selection under the active annotation key follows this order.
+The mapping parser creates, for every subsection, the type the schema declares for it, recorded as `m_def` in the archive.
+For a subsection `S` with declared type `T`, it selects the type under the active annotation key as follows.
 
 | Annotation found under the active key | Type created |
 |---|---|
@@ -36,40 +27,18 @@ For a subsection `S` with declared type `T`, the selection under the active anno
 | on neither, but on the section definition of a subclass `X` | `X`, for every such subclass |
 | nowhere | the subsection is not mapped |
 
-Only an annotation on the section definition of the subclass itself, written as `add_mapping_annotation(X.m_def, key, mapper)`, makes the mapping parser create `X`.
-Annotations on quantities never select a type, and a class whose body only annotates definitions of `nomad_simulations` is never created.
-The root section is not selected this way: the parser creates it itself, as `general.Simulation`, and hands it to the mapping parser to be filled.
+Only `add_mapping_annotation(X.m_def, key, mapper)` makes the parser create `X`; annotations on quantities never select a type.
+The root section is created by the parser itself, as `general.Simulation`.
 
-## Two kinds of classes
+## Wrapper classes and schema classes
 
-The classes in the schema packages fall into two groups.
+A **wrapper class** subclasses a `nomad_simulations` section, declares nothing, and carries no annotation on its own section definition.
+It is never created, so removing it changes no archive and no search result of parsed entries.
+It is still a section definition: it is served with the metainfo, listed among the subclasses of its base (and so scanned by the mapping parser), and, if its base can be an entry, offered in the new-entry dialog under the same name as the generic section.
+A single annotation on its own section definition turns it into a schema class.
 
-A **namespace class** subclasses a `nomad_simulations` section, declares no quantities, and carries no annotation on its own section definition.
-It only groups the annotation calls of one section.
-Removing it, or replacing it by module-level calls under a comment, leaves every parsed archive unchanged.
-
-A **schema class** either declares quantities or subsections of its own, or carries an annotation on its own section definition, or both.
-It changes the archive: its instances are recorded with its own `m_def`, and its quantities exist only for entries of that parser.
-
-Although a namespace class never appears in an archive, it is a section definition like any other and has the following effects.
-
-- It is served with the metainfo and appears in the schema browser, next to the generic section of the same name.
-- If its base section can be created as an entry, as `general.Simulation`, `ModelSystem` or `AtomsState` can, it is also offered when a new entry is created from a schema, under the same name and without a description, so that it cannot be told apart from the generic section. An entry created from it records the parser-specific type.
-- It is listed among the subclasses of its base section, so the mapping parser examines it whenever it scans that base for annotated subclasses.
-- A single annotation on its section definition turns it into a schema class: archives then record the parser-specific type, and the search index lists it among the section definitions of the entry.
-
-## How this affects search
-
-Entries are indexed with the qualified names of all section definitions they contain, including base sections, and with search quantities keyed by the path and the class of `archive.data`, for example `data.model_method.numerical_settings.name#nomad_simulations.schema_packages.general.Simulation`.
-A namespace class affects neither as long as the parser is the only source of entries, since the parser never creates it; entries created by users from a namespace class offered in the new-entry dialog are indexed under that class, like those of a schema class.
-Which classes an entry contains can be checked in a search app by filtering on `section_defs.definition_qualified_name`, for example `?section_defs.definition_qualified_name=nomad_simulations.schema_packages.numerical_settings.KMesh` in the URL of the entries app; a namespace class never matches a parsed entry.
-A schema class nested below `data` adds its own name to the indexed section definitions, while a filter on the generic name still finds the entry through the base sections.
-A schema class used as the class of `archive.data` itself changes the key of every search quantity of the entry, so filters defined on `general.Simulation` do not match it.
-
-## Guidelines for schema packages
-
-Annotate the definitions of `nomad_simulations` at module level, grouped under a comment naming the annotated section, unless a subclass is needed.
-Define a subclass only for quantities that do not belong in `nomad_simulations`, and annotate its section definition only where the parser has to create that subclass.
-Keep `archive.data` an instance of `general.Simulation`.
+A **schema class** declares quantities or subsections of its own, or is annotated on its own section definition.
+Its instances record its own `m_def`, and its name is indexed in `section_defs.definition_qualified_name`, while filters on the generic name still match through the base sections.
+Used as the class of `archive.data`, it changes the key of every search quantity of the entry (e.g. `data.model_method.numerical_settings.name#nomad_simulations.schema_packages.general.Simulation`), which is why `archive.data` stays a `general.Simulation`.
 
 See also [The `m_def` option of `add_mapping_annotation`](../reference/add_mapping_annotation.md) and [Definition identity in parsed archives](../reference/definition_identity.md).
