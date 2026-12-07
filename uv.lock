@@ -3605,8 +3605,8 @@ wheels = [
 
 [[package]]
 name = "nomad-file-parser"
-version = "0.1.dev73+g617c23dc1"
-source = { git = "https://github.com/FAIRmat-NFDI/nomad-file-parser.git?rev=develop#617c23dc131b5ffb3332f439314562da5679abf6" }
+version = "0.1.0"
+source = { registry = "https://gitlab.mpcdf.mpg.de/api/v4/projects/2187/packages/pypi/simple" }
 dependencies = [
     { name = "h5py" },
     { name = "jmespath" },
@@ -3617,6 +3617,10 @@ dependencies = [
     { name = "pint", version = "0.25.3", source = { registry = "https://gitlab.mpcdf.mpg.de/api/v4/projects/2187/packages/pypi/simple" }, marker = "python_full_version < '3.12'" },
     { name = "pint", version = "0.26.2", source = { registry = "https://gitlab.mpcdf.mpg.de/api/v4/projects/2187/packages/pypi/simple" }, marker = "python_full_version >= '3.12'" },
     { name = "pydantic" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/bf/5d/442e9cfdbcec7e237a74ca6b61e98ac341b565549bec30865bd851fd85f7/nomad_file_parser-0.1.0.tar.gz", hash = "sha256:9d4a183749a6905fa429b31f89c5594d3f342f548cd05b6334b44fcea8ed8ecf", size = 1318104, upload-time = "2026-12-07T12:22:18.395Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c4/b9/44bff628b6fce7879893486501ec4325010eaba79b23cd520a2cb5cb427b/nomad_file_parser-0.1.0-py3-none-any.whl", hash = "sha256:73ba89452f2505d92b8448ffaa6aafa358bac989e0ea85cd57aab31cc1521020", size = 68639, upload-time = "2026-12-07T12:22:17.019Z" },
 ]
 
 [[package]]
@@ -3714,11 +3718,15 @@ infrastructure = [
 [[package]]
 name = "nomad-nmr-schema"
 version = "0.1.8"
-source = { git = "https://github.com/FAIRmat-NFDI/nomad-schema-plugin-nmr.git?rev=v0.1.8#26aab907caa1dcd95478b1121fbee4bdec38191d" }
+source = { registry = "https://gitlab.mpcdf.mpg.de/api/v4/projects/2187/packages/pypi/simple" }
 dependencies = [
     { name = "nomad-lab" },
     { name = "nomad-simulations" },
     { name = "python-magic-bin", marker = "sys_platform == 'win32'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/1d/95/5d27b1c9131221b52cf76232bba3453f4f3edc312854b80378fdb92835d6/nomad_nmr_schema-0.1.8.tar.gz", hash = "sha256:5ce601bcdbfd62f0052165b565c834b37a1ff67bf9ed0bae3570a15d35cb49c3", size = 121537, upload-time = "2026-12-04T10:06:50.297Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9c/47/732d6a069adb8868173dbdef1c1db34aac92828ff391579d49a12ddaaea6/nomad_nmr_schema-0.1.8-py3-none-any.whl", hash = "sha256:52498fa56152b05bef81cbeafc253ef104e500a8fe2d84c3030f198748289615", size = 14836, upload-time = "2026-12-04T10:06:49.136Z" },
 ]
 
 [[package]]
@@ -3757,9 +3765,9 @@ requires-dist = [
     { name = "mdanalysis", marker = "extra == 'md'", specifier = ">=2.4.0" },
     { name = "mypy", marker = "extra == 'dev'", specifier = ">=2.3.1" },
     { name = "netcdf4", specifier = "<=1.7.2" },
-    { name = "nomad-file-parser", git = "https://github.com/FAIRmat-NFDI/nomad-file-parser.git?rev=develop" },
+    { name = "nomad-file-parser", specifier = ">=0.1.0" },
     { name = "nomad-lab", extras = ["infrastructure"], specifier = ">=1.3.16.dev100" },
-    { name = "nomad-nmr-schema", git = "https://github.com/FAIRmat-NFDI/nomad-schema-plugin-nmr.git?rev=v0.1.8" },
+    { name = "nomad-nmr-schema", specifier = ">=0.1.8" },
     { name = "nomad-simulations", git = "https://github.com/FAIRmat-NFDI/nomad-simulations.git?rev=develop" },
     { name = "nomad-simulations", extras = ["md"], marker = "extra == 'md'", git = "https://github.com/FAIRmat-NFDI/nomad-simulations.git?rev=develop" },
     { name = "panedr", specifier = ">=0.2" },
