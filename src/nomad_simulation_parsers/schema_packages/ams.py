@@ -18,10 +18,10 @@ OUT_KEY = 'ams_out'
 add_mapping_annotation(general.Program.version, OUT_KEY, '.program_version')
 
 
-# model_system.AtomsState
-add_mapping_annotation(model_system.AtomsState.chemical_symbol, OUT_KEY, '.@')
+# model_system.AtomState
+add_mapping_annotation(model_system.AtomState.chemical_symbol, OUT_KEY, '.@')
 add_mapping_annotation(
-    model_system.AtomsState.m_def,
+    model_system.AtomState.m_def,
     OUT_KEY,
     ('get_topology_labels', ['.labels_positions[0]', '.frame_index']),
 )

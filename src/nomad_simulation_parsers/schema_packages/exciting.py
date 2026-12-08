@@ -1,12 +1,12 @@
 from nomad.metainfo import SchemaPackage
 from nomad_simulations.schema_packages import (
-    atoms_state,
     basis_set,
     general,
     model_method,
     model_system,
     numerical_settings,
     outputs,
+    particle_state,
     properties,
     variables,
     workflow,
@@ -187,10 +187,10 @@ add_mapping_annotation(
 )
 
 
-# atoms_state.AtomsState
-add_mapping_annotation(atoms_state.AtomsState.m_def, INFO_KEY, '.atoms')
-add_mapping_annotation(atoms_state.AtomsState.chemical_symbol, INFO_KEY, '.symbol')
-add_mapping_annotation(atoms_state.AtomsState.mass, INFO_KEY, '.atomic_mass')
+# particle_state.AtomState
+add_mapping_annotation(particle_state.AtomState.m_def, INFO_KEY, '.atoms')
+add_mapping_annotation(particle_state.AtomState.chemical_symbol, INFO_KEY, '.symbol')
+add_mapping_annotation(particle_state.AtomState.mass, INFO_KEY, '.atomic_mass')
 
 
 # basis_set.MuffinTinRegion

@@ -5,11 +5,11 @@ if TYPE_CHECKING:
 
 from nomad.metainfo import SchemaPackage
 from nomad_simulations.schema_packages import (
-    atoms_state,
     general,
     model_method,
     model_system,
     outputs,
+    particle_state,
 )
 
 from nomad_simulation_parsers.schema_packages.utils import add_mapping_annotation
@@ -32,20 +32,20 @@ add_mapping_annotation(
 )
 
 
-# atoms_state.AtomsState
+# particle_state.AtomState
 add_mapping_annotation(
-    atoms_state.AtomsState.m_def,
+    particle_state.AtomState.m_def,
     OUT_KEY,
     '.particle_states',
 )
 add_mapping_annotation(
-    atoms_state.AtomsState.atomic_number,
+    particle_state.AtomState.atomic_number,
     OUT_KEY,
     '.atomic_number',
 )
 
 add_mapping_annotation(
-    atoms_state.AtomsState.chemical_symbol,
+    particle_state.AtomState.chemical_symbol,
     OUT_KEY,
     '.chemical_symbol',
 )

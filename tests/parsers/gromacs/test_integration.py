@@ -2,11 +2,11 @@ import MDAnalysis
 import numpy as np
 import pytest
 from nomad.units import ureg
-from nomad_simulations.schema_packages.atoms_state import AtomsState, CGBeadState
 from nomad_simulations.schema_packages.force_field import (
     ForceCalculations,
     ParticleParametersContainer,
 )
+from nomad_simulations.schema_packages.particle_state import AtomState, CGBeadState
 from packaging.version import Version
 
 from nomad_simulation_parsers.parsers.gromacs.parser import ENERGY_UNIT
@@ -30,7 +30,7 @@ class TestGromacsWaterArchive(GromacsParserIntegrationSuite):
     def test_water_particles_remain_atomic(self, archive):
         particle_states = archive.data.model_system[0].particle_states
 
-        assert all(isinstance(state, AtomsState) for state in particle_states)
+        assert all(isinstance(state, AtomState) for state in particle_states)
         assert [state.chemical_symbol for state in particle_states].count('O') == 216
         assert [state.chemical_symbol for state in particle_states].count('H') == 432
 

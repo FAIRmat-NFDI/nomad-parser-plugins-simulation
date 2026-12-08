@@ -1003,14 +1003,12 @@ class Outputs(outputs.Outputs):
 add_mapping_annotation(general.Program.version, OUT_KEY, '.program_version')
 
 
-# model_system.AtomsState
-add_mapping_annotation(model_system.AtomsState.atomic_number, STRUCTURE_KEY, '.number')
-add_mapping_annotation(model_system.AtomsState.atomic_number, DOSCAR_KEY, '.@')
-add_mapping_annotation(
-    model_system.AtomsState.chemical_symbol, STRUCTURE_KEY, '.symbol'
-)
-add_mapping_annotation(model_system.AtomsState.m_def, STRUCTURE_KEY, ('get_atoms', []))
-add_mapping_annotation(model_system.AtomsState.m_def, DOSCAR_KEY, '.atomic_numbers')
+# model_system.AtomState
+add_mapping_annotation(model_system.AtomState.atomic_number, STRUCTURE_KEY, '.number')
+add_mapping_annotation(model_system.AtomState.atomic_number, DOSCAR_KEY, '.@')
+add_mapping_annotation(model_system.AtomState.chemical_symbol, STRUCTURE_KEY, '.symbol')
+add_mapping_annotation(model_system.AtomState.m_def, STRUCTURE_KEY, ('get_atoms', []))
+add_mapping_annotation(model_system.AtomState.m_def, DOSCAR_KEY, '.atomic_numbers')
 
 
 # general.ModelSystem

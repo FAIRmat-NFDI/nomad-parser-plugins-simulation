@@ -12,7 +12,7 @@ from nomad_file_parser.logging import StructuredLogger
 from nomad_simulations.schema_packages.general import Program, Simulation
 from nomad_simulations.schema_packages.model_system import (
     AlternativeRepresentation,
-    AtomsState,
+    AtomState,
     ModelSystem,
 )
 from nomad_simulations.schema_packages.outputs import Outputs
@@ -97,7 +97,7 @@ def create_system(
 
     sec_representation.periodic_boundary_conditions = [True, True, True]
     for symbol in symbols:
-        sec_system.particle_states.append(AtomsState(chemical_symbol=symbol))
+        sec_system.particle_states.append(AtomState(chemical_symbol=symbol))
 
     sec_system.positions = positions * ureg.angstrom
     sec_representation.lattice_vectors = cell * ureg.angstrom

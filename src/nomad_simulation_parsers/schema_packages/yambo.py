@@ -18,9 +18,9 @@ m_package = SchemaPackage()
 add_mapping_annotation(general.Program.version, OUT_KEY, '.version')
 
 
-# model_system.AtomsState
-add_mapping_annotation(model_system.AtomsState.chemical_symbol, NETCDF_KEY, '.@')
-add_mapping_annotation(model_system.AtomsState.m_def, NETCDF_KEY, ('get_labels', []))
+# model_system.AtomState
+add_mapping_annotation(model_system.AtomState.chemical_symbol, NETCDF_KEY, '.@')
+add_mapping_annotation(model_system.AtomState.m_def, NETCDF_KEY, ('get_labels', []))
 
 
 # model_system.ModelSystem

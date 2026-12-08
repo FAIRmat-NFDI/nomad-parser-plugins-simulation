@@ -21,10 +21,10 @@ from nomad.datamodel.data import ArchiveSection
 from nomad.datamodel.metainfo.annotations import Mapper as MapperAnnotation
 from nomad.metainfo import Quantity, SchemaPackage, Section, SubSection
 from nomad_simulations.schema_packages import (
-    atoms_state,
     general,
     model_system,
     outputs,
+    particle_state,
     physical_property,
     properties,
 )
@@ -126,7 +126,7 @@ add_mapping_annotation(general.Program.version, HDF5_KEY, r'."@version"')
 # SIMULATION.MODEL_SYSTEM --> archive.data.model_system
 
 add_mapping_annotation(
-    atoms_state.AtomsState.m_def,
+    particle_state.AtomState.m_def,
     HDF5_KEY,
     (
         'to_species_labels',
@@ -135,7 +135,7 @@ add_mapping_annotation(
     ),
 )
 add_mapping_annotation(
-    atoms_state.CGBeadState.m_def,
+    particle_state.CGBeadState.m_def,
     HDF5_KEY,
     (
         'to_species_labels',
@@ -143,12 +143,12 @@ add_mapping_annotation(
         dict(path='particles.all.species_label', particle_type='bead'),
     ),
 )
-add_mapping_annotation(atoms_state.AtomsState.label, HDF5_KEY, '.label')
+add_mapping_annotation(particle_state.AtomState.label, HDF5_KEY, '.label')
 add_mapping_annotation(
-    atoms_state.AtomsState.chemical_symbol, HDF5_KEY, '.chemical_symbol'
+    particle_state.AtomState.chemical_symbol, HDF5_KEY, '.chemical_symbol'
 )
-add_mapping_annotation(atoms_state.CGBeadState.label, HDF5_KEY, '.label')
-add_mapping_annotation(atoms_state.CGBeadState.bead_symbol, HDF5_KEY, '.bead_symbol')
+add_mapping_annotation(particle_state.CGBeadState.label, HDF5_KEY, '.label')
+add_mapping_annotation(particle_state.CGBeadState.bead_symbol, HDF5_KEY, '.bead_symbol')
 
 ### Geometric properties now on ModelSystem directly (handled in get_traj_data)
 

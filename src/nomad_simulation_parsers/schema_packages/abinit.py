@@ -37,10 +37,10 @@ add_mapping_annotation(workflow.GeometryOptimization.m_def, OUT_KEY, '@')
 add_mapping_annotation(general.Program.version, OUT_KEY, '.program_version')
 
 
-# model_system.AtomsState
-add_mapping_annotation(model_system.AtomsState.chemical_symbol, OUT_KEY, '.label')
+# model_system.AtomState
+add_mapping_annotation(model_system.AtomState.chemical_symbol, OUT_KEY, '.label')
 add_mapping_annotation(
-    model_system.AtomsState.m_def, OUT_KEY, ('get_atoms', []), cache=True
+    model_system.AtomState.m_def, OUT_KEY, ('get_atoms', []), cache=True
 )
 
 
