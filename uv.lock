@@ -3718,7 +3718,7 @@ infrastructure = [
 [[package]]
 name = "nomad-nmr-schema"
 version = "0.1.9"
-source = { registry = "https://pypi.org/simple" }
+source = { registry = "https://gitlab.mpcdf.mpg.de/api/v4/projects/2187/packages/pypi/simple" }
 dependencies = [
     { name = "nomad-lab" },
     { name = "nomad-simulations" },
