@@ -163,19 +163,19 @@ add_mapping_annotation(
 )
 
 
-# model_system.AtomsState
+# model_system.AtomState
 add_mapping_annotation(
-    model_system.AtomsState.m_def,
+    model_system.AtomState.m_def,
     XML_KEY,
     ('get_atoms', ['modeling.atominfo.array', '.frame_index']),
 )
 add_mapping_annotation(
-    model_system.AtomsState.m_def,
+    model_system.AtomState.m_def,
     OUTCAR_KEY,
     ('get_atoms', ['ions_per_type', 'species', '.frame_index']),
 )
 add_mapping_annotation(
-    model_system.AtomsState.chemical_symbol, [XML_KEY, OUTCAR_KEY], '.label'
+    model_system.AtomState.chemical_symbol, [XML_KEY, OUTCAR_KEY], '.label'
 )
 
 

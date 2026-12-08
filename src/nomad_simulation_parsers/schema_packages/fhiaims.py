@@ -197,14 +197,14 @@ add_mapping_annotation(
 )
 
 
-# model_system.AtomsState
+# model_system.AtomState
 add_mapping_annotation(
-    model_system.AtomsState.m_def,
+    model_system.AtomState.m_def,
     [TEXT_KEY, TEXT_GW_KEY],
     ('get_topology_labels', ['.structure.labels', '.frame_index']),
 )
 add_mapping_annotation(
-    model_system.AtomsState.chemical_symbol, [TEXT_KEY, TEXT_GW_KEY], '.@'
+    model_system.AtomState.chemical_symbol, [TEXT_KEY, TEXT_GW_KEY], '.@'
 )
 
 

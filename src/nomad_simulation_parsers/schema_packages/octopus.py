@@ -50,9 +50,9 @@ add_mapping_annotation(
 )
 
 
-# model_system.AtomsState
-add_mapping_annotation(model_system.AtomsState.m_def, OUT_KEY, '.labels')
-add_mapping_annotation(model_system.AtomsState.chemical_symbol, OUT_KEY, '.@')
+# model_system.AtomState
+add_mapping_annotation(model_system.AtomState.m_def, OUT_KEY, '.labels')
+add_mapping_annotation(model_system.AtomState.chemical_symbol, OUT_KEY, '.@')
 
 
 # outputs.TotalEnergy

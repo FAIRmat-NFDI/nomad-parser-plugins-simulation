@@ -20,10 +20,10 @@ F25_KEY = 'crystal_f25'
 add_mapping_annotation(general.Program.version, OUT_KEY, '.program_version')
 
 
-# model_system.AtomsState
-add_mapping_annotation(model_system.AtomsState.chemical_symbol, OUT_KEY, '.label')
-add_mapping_annotation(model_system.AtomsState.atomic_number, OUT_KEY, '.number')
-add_mapping_annotation(model_system.AtomsState.m_def, OUT_KEY, '.atoms')
+# model_system.AtomState
+add_mapping_annotation(model_system.AtomState.chemical_symbol, OUT_KEY, '.label')
+add_mapping_annotation(model_system.AtomState.atomic_number, OUT_KEY, '.number')
+add_mapping_annotation(model_system.AtomState.m_def, OUT_KEY, '.atoms')
 
 
 # model_system.Representation

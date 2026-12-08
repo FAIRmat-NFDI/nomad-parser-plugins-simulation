@@ -29,9 +29,9 @@ add_mapping_annotation(
 add_mapping_annotation(model_system.Representation.m_def, GPW_KEY, '.@')
 
 
-# model_system.AtomsState
-add_mapping_annotation(model_system.AtomsState.chemical_symbol, GPW_KEY, '.@')
-add_mapping_annotation(model_system.AtomsState.m_def, GPW_KEY, '.labels')
+# model_system.AtomState
+add_mapping_annotation(model_system.AtomState.chemical_symbol, GPW_KEY, '.@')
+add_mapping_annotation(model_system.AtomState.m_def, GPW_KEY, '.labels')
 
 
 # model_system.ModelSystem

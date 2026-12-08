@@ -25,16 +25,16 @@ DOS_KEY = 'wannier_dos'
 add_mapping_annotation(general.Program.version, WOUT_KEY, '.version')
 
 
-# atoms_state.SphericalSymmetryState
+# particle_state.SphericalSymmetryState
 # Spherical symmetry state customized for Wannier90 orbital projections.
 #
 # Maps Wannier90 input file orbital specifications to quantum numbers.
 
 add_mapping_annotation(
-    atoms_state.SphericalSymmetryState.l_quantum_number, WIN_KEY, '.l'
+    particle_state.SphericalSymmetryState.l_quantum_number, WIN_KEY, '.l'
 )
 add_mapping_annotation(
-    atoms_state.SphericalSymmetryState.ml_quantum_number, WIN_KEY, '.m'
+    particle_state.SphericalSymmetryState.ml_quantum_number, WIN_KEY, '.m'
 )
 
 
@@ -48,7 +48,7 @@ add_mapping_annotation(
 #     ).update(dict(win=Mapper(mapper='.m')))
 
 
-# model_system.AtomsState.orbitals_state.m_annotations.setdefault(
+# model_system.AtomState.orbitals_state.m_annotations.setdefault(
 #     MAPPING_ANNOTATION_KEY, {}
 # ).update(dict(win=Mapper(mapper=('get_orbitals_state', ['.projection[1]']))))
 
@@ -110,9 +110,9 @@ add_mapping_annotation(
 )
 
 
-# model_system.AtomsState
-add_mapping_annotation(model_system.AtomsState.m_def, WOUT_KEY, '.labels')
-add_mapping_annotation(model_system.AtomsState.m_def, WIN_KEY, '.@')
+# model_system.AtomState
+add_mapping_annotation(model_system.AtomState.m_def, WOUT_KEY, '.labels')
+add_mapping_annotation(model_system.AtomState.m_def, WIN_KEY, '.@')
 
 
 # numerical_settings.KMesh

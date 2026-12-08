@@ -32,20 +32,20 @@ add_mapping_annotation(
 )
 
 
-# atoms_state.AtomsState
+# particle_state.AtomState
 add_mapping_annotation(
-    atoms_state.AtomsState.m_def,
+    particle_state.AtomState.m_def,
     OUT_KEY,
     '.particle_states',
 )
 add_mapping_annotation(
-    atoms_state.AtomsState.atomic_number,
+    particle_state.AtomState.atomic_number,
     OUT_KEY,
     '.atomic_number',
 )
 
 add_mapping_annotation(
-    atoms_state.AtomsState.chemical_symbol,
+    particle_state.AtomState.chemical_symbol,
     OUT_KEY,
     '.chemical_symbol',
 )
