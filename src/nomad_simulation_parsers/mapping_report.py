@@ -4,6 +4,7 @@ import argparse
 import importlib
 from dataclasses import dataclass
 from pathlib import Path
+from types import ModuleType
 
 import yaml
 from nomad_file_parser.mapping_parser import MetainfoParser
@@ -322,7 +323,7 @@ def generate_rows(
             schema = importlib.import_module(spec.schema_module)
             archive_parser = MetainfoParser(data_object=Simulation())
             archive_parser.annotation_key = getattr(schema, spec.annotation_key)
-            function_objects = [file_parser_module]
+            function_objects: list[ModuleType | type] = [file_parser_module]
             parser_module_name = f'{spec.file_parser_module.rsplit(".", 1)[0]}.parser'
             try:
                 parser_module = importlib.import_module(parser_module_name)

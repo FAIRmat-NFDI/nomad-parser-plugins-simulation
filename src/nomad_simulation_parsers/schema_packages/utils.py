@@ -46,9 +46,9 @@ def remove_mapping_annotations(property: Section, max_depth: int = 5) -> None:
 
 
 def add_mapping_annotation(
-    property: Section | Quantity | SubSection,
+    property: Section | Quantity | SubSection | None,
     annotation_key: str | Sequence[str],
-    mapper: str | tuple[str, list[str] | tuple[str, list[str], dict[str, Any]]],
+    mapper: str | tuple[str, list[str]] | tuple[str, list[str], dict[str, Any]],
     update: bool = True,
     m_def: Section | None = None,
     **kwargs,
@@ -102,17 +102,20 @@ def add_mapping_annotation(
                 )
                 return
 
-    if update:
-        property.m_annotations.setdefault(MAPPING_ANNOTATION_KEY, {}).update(annotation)
-    else:
-        property.m_annotations[MAPPING_ANNOTATION_KEY] = annotation
+    if property is not None:
+        if update:
+            property.m_annotations.setdefault(MAPPING_ANNOTATION_KEY, {}).update(
+                annotation
+            )
+        else:
+            property.m_annotations[MAPPING_ANNOTATION_KEY] = annotation
 
 
 def add_mapping_annotations(
     annotation_key: str | Sequence[str],
     mappers: dict[
         Section | Quantity | SubSection,
-        str | tuple[str, list[str] | tuple[str, list[str], dict[str, Any]]] | Mapper,
+        str | tuple[str, list[str]] | tuple[str, list[str], dict[str, Any]] | Mapper,
     ],
     **kwargs,
 ) -> None:

@@ -31,9 +31,12 @@ nav:
   - Explanation:
       - Overview: explanation/explanation.md
       - Exchange-correlation functionals: explanation/xc-functionals.md
+      - Classes in parser schema packages: explanation/schema-package-classes.md
   - Reference:
       - General: reference/references.md
       - Parser file-mapping report: reference/parser_mapping_report.md
+      - The m_def option of add_mapping_annotation: reference/add_mapping_annotation.md
+      - Definition identity in parsed archives: reference/definition_identity.md
 plugins:
   - search
 theme:

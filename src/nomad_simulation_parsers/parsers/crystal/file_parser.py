@@ -25,9 +25,9 @@ def to_float(value: str) -> Any:
     """Transforms the Crystal-specific float notation into a floating point
     number.
     """
-    base, exponent = value.split('**')
-    base = int(base)
-    exponent = int(''.join(exponent.split()))
+    base_raw, exponent_raw = value.split('**')
+    base = int(base_raw)
+    exponent = int(''.join(exponent_raw.split()))
     return pow(base, exponent)
 
 

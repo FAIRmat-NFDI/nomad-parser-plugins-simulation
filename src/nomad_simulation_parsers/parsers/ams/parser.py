@@ -2,6 +2,7 @@ import os
 from typing import Any
 
 import numpy as np
+import pint
 from nomad.datamodel import EntryArchive
 from nomad.parsing.parser import MatchingParser
 from nomad.units import ureg
@@ -31,6 +32,7 @@ from nomad_simulation_parsers.parsers.utils.general import (
     search_files,
     write_parsed_blocks,
 )
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import ams
 
 from .file_parser import OutParser
@@ -109,7 +111,7 @@ class MainfileParser(TextParser):
 
     def get_eigenvalues(
         self, source: dict[str, Any] | list[np.ndarray]
-    ) -> list[dict[str, np.ndarray]]:
+    ) -> list[dict[str, np.ndarray | pint.Quantity]]:
         if source is None:
             return []
 
@@ -130,7 +132,9 @@ class MainfileParser(TextParser):
             occupations = source[2]
 
         nspin = max(len(energies), len(occupations))
-        eigenvalues = [dict() for _ in range(nspin)]
+        eigenvalues: list[dict[str, np.ndarray | pint.Quantity]] = [
+            {} for _ in range(nspin)
+        ]
         for n, energy in enumerate(energies):
             eigenvalues[n]['eigenvalues'] = energy
         for n, occupations in enumerate(occupations):
@@ -223,10 +227,10 @@ class MainfileParser(TextParser):
             return {}
 
         delta_energies_total = [abs(value) for value in energy_change]
-        scf_steps = {'delta_energies_total': delta_energies_total}
+        scf_steps: dict[str, Any] = {'delta_energies_total': delta_energies_total}
 
         scf_options = source.get('scf_options')
-        code_specific_quantities = {}
+        code_specific_quantities: dict[str, int | float] = {}
         if scf_options is not None:
             if not isinstance(scf_options, dict):
                 return scf_steps
@@ -255,10 +259,11 @@ class MainfileParser(TextParser):
         return float(convrg) * ureg.hartree
 
     def build_workflow(self, source: dict[str, Any]):
+        workflow: GeometryOptimization | SinglePoint
         if (geometry := source.get('geometry_optimization')) is not None:
             workflow = GeometryOptimization()
             workflow.method = GeometryOptimizationMethod()
-            targets = []
+            targets: list[EnergyConvergenceTarget | ForceConvergenceTarget] = []
             force_thr = geometry.get('convergence_tolerance_force_maximum')
             if force_thr is not None:
                 targets.append(
@@ -355,7 +360,9 @@ class AMSParser(MatchingParser):
         self,
         mainfile: str,
         archive: EntryArchive,
-        logger: BoundLogger = None,
-        child_archives: dict[str, EntryArchive] = {},
+        logger: BoundLogger | None = None,
+        child_archives: dict[str, EntryArchive] | None = None,
     ):
-        self.archive_writer.write(mainfile, archive, logger, child_archives)
+        self.archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )

@@ -921,22 +921,22 @@ class x_lobster_section_charge(MSection):
     add_mapping_annotation(contributions, CHARGE_KEY, '.contributions')
 
 
-class Energy2(variables.Energy2):
-    add_mapping_annotation(
-        variables.Energy2.points, DOSCAR_KEY, 'DOSCAR.energies', unit='eV'
-    )
+# variables.Energy2
+add_mapping_annotation(
+    variables.Energy2.points, DOSCAR_KEY, 'DOSCAR.energies', unit='eV'
+)
 
 
-class ElectronicDensityOfStates(outputs.ElectronicDensityOfStates):
-    add_mapping_annotation(
-        outputs.ElectronicDensityOfStates.energies, DOSCAR_KEY, 'DOSCAR', unit='eV'
-    )
-    add_mapping_annotation(
-        outputs.ElectronicDensityOfStates.value, DOSCAR_KEY, '.dos', unit='1/eV'
-    )
-    add_mapping_annotation(
-        outputs.ElectronicDensityOfStates.projected_dos, DOSCAR_KEY, '.projected'
-    )
+# outputs.ElectronicDensityOfStates
+add_mapping_annotation(
+    outputs.ElectronicDensityOfStates.energies, DOSCAR_KEY, 'DOSCAR', unit='eV'
+)
+add_mapping_annotation(
+    outputs.ElectronicDensityOfStates.value, DOSCAR_KEY, '.dos', unit='1/eV'
+)
+add_mapping_annotation(
+    outputs.ElectronicDensityOfStates.projected_dos, DOSCAR_KEY, '.projected'
+)
 
 
 class Outputs(outputs.Outputs):
@@ -999,49 +999,41 @@ class Outputs(outputs.Outputs):
     )
 
 
-class Program(general.Program):
-    add_mapping_annotation(general.Program.version, OUT_KEY, '.program_version')
+# general.Program
+add_mapping_annotation(general.Program.version, OUT_KEY, '.program_version')
 
 
-class AtomState(model_system.AtomState):
-    add_mapping_annotation(
-        model_system.AtomState.atomic_number, STRUCTURE_KEY, '.number'
-    )
-    add_mapping_annotation(model_system.AtomState.atomic_number, DOSCAR_KEY, '.@')
-    add_mapping_annotation(
-        model_system.AtomState.chemical_symbol, STRUCTURE_KEY, '.symbol'
-    )
+# model_system.AtomsState
+add_mapping_annotation(model_system.AtomsState.atomic_number, STRUCTURE_KEY, '.number')
+add_mapping_annotation(model_system.AtomsState.atomic_number, DOSCAR_KEY, '.@')
+add_mapping_annotation(
+    model_system.AtomsState.chemical_symbol, STRUCTURE_KEY, '.symbol'
+)
+add_mapping_annotation(model_system.AtomsState.m_def, STRUCTURE_KEY, ('get_atoms', []))
+add_mapping_annotation(model_system.AtomsState.m_def, DOSCAR_KEY, '.atomic_numbers')
 
 
-class ModelSystem(general.ModelSystem):
-    add_mapping_annotation(
-        general.ModelSystem.positions, STRUCTURE_KEY, '.positions', unit='angstrom'
-    )
-    add_mapping_annotation(
-        model_system.AtomState.m_def, STRUCTURE_KEY, ('get_atoms', [])
-    )
-    add_mapping_annotation(model_system.AtomState.m_def, DOSCAR_KEY, '.atomic_numbers')
-    add_mapping_annotation(
-        general.ModelSystem.lattice_vectors, STRUCTURE_KEY, '.cell', unit='angstrom'
-    )
-    add_mapping_annotation(
-        general.ModelSystem.periodic_boundary_conditions, STRUCTURE_KEY, '.pbc'
-    )
-    add_mapping_annotation(
-        general.ModelSystem.periodic_boundary_conditions, DOSCAR_KEY, '.pbc'
-    )
+# general.ModelSystem
+add_mapping_annotation(
+    general.ModelSystem.positions, STRUCTURE_KEY, '.positions', unit='angstrom'
+)
+add_mapping_annotation(
+    general.ModelSystem.lattice_vectors, STRUCTURE_KEY, '.cell', unit='angstrom'
+)
+add_mapping_annotation(
+    general.ModelSystem.periodic_boundary_conditions,
+    [STRUCTURE_KEY, DOSCAR_KEY],
+    '.pbc',
+)
 
 
-class AtomCenteredBasisSet(basis_set.AtomCenteredBasisSet):
-    add_mapping_annotation(
-        basis_set.AtomCenteredBasisSet.basis_set, OUT_KEY, ('to_basis_set', ['.@'])
-    )
-
-
-class BasisSetContainer(basis_set.BasisSetContainer):
-    add_mapping_annotation(
-        basis_set.AtomCenteredBasisSet.m_def, OUT_KEY, '.x_lobster_basis_species'
-    )
+# basis_set.AtomCenteredBasisSet
+add_mapping_annotation(
+    basis_set.AtomCenteredBasisSet.basis_set, OUT_KEY, ('to_basis_set', ['.@'])
+)
+add_mapping_annotation(
+    basis_set.AtomCenteredBasisSet.m_def, OUT_KEY, '.x_lobster_basis_species'
+)
 
 
 class ModelMethod(model_method.ModelMethod):
@@ -1058,26 +1050,28 @@ class ModelMethod(model_method.ModelMethod):
     )
 
 
-class Simulation(general.Simulation):
-    add_mapping_annotation(general.Simulation.program, OUT_KEY, '.@')
-    add_mapping_annotation(
-        general.Simulation.wall_start, OUT_KEY, ('to_unix_time', ['.datetime'])
-    )
-    add_mapping_annotation(general.Simulation.model_system, STRUCTURE_KEY, '.@')
-    add_mapping_annotation(general.Simulation.model_system, DOSCAR_KEY, '.DOSCAR')
-    add_mapping_annotation(ModelMethod.m_def, OUT_KEY, '.@')
-    add_mapping_annotation(Outputs.m_def, OUT_KEY, '.@')
-    add_mapping_annotation(Outputs.m_def, ICOXPLIST_KEY, '.@')
-    add_mapping_annotation(Outputs.m_def, COXPCAR_KEY, '.@')
-    add_mapping_annotation(Outputs.m_def, CHARGE_KEY, '.@')
-    add_mapping_annotation(Outputs.m_def, DOSCAR_KEY, '.DOSCAR')
+# general.Simulation
+add_mapping_annotation(general.Simulation.program, OUT_KEY, '.@')
+add_mapping_annotation(
+    general.Simulation.wall_start, OUT_KEY, ('to_unix_time', ['.datetime'])
+)
+add_mapping_annotation(general.Simulation.model_system, STRUCTURE_KEY, '.@')
+add_mapping_annotation(general.Simulation.model_system, DOSCAR_KEY, '.DOSCAR')
+add_mapping_annotation(
+    general.Simulation.m_def,
+    [OUT_KEY, STRUCTURE_KEY, ICOXPLIST_KEY, COXPCAR_KEY, CHARGE_KEY, DOSCAR_KEY],
+    '@',
+)
 
 
-add_mapping_annotation(general.Simulation.m_def, OUT_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, STRUCTURE_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, ICOXPLIST_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, COXPCAR_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, CHARGE_KEY, '@')
-add_mapping_annotation(general.Simulation.m_def, DOSCAR_KEY, '@')
+# ModelMethod
+add_mapping_annotation(ModelMethod.m_def, OUT_KEY, '.@')
+
+
+# Outputs
+add_mapping_annotation(
+    Outputs.m_def, [OUT_KEY, ICOXPLIST_KEY, COXPCAR_KEY, CHARGE_KEY], '.@'
+)
+add_mapping_annotation(Outputs.m_def, DOSCAR_KEY, '.DOSCAR')
 
 m_package.__init_metainfo__()

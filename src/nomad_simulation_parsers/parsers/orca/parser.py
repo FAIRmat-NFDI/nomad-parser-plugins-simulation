@@ -1,13 +1,15 @@
 import re
 from importlib import reload
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import numpy as np
+from nomad.datamodel.datamodel import EntryArchive
 from nomad.datamodel.metainfo.workflow import Link, Task
 from nomad.parsing import MatchingParser
 from nomad.units import ureg
 from nomad.utils import get_logger
-from nomad_file_parser import ArchiveWriter
+from nomad_file_parser import ArchiveWriter, TextParser
+from nomad_file_parser.logging import StructuredLogger
 from nomad_file_parser.mapping_parser import MetainfoParser
 from nomad_file_parser.mapping_parser import TextParser as MappingTextParser
 from nomad_simulations.schema_packages.general import Program, Simulation
@@ -26,14 +28,13 @@ from nomad_simulations.schema_packages.workflow.general import (
     EnergyConvergenceTarget,
     ForceConvergenceTarget,
 )
+from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import orca
 
 from .text_parser import OutReader
-
-if TYPE_CHECKING:
-    from nomad.datamodel.datamodel import EntryArchive
-    from structlog.stdlib import BoundLogger
 
 CARTESIAN_COORDINATE_LENGTH = 3
 CARTESIAN_COORDINATE_STRIDE = 4
@@ -132,7 +133,7 @@ def _find_next_mo_header(tokens: list[str], start: int) -> int:
 
 
 def _read_mo_indices(tokens: list[str], start: int) -> tuple[list[int], int]:
-    mo_indices = []
+    mo_indices: list[int] = []
     for index, token in enumerate(tokens[start:], start):
         if not token.isdigit():
             return mo_indices, index
@@ -188,7 +189,7 @@ class OutParser(MappingTextParser):
         'auxjk_basis_set': 'auxiliary_scf',
         'auxc_basis_set': 'auxiliary_post_hf',
     }
-    _BASIS_SET_KEYS = {
+    _BASIS_SET_KEYS: dict[str | None, Any] = {
         **dict.fromkeys(
             ('HF', 'DFT', 'MultireferenceSCF', 'MultireferenceCI'),
             frozenset({'main_basis_set', 'auxj_basis_set', 'auxjk_basis_set'}),
@@ -203,7 +204,7 @@ class OutParser(MappingTextParser):
         super().__init__(
             logger=logger or get_logger(__name__), text_parser=OutReader(), **kwargs
         )
-        self._method = None
+        self._method: str | None = None
         self._geometry_optimization: bool | None = None
         self._single_points: list[dict[str, Any]] | None = None
 
@@ -217,10 +218,12 @@ class OutParser(MappingTextParser):
         # Nested TextParser quantities expose parsed values through `_results`.
         return value._results if hasattr(value, '_results') else value or {}
 
-    def _navigate(self, source: dict[str, Any], *keys: str) -> dict[str, Any]:
-        current = source
-        for key in keys:
-            current = self._parser_results(current.get(key))
+    def _navigate(
+        self, source: dict[str, Any] | TextParser, key: str, *keys: str
+    ) -> dict[str, Any]:
+        current = self._parser_results(source.get(key))
+        for key_ in keys:
+            current = self._parser_results(current.get(key_))
         return current
 
     @staticmethod
@@ -250,7 +253,9 @@ class OutParser(MappingTextParser):
         charge_mult = self._get_charge_and_multiplicity(src)
         return (symbols, coordinates, charge_mult)
 
-    def _get_systems(self, source: dict[str, Any]) -> list[tuple[list[str], Any]]:
+    def _get_systems(
+        self, source: dict[str, Any]
+    ) -> list[tuple[list[str], np.ndarray | None, dict[str, int]]]:
         points = self.single_points
         if not any(points):
             return []
@@ -361,7 +366,7 @@ class OutParser(MappingTextParser):
         if not xc:
             return {}
 
-        method = {'xc': xc}
+        method: dict[str, str | dict[str, Any]] = {'xc': xc}
         reference_form = self._dft_reference_form(scf_settings.get('hf_type'))
         if reference_form:
             method['reference_form'] = reference_form
@@ -381,7 +386,7 @@ class OutParser(MappingTextParser):
     def _collect_state_data(self, casscf: dict[str, Any]) -> dict[str, Any]:
         state_multiplicities = []
         n_roots_per_multiplicity = []
-        state_weights = []
+        state_weights: list[float] = []
         for block in casscf.get('block') or []:
             block_data = self._parser_results(block)
             multiplicity = self._to_scalar(block_data.get('multiplicity'))
@@ -566,7 +571,7 @@ class OutParser(MappingTextParser):
             method = self._normalize_localization_method(loc.get('type'))
             if not method:
                 continue
-            method_data = {'method': method}
+            method_data: dict[str, str | int] = {'method': method}
             orbital_range = loc.get('orbital_range')
             if isinstance(orbital_range, np.ndarray):
                 orbital_range = orbital_range.tolist()
@@ -678,7 +683,10 @@ class OutParser(MappingTextParser):
         if approximation is None:
             return None
 
-        model = {'level': 'scalar', 'approximation': approximation}
+        model: dict[str, str | int] = {
+            'level': 'scalar',
+            'approximation': approximation,
+        }
         dkh_order = self._to_scalar(
             relativistic.get('dkh_order') or scf_settings.get('dkh_order')
         )
@@ -704,7 +712,7 @@ class OutParser(MappingTextParser):
             name = self._to_scalar(names.get(key))
             if not isinstance(name, str) or not name.strip():
                 continue
-            component = {
+            component: dict[str, str | int] = {
                 'basis_set': name.strip(),
                 'type': 'GTO',
                 'role': role,
@@ -745,15 +753,19 @@ class OutParser(MappingTextParser):
 
         basis_set_total = self._parser_results(src.get('basis_set_total'))
         n_ao = self._to_scalar(basis_set_total.get('main_basis_set'))
-        molecular_orbitals = {
+        molecular_orbitals: dict[str, Any] = {
             'n_mo': int(table.shape[0])
             if table is not None
-            else int(coefficients.shape[0]),
+            else int(coefficients.shape[0])
+            if coefficients is not None
+            else None,
             'n_ao': int(n_ao)
             if n_ao is not None
             else int(coefficients.shape[1])
             if coefficients is not None
-            else int(table.shape[0]),
+            else int(table.shape[0])
+            if table is not None
+            else None,
             'kind': 'canonical',
         }
         if table is not None:
@@ -768,7 +780,9 @@ class OutParser(MappingTextParser):
 
         return [molecular_orbitals]
 
-    def _get_single_points(self, src: dict[str, Any]) -> list[dict[str, Any]]:
+    def _get_single_points(
+        self, src: dict[str, Any] | TextParser
+    ) -> list[dict[str, Any]]:
         if self._is_geometry_optimization:
             geometry_optimization = self._navigate(src, 'geometry_optimization')
             cycles = geometry_optimization.get('cycle', [])
@@ -787,7 +801,10 @@ class OutParser(MappingTextParser):
     def get_scf_iterations(
         self, point: dict[str, Any]
     ) -> dict[str, list[float | None]]:
-        iterations = self._navigate(point, 'self_consistent', 'scf_iterations')
+        self_consistent = self._navigate(point, 'self_consistent')
+        iterations: list[dict[str, Any] | TextParser] | None = self_consistent.get(
+            'scf_iterations'
+        )
         if not iterations:
             return {}
 
@@ -802,7 +819,7 @@ class OutParser(MappingTextParser):
             'time': ureg.second,
         }
 
-        iter_ret = {}
+        iter_ret: dict[str, Any] = {}
         for key, unit in valid_keys_units.items():
             iter_ret[key] = []
             for iter_block in iterations:
@@ -921,8 +938,8 @@ class OutParser(MappingTextParser):
 
     def build_workflow(
         self,
-        archive: 'EntryArchive',
-        logger: 'BoundLogger',
+        archive: EntryArchive,
+        logger: StructuredLogger,
         metainfo_parser: MetainfoParser,
     ) -> SimulationWorkflow | None:
 
@@ -965,20 +982,20 @@ class OutParser(MappingTextParser):
 
 class OrcaArchiveWriter(ArchiveWriter):
     def write_to_archive(self) -> None:
+        mainfile, archive = require_archive_inputs(self, 'ORCA archive writing')
+
         reload(orca)
 
         reader = OutParser(logger=self.logger)
-        reader.filepath = self.mainfile
-        self.archive.data = Simulation(program=Program(name='ORCA'))
-        metainfo_parser = MetainfoParser(
-            logger=self.logger, data_object=self.archive.data
-        )
+        reader.filepath = mainfile
+        archive.data = Simulation(program=Program(name='ORCA'))
+        metainfo_parser = MetainfoParser(logger=self.logger, data_object=archive.data)
         metainfo_parser.annotation_key = orca.OUT_KEY
         metainfo_parser.max_nested_level = 3
 
         try:
             reader.convert(metainfo_parser)
-            reader.build_workflow(self.archive, self.logger, metainfo_parser)
+            reader.build_workflow(archive, self.logger, metainfo_parser)
         finally:
             metainfo_parser.close()
             reader.close()
@@ -990,8 +1007,10 @@ class OrcaParser(MatchingParser):
     def parse(
         self,
         mainfile: str,
-        archive: 'EntryArchive',
-        logger: 'BoundLogger',
-        child_archives: dict[str, 'EntryArchive'] | None = None,
+        archive: EntryArchive,
+        logger: StructuredLogger | BoundLogger | None = None,
+        child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
-        self.archive_writer.write(mainfile, archive, logger, child_archives)
+        self.archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )

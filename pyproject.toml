@@ -33,8 +33,8 @@ license = { file = "LICENSE" }
 dependencies = [
     "nomad-lab[infrastructure]>=1.3.16.dev100",
     "nomad-simulations @ git+https://github.com/FAIRmat-NFDI/nomad-simulations.git@develop",
-    "nomad-nmr-schema @ git+https://github.com/FAIRmat-NFDI/nomad-schema-plugin-nmr.git@v0.1.9",
-    "nomad-file-parser @ git+https://github.com/FAIRmat-NFDI/nomad-file-parser.git@develop",
+    "nomad-nmr-schema>=0.1.8",
+    "nomad-file-parser>=0.1.0",
     "pyyaml>=6.0",
     "python-magic-bin; sys_platform == 'win32'",
     "phonopy>=3,<4",
@@ -56,7 +56,7 @@ md = [
     "nomad-simulations[md] @ git+https://github.com/FAIRmat-NFDI/nomad-simulations.git@develop",
     "MDAnalysis>=2.4.0",
 ]
-dev = ["ruff", "pytest", "structlog"]
+dev = ["ruff", "pytest", "structlog", "mypy>=2.3.1", "types-PyYAML"]
 
 [tool.ruff]
 # Exclude a variety of commonly ignored directories.
@@ -193,3 +193,26 @@ yambo_schema_package = "nomad_simulation_parsers.schema_packages:yambo_schema_pa
 [tool.cruft]
 # Avoid updating workflow files, this leads to permissions issues
 skip = [".github/*"]
+
+
+# run `uv run --extra dev mypy`.
+[tool.mypy]
+files = ["src/nomad_simulation_parsers"]
+plugins = ["pydantic.mypy"]
+mypy_path = "$MYPY_CONFIG_FILE_DIR/../nomad-FAIR"
+
+[[tool.mypy.overrides]]
+module = ["nomad", "nomad.*"]
+follow_imports = "skip"
+# nomad-lab ships `py.typed` only from nomad-FAIR develop 9e46e25e6 on; the 2.0.2
+# release lacks it. Drop this line once the locked build includes the marker.
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["nomad_file_parser", "nomad_file_parser.*", "nomad_simulations", "nomad_simulations.*", "nomad_nmr_schema", "nomad_nmr_schema.*"]
+follow_untyped_imports = true
+
+[[tool.mypy.overrides]]
+module = ["MDAnalysis.*", "panedr.*", "scipy.*"]
+follow_untyped_imports = true
+follow_imports = "silent"

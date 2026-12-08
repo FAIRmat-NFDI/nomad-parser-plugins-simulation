@@ -1,4 +1,4 @@
 #!/bin/sh
 
-uvx ruff check && uvx ruff format --check
+uvx ruff check && uvx ruff format --check && uv run mypy
 exit $?

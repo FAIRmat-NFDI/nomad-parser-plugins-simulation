@@ -22,7 +22,7 @@ class EigenvalueParser(TextParser):
                 else [float(v.rstrip(',')) for v in val[0]]
             )
             if len(val) == 1:
-                return
+                return None
 
             eigenvalues = np.array([[v[0], v[2], v[3]] for v in val[1:]], dtype=float)
             eigenvalues = np.transpose(eigenvalues)
@@ -206,6 +206,7 @@ class ControlParser(TextParser):
         except Exception:
             pass
 
+        output: Any
         value = value.strip()
         if value == '':
             output = 1
@@ -237,37 +238,35 @@ class ControlParser(TextParser):
             val = self.evaluate_value(sqrt.group(1))
             output = np.sqrt(val)
 
-        elif len(vals := value.split('**')) > 1:
-            vals = [self.evaluate_value(v) for v in vals]
-            val = vals[0]
-            for v in reversed(vals[1:]):
+        elif len(tokens := value.split('**')) > 1:
+            operands = [self.evaluate_value(v) for v in tokens]
+            val = operands[0]
+            for v in reversed(operands[1:]):
                 val = val**v
             output = val
 
-        elif len(vals := value.split('*')) > 1:
-            vals = [self.evaluate_value(v) for v in vals]
-            output = np.prod(vals)
+        elif len(tokens := value.split('*')) > 1:
+            operands = [self.evaluate_value(v) for v in tokens]
+            output = np.prod(operands)
 
-        elif len(vals := value.split('/')) > 1:
-            vals = [self.evaluate_value(v) for v in vals]
-            val = vals[0]
-            for v in vals[1:]:
+        elif len(tokens := value.split('/')) > 1:
+            operands = [self.evaluate_value(v) for v in tokens]
+            val = operands[0]
+            for v in operands[1:]:
                 val /= v
             output = val
 
         elif '+' in value:
-            vals = value.split('+')
-            vals = [self.evaluate_value(v) for v in vals]
+            operands = [self.evaluate_value(v) for v in value.split('+')]
             val = 0.0
-            for v in vals:
+            for v in operands:
                 val += v
             output = val
 
         elif '-' in value:
-            vals = value.split('-')
-            vals = [self.evaluate_value(v) for v in vals]
+            operands = [self.evaluate_value(v) for v in value.split('-')]
             val = 0.0
-            for v in vals:
+            for v in operands:
                 val -= v
             output = val
 
@@ -290,11 +289,10 @@ class ControlParser(TextParser):
 
 class InpParser(ControlParser):
     def init_quantities(self) -> None:
-        def str_to_block(val_in: str) -> list[str]:
-            val = [v.split('#')[0] for v in val_in.strip().split('\n')]
-            val = [v.replace('"', '').replace("'", '').split('|') for v in val if v]
-            val[0] = val[0][0]
-            return val
+        def str_to_block(val_in: str) -> list[str | list[str]]:
+            lines = [v.split('#')[0] for v in val_in.strip().split('\n')]
+            rows = [v.replace('"', '').replace("'", '').split('|') for v in lines if v]
+            return [rows[0][0], *rows[1:]]
 
         super().init_quantities()
         self._quantities.extend(
@@ -305,7 +303,7 @@ class InpParser(ControlParser):
             ]
         )
 
-    def get_coordinates(self) -> tuple[list[str, np.ndarray]]:
+    def get_coordinates(self) -> tuple[list[str], np.ndarray]:
         val = self.info.get('Coordinates', self.info.get('ReducedCoordinates', []))
 
         symbols = []
@@ -314,9 +312,9 @@ class InpParser(ControlParser):
             symbols.append(v[0].strip())
             coordinates.append(v[1:])
 
-        coordinates = np.array(coordinates, dtype=float)
-        coordinates.shape = (len(symbols), 3)
-        return symbols, coordinates
+        positions = np.array(coordinates, dtype=float)
+        positions.shape = (len(symbols), 3)
+        return symbols, positions
 
 
 class LogParser(ControlParser):
@@ -342,7 +340,7 @@ class LogParser(ControlParser):
             ]
         )
 
-    def get_coordinates(self) -> tuple[str, np.ndarray]:
+    def get_coordinates(self) -> tuple[list[str], np.ndarray]:
         symbols = []
         coordinates = []
 
@@ -354,10 +352,9 @@ class LogParser(ControlParser):
             else:
                 symbols.append(v.strip())
 
-        coordinates = np.array(coordinates, dtype=float)
-        coordinates.shape = (len(symbols), 3)
-
-        return symbols, coordinates
+        positions = np.array(coordinates, dtype=float)
+        positions.shape = (len(symbols), 3)
+        return symbols, positions
 
 
 class OutParser(TextParser):

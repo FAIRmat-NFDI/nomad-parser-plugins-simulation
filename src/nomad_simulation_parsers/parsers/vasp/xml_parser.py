@@ -25,6 +25,7 @@ from nomad_simulations.schema_packages.workflow.geometry_optimization import (
 )
 from nomad_simulations.schema_packages.workflow.single_point import SinglePointMethod
 
+from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
 from nomad_simulation_parsers.parsers.utils.general import (
     as_list,
     calculate_band_gap_from_occupations,
@@ -204,7 +205,7 @@ class VasprunParser(XMLParser):
                 continue
             # VASP may print spin-down DOS with negative sign for plotting.
             # The schema expects non-negative DOS intensities.
-            entry = dict(energies=data[:, 0], value=np.abs(data[:, 1]))
+            entry: dict[str, Any] = dict(energies=data[:, 0], value=np.abs(data[:, 1]))
             if is_spin_polarized:
                 entry['spin_channel'] = spin_channel
             if efermi is not None:
@@ -221,7 +222,7 @@ class VasprunParser(XMLParser):
             if c.get(f'{self.attribute_prefix}name') not in kwargs.get('exclude', [])
         ]
 
-    def get_data(self, source: dict[str, Any], **kwargs) -> Any:
+    def get_value(self, source: dict[str, Any], **kwargs) -> Any:
         if source.get(self.value_key):
             return source[self.value_key]
         path = kwargs.get('path')
@@ -232,7 +233,7 @@ class VasprunParser(XMLParser):
         return parser.get_data(source)
 
     def get_forces(self, source: dict[str, Any]) -> dict[str, Any]:
-        value = self.get_data(source, path='.varray.v')
+        value = self.get_value(source, path='.varray.v')
         return {'forces': value} if value is not None else {}
 
     def reshape_array(self, source: np.ndarray, shape_rest: tuple = (3,)) -> np.ndarray:
@@ -501,7 +502,8 @@ class XMLArchiveWriter(ArchiveWriter):
         if self._has_electronic_outputs():
             return
 
-        outcar_path = os.path.join(os.path.dirname(self.mainfile), 'OUTCAR')
+        mainfile, archive = require_archive_inputs(self, 'VASP OUTCAR backfill')
+        outcar_path = os.path.join(os.path.dirname(mainfile), 'OUTCAR')
         if not os.path.isfile(outcar_path):
             return
 
@@ -517,11 +519,9 @@ class XMLArchiveWriter(ArchiveWriter):
             return
 
         outcar_output = outcar_outputs[0]
-        target_outputs = (
-            getattr(getattr(self.archive, 'data', None), 'outputs', None) or []
-        )
+        target_outputs = getattr(getattr(archive, 'data', None), 'outputs', None) or []
         if not target_outputs:
-            self.archive.data.outputs = [outcar_output]
+            archive.data.outputs = [outcar_output]
             return
 
         target_output = target_outputs[0]
@@ -537,10 +537,12 @@ class XMLArchiveWriter(ArchiveWriter):
                 setattr(target_output, quantity_name, value)
 
     def write_to_archive(self) -> None:
+        mainfile, archive = require_archive_inputs(self, 'VASP archive writing')
+
         data_parser = VASPMetainfoParser(logger=self.logger)
         data_parser.data_object = Simulation(program=Program(name='VASP'))
 
-        xml_parser = VasprunParser(filepath=self.mainfile, logger=self.logger)
+        xml_parser = VasprunParser(filepath=mainfile, logger=self.logger)
 
         data_parser.annotation_key = vasp.XML_KEY
         xml_parser.convert(data_parser)
@@ -548,8 +550,8 @@ class XMLArchiveWriter(ArchiveWriter):
         data_parser.annotation_key = vasp.XML2_KEY
         xml_parser.convert(data_parser)
 
-        self.archive.data = data_parser.data_object
-        self.archive.workflow2 = xml_parser.build_workflow()
+        archive.data = data_parser.data_object
+        archive.workflow2 = xml_parser.build_workflow()
 
         self._backfill_from_outcar()
 

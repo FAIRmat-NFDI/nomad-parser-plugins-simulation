@@ -1,4 +1,4 @@
 data:
-  m_def: nomad_simulation_parsers.schema_packages.fhiaims.Simulation
+  m_def: nomad_simulations.schema_packages.general.Simulation
   program:
     name: FHI-aims

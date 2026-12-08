@@ -18,7 +18,7 @@ from .file_parser import GIPAWFileParser
 
 class GIPAWMainfileTextParser(MainfileTextParser):
     def get_gipaw_text(self, source: dict[str, Any]) -> list[dict[str, Any]]:
-        out = {}
+        out: dict[str, Any] = {}
         # magnetic shieldings
         ms_list = source.get('ms_list', None)
         if ms_list is not None:
@@ -96,48 +96,51 @@ class GIPAWMainfileXMLParser(MainfileXMLParser):
         return self._job
 
     def get_magnetic_shieldings(self, atom: dict[str, Any]) -> pint.Quantity | None:
-        if self.job != 'nmr':
-            return
-        value = np.reshape(atom.get('__value'), (3, 3))
+        if self.job != 'nmr' or (value := atom.get('__value')) is None:
+            return None
         FACTOR = 1e-6
-        return value * FACTOR * ureg('dimensionless')
+        return np.reshape(value, (3, 3)) * FACTOR * ureg('dimensionless')
 
     def get_magnetic_susceptibilities(
         self, source: dict[str, Any], **kwargs
     ) -> None | np.ndarray:
         if self.job != 'nmr':
-            return
+            return None
         name = kwargs.get('name')
+        if name is None:
+            return None
         if name != 'value':
-            value = source.get(name, None)
-            return np.reshape(value.get('__value', None), (3, 3))
+            value = source.get(name, {}).get('__value')
+            return np.reshape(value, (3, 3)) if value is not None else None
 
-        value_vgv = source.get('susceptibility_low', None)
-        vgv = np.reshape(value_vgv.get('__value', None), (3, 3))
-        value_pgv = source.get('susceptibility_high', None)
-        pgv = np.reshape(value_pgv.get('__value', None), (3, 3))
+        value_vgv = source.get('susceptibility_low', {}).get('__value')
+        value_pgv = source.get('susceptibility_high', {}).get('__value')
+        if value_vgv is None or value_pgv is None:
+            return None
+        vgv = np.reshape(value_vgv, (3, 3))
+        pgv = np.reshape(value_pgv, (3, 3))
         sus = (vgv + pgv) / 2
         return sus
 
     def get_efg(self, atom: dict[str, Any]) -> None | np.ndarray:
-        if self.job != 'efg':
-            return
-        return np.reshape(atom.get('__value'), (3, 3))
+        if self.job != 'efg' or (value := atom.get('__value')) is None:
+            return None
+        return np.reshape(value, (3, 3))
 
     def get_hyperfine_dipolar(self, atom: dict[str, Any]) -> None | np.ndarray:
-        if self.job != 'hyperfine':
-            return
-        return np.reshape(atom.get('__value'), (3, 3))
+        if self.job != 'hyperfine' or (value := atom.get('__value')) is None:
+            return None
+        return np.reshape(value, (3, 3))
 
     def get_hyperfine_fermi_contact(self, atom: dict[str, Any]) -> float | None:
         if self.job != 'hyperfine':
-            return
+            return None
         return atom.get('__value')
 
     def get_delta_g(self, source: dict[str, Any]) -> None | np.ndarray:
-        if self.job != 'g-tensor':
-            return
-        return np.reshape(source.get('__value'), (3, 3))
+        if self.job != 'g-tensor' or (value := source.get('__value')) is None:
+            return None
+        return np.reshape(value, (3, 3))
 
 
 class GIPAWArchiveWriter(QuantumEspressoArchiveWriter):
@@ -148,9 +151,11 @@ class GIPAWArchiveWriter(QuantumEspressoArchiveWriter):
     _xml_parser = GIPAWMainfileXMLParser()
 
     @property
-    def mainfile_parser(self) -> MainfileTextParser | MainfileXMLParser:
+    def mainfile_parser(self) -> MainfileTextParser | MainfileXMLParser | None:
         if self._mainfile_parser is None:
-            super().mainfile_parser
+            self._mainfile_parser = super().mainfile_parser
+            if self._mainfile_parser is None or self.mainfile is None:
+                return None
             basename = self.mainfile.rsplit('.', 1)[0]
             program = self._mainfile_parser.data.get('header', {}).get(
                 'program_name_version'
@@ -169,12 +174,11 @@ class GIPAWArchiveWriter(QuantumEspressoArchiveWriter):
                 # check if xml file exists
                 xml_file = f'{basename}.xml'
                 if os.path.isfile(xml_file):
-                    self._mainfile_parser = self._xml_parser
-                    self._mainfile_parser.filepath = xml_file
+                    xml_parser = self._xml_parser
+                    self._mainfile_parser = xml_parser
+                    xml_parser.filepath = xml_file
                     # we expect only one calculation
-                    self._mainfile_parser._data = list(
-                        self.mainfile_parser.data.values()
-                    )[0]
+                    xml_parser._data = list(xml_parser.data.values())[0]
         return self._mainfile_parser
 
     def parse_program(self, archive: EntryArchive, index: int) -> None:

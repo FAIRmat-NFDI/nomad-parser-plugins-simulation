@@ -16,6 +16,7 @@ from structlog.stdlib import BoundLogger
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
 )
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import gpaw
 
 from .gpw_parser import GPWFileParser
@@ -155,7 +156,7 @@ class GPWParser(MappingParser):
         return band_gaps
 
     def get_scf_steps(self) -> dict[str, Any]:
-        code_specific_quantities = {}
+        code_specific_quantities: dict[str, bool | float] = {}
         converged = self.data_object.parser.get_parameter('converged')
         if converged is not None:
             code_specific_quantities['converged'] = bool(converged)
@@ -216,7 +217,9 @@ class GPAWParser(MatchingParser):
         self,
         mainfile: str,
         archive: EntryArchive,
-        logger: BoundLogger,
-        child_archives: dict[str, EntryArchive] = {},
+        logger: BoundLogger | None = None,
+        child_archives: dict[str, EntryArchive] | None = None,
     ):
-        self.archive_writer.write(mainfile, archive, logger, child_archives)
+        self.archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )

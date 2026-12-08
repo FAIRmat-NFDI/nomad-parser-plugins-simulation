@@ -8,6 +8,12 @@ from nomad.units import ureg
 from nomad_file_parser import DataTextParser, FileParser, TarParser, XMLParser
 
 
+def _require_info(info: dict[str, Any] | None) -> dict[str, Any]:
+    if info is None:
+        raise ValueError('GPAW archive is missing info.xml')
+    return info
+
+
 class GPWTarParser(TarParser):
     def __init__(self) -> None:
         super().__init__()
@@ -25,15 +31,15 @@ class GPWTarParser(TarParser):
 
     def reset(self) -> None:
         super().reset()
-        self._info = None
+        self._info: dict[str, Any] | None = None
 
     @property
-    def info(self) -> dict[str, Any]:
+    def info(self) -> dict[str, Any] | None:
         if self._info is None:
             self._info = dict()
             xml_file = self.get('info.xml', None)
             if xml_file is None:
-                return
+                return None
             self.xml_file = xml_file
             xml_parser = XMLParser(xml_file, logger=self.logger)
 
@@ -86,21 +92,22 @@ class GPWTarParser(TarParser):
 
             xml_parser.close()
 
-        return self._info
+        return self._info or None
 
     def get_parameter(self, key: str, unit=None) -> Any:
         key = self._info_map.get(key, key)
-        return self.info['parameter'].get(key.lower(), None)
+        return _require_info(self.info)['parameter'].get(key.lower(), None)
 
-    def get_array(self, key: str, unit=None) -> np.ndarray:
+    def get_array(self, key: str, unit=None) -> np.ndarray | None:
         key = self._info_map.get(key, key)
         file_object = self.get(key)
         if file_object is None:
-            return
+            return None
 
         key = key.lower()
-        shape = self.info['array'].get(key, {}).get('shape', None)
-        dtype = self.info['array'].get(key, {}).get('dtype', None)
+        info = _require_info(self.info)
+        shape = info['array'].get(key, {}).get('shape', None)
+        dtype = info['array'].get(key, {}).get('dtype', None)
         dtype = np.dtype({'int': 'int32'}.get(dtype, dtype))
         size = np.prod(shape) * dtype.itemsize
 
@@ -109,22 +116,21 @@ class GPWTarParser(TarParser):
             mainfile_contents=file_object.read(size), logger=self.logger, dtype=dtype
         )
         if parser.data is None:
-            return
+            return None
 
         array = parser.data
-        if self._info['bytesswap']:
+        if info['bytesswap']:
             array = array.byteswap()
         if dtype == np.int32:
             array = np.asarray(array, int)
         array.shape = shape
         return array
 
-    def get_array_dimension(self, key: str) -> list[int]:
+    def get_array_dimension(self, key: str) -> int | list[int | None] | None:
+        dimensions = _require_info(self.info)['array_dimension']
         if key == 'ngpts':
-            val = [self.get_array_dimension(f'ngpts{n}') for n in ['x', 'y', 'z']]
-        else:
-            val = self.info['array_dimension'].get(key)
-        return val
+            return [dimensions.get(f'ngpts{axis}') for axis in ('x', 'y', 'z')]
+        return dimensions.get(key)
 
     def get_program_version(self) -> str:
         return self._version_map.get(self.get_parameter('version'), '0.9.0')
@@ -245,9 +251,9 @@ class GPW2FileParser(FileParser):
             paths = paths.get('band_paths', [paths])
         return [path.asdict() if hasattr(path, 'asdict') else path for path in paths]
 
-    def get_array(self, key: str) -> np.ndarray:
+    def get_array(self, key: str) -> np.ndarray | None:
         if self.ulm is None:
-            return
+            return None
         values = {
             'unitcell': lambda: self.ulm.atoms.cell,
             'atomicnumbers': lambda: self.ulm.atoms.numbers,
@@ -272,7 +278,7 @@ class GPW2FileParser(FileParser):
                 val = values.get(key)
                 if callable(val):
                     val = val()
-                if hasattr(val, 'asdict'):
+                if val is not None and hasattr(val, 'asdict'):
                     val = val.asdict()
             else:
                 val = self.ulm.asdict().get(key, None)
@@ -296,27 +302,31 @@ class GPW2FileParser(FileParser):
         else:
             return self.get_parameter('occupations').get('width')
 
-    def parse(self, key=None) -> None:
+    def parse(self, quantity_key: str | None = None, **kwargs) -> None:
         pass
 
 
 class GPWFileParser(FileParser):
-    _units_map = {
+    _units_map: dict[str, pint.Unit] = {
         'ev': ureg.eV,
         'hartree': ureg.hartree,
         'angstrom': ureg.angstrom,
         'bohr': ureg.bohr,
         'femtosecond': ureg.fs,
     }
-    parser = GPWTarParser()
+    parser: GPWTarParser | GPW2FileParser = GPWTarParser()
 
-    def apply_unit(self, val: np.ndarray | float, unit: str) -> pint.Quantity:
+    def apply_unit(
+        self, val: np.ndarray | float | None, unit: str
+    ) -> pint.Quantity | None:
         if val is None:
-            return
+            return None
 
-        p_unit = self.parser.info['parameter'].get(unit, '').lower()
-        unit = self._units_map.get(p_unit, p_unit) if p_unit else unit
-        return val * unit
+        p_unit = _require_info(self.parser.info)['parameter'].get(unit, '').lower()
+        resolved_unit = self._units_map.get(p_unit)
+        if resolved_unit is None:  # run only when the alias lookup misses
+            resolved_unit = ureg.Unit(p_unit or unit)
+        return val * resolved_unit
 
     def get_mode(self) -> str:
         mode = self.parser.get_parameter('mode')
@@ -324,7 +334,7 @@ class GPWFileParser(FileParser):
             mode = mode.get('name')
         return mode
 
-    def parse(self, key: str = None):
+    def parse(self, quantity_key: str | None = None, **kwargs) -> None:
         self.parser = GPWTarParser()
         self.parser.mainfile = self.mainfile
         if self.parser.mainfile_obj is None:

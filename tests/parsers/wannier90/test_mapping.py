@@ -50,7 +50,7 @@ class TestWBandTextParser:
 
     def test_maps_band_data(self, parser):
         assert_approx(
-            parser.get_data(np.array([[0.0, 1.0], [0.5, 2.0]])),
+            parser.get_band_values(np.array([[0.0, 1.0], [0.5, 2.0]])),
             [[1.0], [2.0]],
         )
 

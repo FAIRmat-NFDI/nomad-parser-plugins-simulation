@@ -1,8 +1,9 @@
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, NotRequired, TypedDict
 
 import numpy as np
+import pint
 from nomad.datamodel.datamodel import EntryArchive
 from nomad.parsing import MatchingParser
 from nomad.units import ureg
@@ -22,6 +23,7 @@ from nomad_simulations.schema_packages.workflow.general import (
     EnergyConvergenceTarget,
     ForceConvergenceTarget,
     PotentialConvergenceTarget,
+    WorkflowConvergenceTarget,
 )
 from nomad_simulations.schema_packages.workflow.geometry_optimization import (
     GeometryOptimization,
@@ -36,17 +38,28 @@ from structlog.stdlib import (
     BoundLogger,
 )
 
+from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     search_files,
     write_parsed_blocks,
 )
+from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import exciting
 
 from .eigval_parser import EigvalFileParser
 from .info_parser import InfoFileParser
 
-convergence_threshold_mapping = {
+ConvergenceThresholdMapping = TypedDict(
+    'ConvergenceThresholdMapping',
+    {
+        'class': type[WorkflowConvergenceTarget],
+        'threshold_type': str,
+        'type': NotRequired[str],
+    },
+)
+
+convergence_threshold_mapping: dict[str, ConvergenceThresholdMapping] = {
     'x_exciting_effective_potential_convergence': {
         'class': PotentialConvergenceTarget,
         'threshold_type': 'absolute',
@@ -66,7 +79,13 @@ convergence_threshold_mapping = {
     },
 }
 
-XC_FUNCTIONAL_MAP = {
+
+class XCFunctionalMapping(TypedDict):
+    key: str
+    components: list[str]
+
+
+XC_FUNCTIONAL_MAP: dict[int, XCFunctionalMapping] = {
     2: {
         'key': 'LDA_PZ',
         'components': ['LDA_C_PZ', 'LDA_X'],
@@ -206,7 +225,7 @@ class InfoParser(TextParser):
             positions = positions * lattice_vectors.units
         atoms = self._get_species_atoms(initial.get('species', []))
         if not atoms:
-            atoms = [dict(symbol=s) for s in source.get('symbols')]
+            atoms = [dict(symbol=s) for s in source.get('symbols', [])]
 
         return dict(
             positions=(
@@ -294,10 +313,10 @@ class InfoParser(TextParser):
         scf_steps = source.get('groundstate', {}).get('scf_iteration', [])
         energies = []
         wall_times = []
-        delta_energies = []
-        delta_potential = []
-        delta_charge = []
-        delta_force = []
+        delta_energies: list[pint.Quantity] = []
+        delta_potential: list[pint.Quantity] = []
+        delta_charge: list[pint.Quantity] = []
+        delta_force: list[pint.Quantity] = []
 
         def safe_append(source, value_name, unit_conversion, out):
             # Append values only if they exist for the current step
@@ -505,13 +524,15 @@ class BandstructureXMLParser(XMLParser):
 
     def get_bandstructures(self, source: dict[str, Any]) -> list[dict[str, Any]]:
         # TODO determine format for spin pol case
-        energies = [
+        energy_values = [
             p['@eval'] for b in source['bandstructure']['band'] for p in b['point']
         ]
         n_spin = source.get('n_spin', self.n_spin)
         n_band = len(source['bandstructure']['band']) // n_spin
         n_kpoints = len(source['bandstructure']['band'][0]['point'])
-        energies = np.array(energies, dtype=float).reshape((n_spin, n_band, n_kpoints))
+        energies = np.array(energy_values, dtype=float).reshape(
+            (n_spin, n_band, n_kpoints)
+        )
         k_path = self.get_k_path(source)
         return [
             dict(
@@ -531,7 +552,7 @@ class DosXMLParser(XMLParser):
     def to_float(self, source: list[str]) -> np.ndarray:
         return np.array(source, dtype=float)
 
-    def get_dos(self, source: list[dict[str, Any]]) -> dict[str, Any]:
+    def get_dos(self, source: dict[str, Any]) -> dict[str, Any]:
         return dict(
             dos=np.array([p['@dos'] for p in source.get('point', [])], dtype=float),
             energy=np.array([p['@e'] for p in source.get('point', [])], dtype=float),
@@ -541,6 +562,8 @@ class DosXMLParser(XMLParser):
 class EigvalParser(TextParser):
     def get_eigenvalues(self, source: dict[str, Any]):
         eigs_occs = source.get('eigenvalues_occupancies')
+        if not eigs_occs:
+            return []
         eigs = np.array([v.get('eigenvalues') for v in eigs_occs])
         occs = np.array([v.get('occupancies') for v in eigs_occs])
 
@@ -594,6 +617,8 @@ class EigvalParser(TextParser):
 
 
 class SpeciesXMLParser(XMLParser):
+    lmaxapw: int | None
+
     @staticmethod
     def _expand_apw_plus_lo(apw: dict, l_value: int) -> list[dict]:
         """
@@ -686,7 +711,7 @@ class SpeciesXMLParser(XMLParser):
             if item is not None and item.get('@l') is not None
         }
 
-        local_orbitals = {}
+        local_orbitals: dict[int, list[dict[str, Any]]] = {}
         for lo in as_list(basis.get('lo')):
             if lo is None or lo.get('@l') is None:
                 self.logger.warning(
@@ -733,6 +758,8 @@ class SpeciesXMLParser(XMLParser):
             return [item.get(key) for item in wf]
 
         orbital_type = orbital.get('@type')
+        if orbital_type is None:
+            return None
 
         n_terms = {
             'apw': 1,
@@ -769,15 +796,15 @@ class SpeciesXMLParser(XMLParser):
             'false': 'fixed',
             'true': 'initial',
         }
-        statuses = [mapping.get(str(value).lower()) for value in values]
+        normalized_values = [str(value).lower() for value in values]
 
-        if None in statuses:
+        if any(value not in mapping for value in normalized_values):
             self.logger.warning(
                 'Unknown exciting orbital energy search status: %s',
                 values,
             )
             return None
-        return statuses
+        return [mapping[value] for value in normalized_values]
 
     def get_orbital_differential_order(self, orbital: dict | None) -> np.ndarray | None:
         """Extract orbital differential orders from an exciting XML definition."""
@@ -788,11 +815,13 @@ class SpeciesXMLParser(XMLParser):
             orders = self._get_orbital_values(orbital, '@matchingOrder')
         else:
             orbital_type = orbital.get('@type')
+            if orbital_type is None:
+                return None
             orders = {
                 'apw': [0],
                 'lapw': [0, 1],
             }.get(orbital_type)
-            if orders is None and orbital_type is not None:
+            if orders is None:
                 self.logger.warning(
                     'Unknown exciting orbital type: %s',
                     orbital_type,
@@ -806,13 +835,15 @@ class SpeciesXMLParser(XMLParser):
 
 class ExcitingArchiveWriter(ArchiveWriter):
     def write_to_archive(self) -> None:  # noqa: PLR0912, PLR0915
-        maindir = os.path.dirname(self.mainfile)
-        mainbase = os.path.basename(self.mainfile)
+        mainfile, archive = require_archive_inputs(self, 'exciting archive writing')
+
+        maindir = os.path.dirname(mainfile)
+        mainbase = os.path.basename(mainfile)
         text_parsers = []
 
         # mainfile INFO.OUT parser
         info_parser = InfoParser(logger=self.logger, text_parser=InfoFileParser())
-        info_parser.filepath = self.mainfile
+        info_parser.filepath = mainfile
 
         data_parser = ExcitingMetainfoParser(
             logger=self.logger, data_object=Simulation(program=Program(name='exciting'))
@@ -826,7 +857,7 @@ class ExcitingArchiveWriter(ArchiveWriter):
 
             if os.path.isfile(info_out) and os.path.abspath(
                 info_out
-            ) != os.path.abspath(self.mainfile):
+            ) != os.path.abspath(mainfile):
                 info_parser.filepath = info_out
                 info_parser.convert(
                     data_parser,
@@ -901,7 +932,7 @@ class ExcitingArchiveWriter(ArchiveWriter):
         # populate them
         input_xml_files = (
             search_files('input.xml', maindir, re_pattern=mainbase)
-            if not self.archive.m_xpath('data.model_method[0].xc.components')
+            if not archive.m_xpath('data.model_method[0].xc.components')
             else []
         )
         if input_xml_files:
@@ -947,12 +978,12 @@ class ExcitingArchiveWriter(ArchiveWriter):
             dos_parser.convert(data_parser, update_mode='merge')
             dos_parser.close()
 
-        self.archive.data = data_parser.data_object
+        archive.data = data_parser.data_object
 
         # Apply legacy-equivalent Fermi reference shift to electronic spectra.
         fermi_energy = info_parser.get_fermi_energy(info_parser.data)
         if fermi_energy is not None:
-            for output in self.archive.data.outputs or []:
+            for output in archive.data.outputs or []:
                 for band_structure in output.electronic_band_structures or []:
                     if band_structure.value is not None:
                         band_structure.value = band_structure.value + fermi_energy
@@ -967,6 +998,7 @@ class ExcitingArchiveWriter(ArchiveWriter):
 
         # workflow section
         # populate geometry optimization if present
+        workflow: GeometryOptimization | SinglePoint
         if info_parser.text_parser.has_geometry_optimization():
             workflow = GeometryOptimization()
             workflow.method = GeometryOptimizationMethod()
@@ -1003,7 +1035,7 @@ class ExcitingArchiveWriter(ArchiveWriter):
 
             # Set the workflow with populated method
             workflow.method = data_parser.data_object
-            self.archive.workflow2 = workflow
+            archive.workflow2 = workflow
         else:  # here should come more standard workflows - for now only single point
             workflow = SinglePoint()
             workflow.method = SinglePointMethod()
@@ -1022,9 +1054,9 @@ class ExcitingArchiveWriter(ArchiveWriter):
 
             # Set the workflow with populated method
             workflow.method = data_parser.data_object
-            self.archive.workflow2 = workflow
+            archive.workflow2 = workflow
 
-        write_parsed_blocks(self.archive, text_parsers)
+        write_parsed_blocks(archive, text_parsers)
 
         # close parsers
         info_parser.close()
@@ -1042,7 +1074,9 @@ class ExcitingParser(MatchingParser):
         self,
         mainfile: str,
         archive: EntryArchive,
-        logger: BoundLogger = None,
-        child_archives: dict[str, EntryArchive] = None,
+        logger: BoundLogger | None = None,
+        child_archives: dict[str, EntryArchive] | None = None,
     ):
-        self.archive_writer.write(mainfile, archive, logger, child_archives)
+        self.archive_writer.write(
+            mainfile, archive, as_structured_logger(logger), child_archives
+        )
