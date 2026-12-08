@@ -3783,8 +3783,8 @@ provides-extras = ["md", "dev"]
 
 [[package]]
 name = "nomad-simulations"
-version = "0.10.1.dev17+gbc264e06c"
-source = { git = "https://github.com/FAIRmat-NFDI/nomad-simulations.git?rev=develop#bc264e06ca6f26a39dfcfc25f0e0d12282c3aa73" }
+version = "0.10.1.dev17+g681d98b65"
+source = { git = "https://github.com/FAIRmat-NFDI/nomad-simulations.git?rev=develop#681d98b6538b7f6e637ffe03b6acdfdfa884745e" }
 dependencies = [
     { name = "matid" },
     { name = "nomad-lab", extra = ["infrastructure"] },
