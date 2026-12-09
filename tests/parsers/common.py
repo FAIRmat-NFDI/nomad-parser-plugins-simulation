@@ -240,7 +240,7 @@ class SimulationParserPipelineTestSuite(_SimulationParserSuite):
     @classmethod
     def normalized_archive(cls, archive: EntryArchive) -> EntryArchive:
         normalized = EntryArchive.m_from_dict(archive.m_to_dict())
-        normalized.metadata = EntryMetadata()
+        normalized.metadata = EntryMetadata(mainfile='mainfile.out')
         normalize_all(normalized, logger=get_logger(__name__))
         normalize_all(
             normalized, logger=get_logger(__name__)
