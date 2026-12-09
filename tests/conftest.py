@@ -18,23 +18,6 @@ LEGACY_FIRST_SKIPS = {
         'TestAgacRelaxVasprunArchive::test_workflow_convergence',
         'TestAgacRelaxVasprunArchive::test_workflow_has_convergence_targets',
     ],
-    # Pipeline suites: with a legacy `run` section present, NOMAD's results
-    # normalizer takes its legacy path, which needs `metadata.mainfile`.
-    'tests/parsers/abinit/test_pipeline.py': ['TestAbinitParserPipelineSuite'],
-    'tests/parsers/ams/test_pipeline.py': ['TestAMSParserPipelineSuite'],
-    'tests/parsers/crystal/test_pipeline.py': [
-        'TestCrystalParserPipelineSuite',
-        'TestCrystalParserPipelineSuiteGhosts',
-    ],
-    'tests/parsers/exciting/test_pipeline.py': ['TestCMinimalPipeline'],
-    'tests/parsers/fhiaims/test_pipeline.py': ['TestSiGeometryOptimizationPipeline'],
-    'tests/parsers/gpaw/test_pipeline.py': ['TestFe2Pipeline'],
-    'tests/parsers/gromacs/test_pipeline.py': ['TestGromacsWaterPipeline'],
-    'tests/parsers/lobster/test_pipeline.py': ['TestFePipeline'],
-    'tests/parsers/octopus/test_pipeline.py': ['TestSiScfPipeline'],
-    'tests/parsers/quantumespresso/test_pipeline.py': ['TestPWSCFPipeline'],
-    'tests/parsers/vasp/test_pipeline.py': ['TestVASPOutcarPipeline'],
-    'tests/parsers/wannier90/test_pipeline.py': ['TestWannier90Pipeline'],
 }
 
 
