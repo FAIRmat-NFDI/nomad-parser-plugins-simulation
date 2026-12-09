@@ -3932,8 +3932,8 @@ requires-dist = [
     { name = "nomad-parser-plugins-atomistic", git = "https://github.com/nomad-coe/atomistic-parsers.git?rev=unlink-parsers" },
     { name = "nomad-parser-plugins-electronic", git = "https://github.com/nomad-coe/electronic-parsers.git?rev=unlink-parsers" },
     { name = "nomad-parser-plugins-workflow", git = "https://github.com/nomad-coe/workflow-parsers.git?rev=unlink-parsers" },
-    { name = "nomad-simulations", git = "https://github.com/FAIRmat-NFDI/nomad-simulations.git?rev=develop" },
-    { name = "nomad-simulations", extras = ["md"], marker = "extra == 'md'", git = "https://github.com/FAIRmat-NFDI/nomad-simulations.git?rev=develop" },
+    { name = "nomad-simulations", specifier = ">=0.11.0" },
+    { name = "nomad-simulations", extras = ["md"], marker = "extra == 'md'", specifier = ">=0.11.0" },
     { name = "panedr", specifier = ">=0.2" },
     { name = "phonopy", specifier = ">=3,<4" },
     { name = "pytest", marker = "extra == 'dev'" },
@@ -3948,12 +3948,16 @@ provides-extras = ["md", "dev"]
 [[package]]
 name = "nomad-simulations"
 version = "0.11.0"
-source = { git = "https://github.com/FAIRmat-NFDI/nomad-simulations.git?rev=develop#681d98b6538b7f6e637ffe03b6acdfdfa884745e" }
+source = { registry = "https://gitlab.mpcdf.mpg.de/api/v4/projects/2187/packages/pypi/simple" }
 dependencies = [
     { name = "matid" },
     { name = "nomad-lab", extra = ["infrastructure"] },
     { name = "seekpath" },
     { name = "spglib" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/74/1a/9328955bcd3667789a37ca59b20390ae2b836bd28ca24f1db74d67da3c52/nomad_simulations-0.11.0.tar.gz", hash = "sha256:2048bce84c613c5a8be40d51cdab37b7655cbf4eda00ff38e22e7a77aaef66db", size = 2122706, upload-time = "2026-12-07T21:35:54.627Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4e/1c/210e7d122a89ac4de9eeccc1e4f15fac9776350defc088d820a865c637b8/nomad_simulations-0.11.0-py3-none-any.whl", hash = "sha256:df09fdc20d8d193431338d2d7bd97875dd12d8ffa9ffa7132e43ed19bf12fbf0", size = 270010, upload-time = "2026-12-07T21:35:53.238Z" },
 ]
 
 [package.optional-dependencies]
