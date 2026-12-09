@@ -1,0 +1,62 @@
+name: Update test-oasis
+on:
+  schedule:
+    - cron: "0 8 * * 1" # Every Monday at 8am (UTC time): 10:00 CEST, 09:00 CET
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-test-oasis
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: test-oasis
+          fetch-depth: 0
+          # A push with the default token does not start the checks.
+          token: ${{ secrets.LOCK_REFRESH_TOKEN || github.token }}
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: '3.11'
+      - name: Rebase onto develop
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          echo "OLD_HEAD=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          # `uv.lock` is regenerated below, so its conflicts are not resolved by
+          # hand: a conflicting step keeps the version of the branch being built.
+          git config merge.keep-current.driver true
+          echo 'uv.lock merge=keep-current' >> .git/info/attributes
+          # Any other conflict stops the run and leaves the branch untouched.
+          git rebase origin/develop
+      - name: Regenerate the lock, taking a newer `nomad-simulations` release
+        run: |
+          uv lock --upgrade-package nomad-simulations
+          if ! git diff --quiet -- uv.lock; then
+            git commit -m 'Regenerate `uv.lock`' -- uv.lock
+          fi
+      - name: Stop when nothing changed
+        id: changed
+        run: |
+          if [ "$(git rev-parse HEAD)" = "$OLD_HEAD" ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Install test dependencies
+        if: steps.changed.outputs.changed == 'true'
+        run: uv sync --extra dev --extra md --locked
+      - name: Run non-large unit and integration tests
+        if: steps.changed.outputs.changed == 'true'
+        run: uv run pytest tests -m '(unit or integration) and not large_fixture' -q
+      - name: Back up the previous branch and push the update
+        if: steps.changed.outputs.changed == 'true'
+        run: |
+          git push --force origin "$OLD_HEAD:refs/heads/backup/test-oasis"
+          git push --force-with-lease="test-oasis:$OLD_HEAD" origin HEAD:test-oasis
