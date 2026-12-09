@@ -2,6 +2,7 @@ from nomad.datamodel import EntryArchive
 from nomad.parsing import MatchingParser
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.legacy import LegacyParserRunner
 from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 
 from .outcar_parser import OutcarArchiveWriter
@@ -23,4 +24,8 @@ class VASPParser(MatchingParser):
             archive_writer = XMLArchiveWriter()
         archive_writer.write(
             mainfile, archive, as_structured_logger(logger), child_archives
+        )
+
+        LegacyParserRunner('electronicparsers.vasp.parser.VASPParser').run(
+            mainfile, archive, logger
         )

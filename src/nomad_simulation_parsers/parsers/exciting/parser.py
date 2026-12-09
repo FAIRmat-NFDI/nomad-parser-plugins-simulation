@@ -38,6 +38,7 @@ from structlog.stdlib import (
     BoundLogger,
 )
 
+from nomad_simulation_parsers.parsers.legacy import LegacyParserRunner
 from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
@@ -1077,6 +1078,11 @@ class ExcitingParser(MatchingParser):
         logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] | None = None,
     ):
+
+        LegacyParserRunner('electronicparsers.exciting.parser.ExcitingParser').run(
+            mainfile, archive, logger
+        )
+
         self.archive_writer.write(
             mainfile, archive, as_structured_logger(logger), child_archives
         )

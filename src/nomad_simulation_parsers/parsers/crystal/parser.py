@@ -24,6 +24,7 @@ from nomad_simulations.schema_packages.workflow.single_point import (
 )
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.legacy import LegacyParserRunner
 from nomad_simulation_parsers.parsers.utils.general import write_parsed_blocks
 from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import crystal
@@ -394,6 +395,10 @@ class CrystalParser(MatchingParser):
         logger: BoundLogger | None = None,
         child_arhives: dict[str, EntryArchive] | None = None,
     ):
+
+        LegacyParserRunner('electronicparsers.crystal.parser.CrystalParser').run(
+            mainfile, archive, logger
+        )
         self.archive_writer.write(
             mainfile, archive, as_structured_logger(logger), child_arhives
         )
