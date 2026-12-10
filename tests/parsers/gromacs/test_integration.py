@@ -118,11 +118,25 @@ class TestGromacsWaterArchive(GromacsParserIntegrationSuite):
         numerical_settings = archive.data.model_method[0].numerical_settings
 
         assert len(numerical_settings) == 2
-        assert isinstance(numerical_settings[0], ForceCalculations)
-        assert isinstance(numerical_settings[1], ParticleParametersContainer)
+        force_calculations = [
+            settings
+            for settings in numerical_settings
+            if isinstance(settings, ForceCalculations)
+        ]
+        particle_parameters = [
+            settings
+            for settings in numerical_settings
+            if isinstance(settings, ParticleParametersContainer)
+        ]
+        assert len(force_calculations) == 1
+        assert len(particle_parameters) == 1
+        assert_approx(force_calculations[0].vdw_cutoff.to('nanometer').magnitude, 0.8)
+        assert_approx(
+            force_calculations[0].coulomb_cutoff.to('nanometer').magnitude, 0.8
+        )
         assert [
             parameter.particle_type
-            for parameter in numerical_settings[1].particle_parameters
+            for parameter in particle_parameters[0].particle_parameters
         ] == ['OW', 'HW1', 'HW2']
 
     def test_archive_has_valid_molecular_hierarchy(self, archive):

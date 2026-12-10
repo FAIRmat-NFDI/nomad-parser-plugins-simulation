@@ -1167,7 +1167,7 @@ class GromacsArchiveWriter(MDParser):
         # is authoritative for ForceField content.
         if self.archive.data.model_method:
             self._simulation_parser.data_object = self.archive.data.model_method[0]
-            self._simulation_parser.annotation_key = gromacs.TPR_KEY
+            self._simulation_parser.annotation_key = gromacs.TPR_FORCE_FIELD_KEY
             self._simulation_parser.mapper = None
             self._mdanalysis_parser.convert(self._simulation_parser)
             self._simulation_parser.data_object = self.archive.data
