@@ -3,8 +3,60 @@
 from typing import Any
 
 from nomad.utils import get_logger
+from nomad_file_parser.mapping_parser import MappingParser
+
+from nomad_simulation_parsers.parsers.utils.general import as_list
 
 LOGGER = get_logger(__name__)
+
+
+def source_records(
+    calculations, geometry_keys, output_keys, optimization, step_key=None
+):
+    """Associate independently selected geometry/property views by source record."""
+    records = []
+    system_index = -1
+    for source_index, calculation in enumerate(as_list(calculations)):
+        if not hasattr(calculation, 'keys'):
+            continue
+        record = {key: calculation.get(key) for key in calculation.keys()}
+        has_geometry = any(record.get(key) is not None for key in geometry_keys)
+        has_output = any(record.get(key) is not None for key in output_keys)
+        if not has_geometry and not has_output:
+            continue
+        if has_geometry:
+            system_index += 1
+            record['frame_index'] = system_index
+            record['model_system_ref'] = f'/data/model_system/{system_index}'
+        if optimization:
+            record['source_step'] = (
+                source_index if step_key is None else record.get(step_key)
+            )
+        record['_has_geometry'] = has_geometry
+        record['_has_output'] = has_output
+        records.append(record)
+    return records
+
+
+class VASPSidecarParser(MappingParser):
+    """Pass the owning calculation kind as explicit sidecar source context."""
+
+    def __init__(self, output_kind='static', **kwargs):
+        self.output_kind = output_kind
+        super().__init__(**kwargs)
+
+    def get_output_records(self, source, trajectory=False):
+        if not source or (source.get('_output_kind') == 'trajectory') != trajectory:
+            return []
+        return [source]
+
+    def to_dict(self, **kwargs):
+        if self.data_object is None:
+            return {}
+        self.data_object.parse()
+        data = self.data_object._results or {}
+        return {**data, '_output_kind': self.output_kind} if data else {}
+
 
 VASP_TAG_TO_FUNCTIONAL = {
     # GGA tag (`--` = POTCAR default is handled by the `PE` fallback)

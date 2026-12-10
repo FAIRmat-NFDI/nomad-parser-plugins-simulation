@@ -22,6 +22,7 @@ m_package = SchemaPackage()
 
 LOG_KEY = 'gromacs_log'
 TPR_KEY = 'gromacs_tpr'
+TPR_FORCE_FIELD_KEY = 'gromacs_tpr_force_field'
 EDR_KEY = 'gromacs_edr'
 XVG_KEY = 'gromacs_xvg'
 
@@ -119,6 +120,7 @@ add_mapping_annotation(
 add_mapping_annotation(model_system.ModelSystem.n_particles, TPR_KEY, '.n_particles')
 add_mapping_annotation(model_system.ModelSystem.velocities, TPR_KEY, '.velocities')
 add_mapping_annotation(model_system.ModelSystem.positions, TPR_KEY, '.positions')
+add_mapping_annotation(model_system.ModelSystem.time, TPR_KEY, '.time')
 add_mapping_annotation(model_system.ModelSystem.bond_list, TPR_KEY, '.bond_list')
 
 
@@ -508,19 +510,22 @@ add_mapping_annotation(molecular_dynamics.MolecularDynamics.m_def, LOG_KEY, '@')
 # TPR contributions pass in parser.py:
 # - After the Simulation-level TPR pass (model_system only), parser.py targets
 #   model_method[0] (the existing ForceField instance) directly as data_object and
-#   runs a dedicated convert with TPR_KEY. This mirrors the XVG/FEP pattern and
-#   avoids depending on from_dict's in-place sub-section update behaviour.
+#   runs a dedicated convert with TPR_FORCE_FIELD_KEY. This mirrors the XVG/FEP
+#   pattern and avoids depending on from_dict's in-place sub-section update behaviour.
 # ParticleParametersContainer is populated through numerical_settings in the same
-# direct TPR pass.
+# direct TPR pass. Its separate key keeps the Simulation-level TPR pass from
+# replacing the force-calculation settings populated from the log.
 # force_field.ForceField
 add_mapping_annotation(
     force_field.ForceField.contributions,
-    TPR_KEY,
+    TPR_FORCE_FIELD_KEY,
     ('get_force_field_contributions', []),
 )
 
 
-add_mapping_annotation(force_field.ForceField.m_def, [LOG_KEY, TPR_KEY], '@')
+add_mapping_annotation(
+    force_field.ForceField.m_def, [LOG_KEY, TPR_FORCE_FIELD_KEY], '@'
+)
 
 
 # force_field.ForceCalculations
@@ -553,45 +558,45 @@ add_mapping_annotation(force_field.ForceCalculations.m_def, LOG_KEY, '@')
 
 
 # force_field.Potential
-add_mapping_annotation(force_field.Potential.m_def, TPR_KEY, '@')
+add_mapping_annotation(force_field.Potential.m_def, TPR_FORCE_FIELD_KEY, '@')
 add_mapping_annotation(
-    force_field.Potential.functional_form, TPR_KEY, '.functional_form'
+    force_field.Potential.functional_form, TPR_FORCE_FIELD_KEY, '.functional_form'
 )
 add_mapping_annotation(
-    force_field.Potential.particle_indices, TPR_KEY, '.particle_indices'
+    force_field.Potential.particle_indices, TPR_FORCE_FIELD_KEY, '.particle_indices'
 )
 
 
 # force_field.ParticleParametersContainer
 add_mapping_annotation(
     force_field.ParticleParametersContainer.m_def,
-    TPR_KEY,
+    TPR_FORCE_FIELD_KEY,
     '@',
     update_mode='append',
 )
 add_mapping_annotation(
     force_field.ParticleParametersContainer.particle_parameters,
-    TPR_KEY,
+    TPR_FORCE_FIELD_KEY,
     ('get_particle_parameters_by_type', []),
 )
 
 
 # force_field.ParticleParameters
-add_mapping_annotation(force_field.ParticleParameters.m_def, TPR_KEY, '@')
+add_mapping_annotation(force_field.ParticleParameters.m_def, TPR_FORCE_FIELD_KEY, '@')
 add_mapping_annotation(
     force_field.ParticleParameters.particle_type,
-    TPR_KEY,
+    TPR_FORCE_FIELD_KEY,
     '.particle_type',
 )
 add_mapping_annotation(
     force_field.ParticleParameters.partial_charge,
-    TPR_KEY,
+    TPR_FORCE_FIELD_KEY,
     '.partial_charge',
     unit='elementary_charge',
 )
 add_mapping_annotation(
     force_field.ParticleParameters.effective_mass,
-    TPR_KEY,
+    TPR_FORCE_FIELD_KEY,
     '.effective_mass',
     unit='amu',
 )
