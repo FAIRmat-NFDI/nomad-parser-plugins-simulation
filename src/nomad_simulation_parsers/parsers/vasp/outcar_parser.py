@@ -632,7 +632,7 @@ class OutcarArchiveWriter(ArchiveWriter):
         chgcar_parser = CHGCARParser(
             logger=self.logger,
             output_kind='trajectory'
-            if isinstance(self.archive.workflow2, GeometryOptimization)
+            if isinstance(archive.workflow2, GeometryOptimization)
             else 'static',
         )
         chgcar_parser.filepath = mainfile
@@ -643,7 +643,7 @@ class OutcarArchiveWriter(ArchiveWriter):
         doscar_parser = DOSCARParser(
             logger=self.logger,
             output_kind='trajectory'
-            if isinstance(self.archive.workflow2, GeometryOptimization)
+            if isinstance(archive.workflow2, GeometryOptimization)
             else 'static',
         )
         doscar_parser.filepath = mainfile

@@ -91,6 +91,39 @@ class TestH5MDMapping:
         assert result['boundary'] == [True, True, True]
         assert_approx(result['lattice_vectors'].to('angstrom').magnitude, 2 * np.eye(3))
 
+    def test_retains_geometry_when_cell_sampling_starts_later(self):
+        source = {
+            'position': {
+                'step': {'__value': [0, 1, 2]},
+                'time': {'__value': [0.0, 1.0, 2.0], '@unit': 'ps'},
+                'value': {'__value': np.zeros((3, 1, 3)), '@unit': 'angstrom'},
+            },
+            'box': {
+                '@boundary': [True, True, True],
+                'edges': {
+                    'step': {'__value': [1, 2]},
+                    'time': {'__value': [1.0, 2.0], '@unit': 'ps'},
+                    'value': {
+                        '__value': np.array([np.eye(3), 2 * np.eye(3)]),
+                        '@unit': 'angstrom',
+                    },
+                },
+            },
+        }
+        parser = H5MDH5Parser(data={'particles': {'all': source}})
+        parser.trajectory_steps = [0, 1, 2]
+
+        frames = parser.get_traj_data(source)
+
+        assert [frame['step'] for frame in frames] == [0, 1, 2]
+        assert frames[0]['positions'].shape == (1, 3)
+        assert frames[0]['time'].to('ps').magnitude == 0
+        assert 'lattice_vectors' not in frames[0]
+        assert_approx(frames[1]['lattice_vectors'].to('angstrom').magnitude, np.eye(3))
+        assert_approx(
+            frames[2]['lattice_vectors'].to('angstrom').magnitude, 2 * np.eye(3)
+        )
+
     def test_maps_species_labels_only_on_topology_frame(self):
         parser = H5MDH5Parser(
             data={'particles': {'all': {'species_label': ['H', 'O']}}}

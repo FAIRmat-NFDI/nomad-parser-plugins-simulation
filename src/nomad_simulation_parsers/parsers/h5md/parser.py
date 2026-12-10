@@ -126,7 +126,7 @@ class H5MDH5Parser(HDF5Parser):
         step_data: dict[str, Any] = {}
         value = self.get_value('value', data)
         steps = self.get_value('step', data)
-        if value is None or steps is None:
+        if value is None or steps is None or step not in steps:
             return step_data
         index = steps.index(step)
         step_data['value'] = value[index]
@@ -248,7 +248,7 @@ class H5MDH5Parser(HDF5Parser):
         velocities = self.get_value(
             'value', self.get_source(self.data, 'particles.all.velocity')
         )
-        candidates = {}
+        candidates: dict[int, list[int]] = {}
         if (
             all(
                 value is not None

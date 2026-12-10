@@ -54,9 +54,7 @@ for key in [XML_KEY, XML2_KEY, OUTCAR_KEY, CHGCAR_KEY, DOSCAR_KEY]:
             output_type.m_def,
             key,
             ('get_output_records', [source], dict(trajectory=trajectory)),
-            **(
-                {'update_mode': 'merge@last'} if key in [CHGCAR_KEY, DOSCAR_KEY] else {}
-            ),
+            update_mode='merge@last' if key in [CHGCAR_KEY, DOSCAR_KEY] else 'merge',
         )
     if key in [XML_KEY, XML2_KEY, OUTCAR_KEY]:
         add_mapping_annotation(

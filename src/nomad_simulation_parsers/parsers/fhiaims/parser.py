@@ -458,7 +458,7 @@ class FHIAimsOutMappingParser(TextMappingParser):
             and kwargs['trajectory'] != optimization
         ):
             return []
-        result = []
+        result: list[dict[str, Any]] = []
         system_index = -1
         include = kwargs.get('include')
         structure_keys = ['lattice_vectors', 'structure']
