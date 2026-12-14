@@ -979,7 +979,16 @@ class FHIAimsOutFileParser(TextParser):
                 rf'{RE_N} *Geometry optimization: Attempting to predict improved'
                 rf' coordinates\.([\s\S]+?(?:{tail}))',
                 repeats=True,
-                sub_parser=TextParser(quantities=calculation_quantities),
+                sub_parser=TextParser(
+                    quantities=[
+                        Quantity(
+                            'optimization_step',
+                            r'Relaxation step number\s+(\d+):',
+                            dtype=int,
+                        ),
+                        *calculation_quantities,
+                    ]
+                ),
             ),
             Quantity(
                 'molecular_dynamics',
@@ -1849,7 +1858,16 @@ class FHIAimsOutFileParserLine(TextParser):
                     rf'{tail}',
                 ],
                 repeats=True,
-                sub_parser=TextParser(quantities=calculation_quantities),
+                sub_parser=TextParser(
+                    quantities=[
+                        Quantity(
+                            'optimization_step',
+                            r'Relaxation step number\s+(\d+):',
+                            dtype=int,
+                        ),
+                        *calculation_quantities,
+                    ]
+                ),
             ),
             Quantity(
                 'molecular_dynamics',

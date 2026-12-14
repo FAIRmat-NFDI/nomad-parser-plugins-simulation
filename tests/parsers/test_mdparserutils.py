@@ -1,9 +1,53 @@
 import numpy as np
+import pytest
+from nomad.datamodel import EntryArchive
 from nomad.units import ureg
 from nomad_simulations.schema_packages.general import Simulation
+from nomad_simulations.schema_packages.model_system import ModelSystem
+from nomad_simulations.schema_packages.outputs import TrajectoryOutputs
 from nomad_simulations.schema_packages.particle_state import AtomState, CGBeadState
 
 from nomad_simulation_parsers.parsers.utils.mdparserutils import MDParser
+
+
+@pytest.mark.parametrize('with_def_id', [False, True])
+@pytest.mark.parametrize('with_time', [False, True])
+def test_output_steps_round_trip_without_guessing_sparse_system_references(
+    with_time, with_def_id
+):
+    archive = EntryArchive(
+        data=Simulation(model_system=[ModelSystem(step=0), ModelSystem(step=10)])
+    )
+    parser = MDParser()
+    parser.archive = archive
+    parser.trajectory_steps = [0, 10]
+    parser.thermodynamics_steps = [0, 5, 10]
+    for step in [10, 5, 0]:
+        data = {'step': step, 'total_energies': {'value': -step * ureg.joule}}
+        if with_time:
+            data['time'] = step * 0.25 * ureg.ps
+        assert parser.parse_output_step(data, archive.data)
+
+    restored = EntryArchive.m_from_dict(archive.m_to_dict(with_def_id=with_def_id))
+    outputs = restored.data.outputs
+    assert [output.step for output in outputs] == [10, 5, 0]
+    for output, system_index in zip(outputs, [1, None, 0]):
+        assert isinstance(output, TrajectoryOutputs)
+        output.normalize(restored, parser.logger)
+        expected = (
+            restored.data.model_system[system_index]
+            if system_index is not None
+            else None
+        )
+        if expected is None:
+            assert output.model_system_ref is None
+        else:
+            assert output.model_system_ref.m_resolved() is expected
+        assert output.total_energies[0].value.to('joule').magnitude == -output.step
+        if with_time:
+            assert output.time.to('ps').magnitude == output.step * 0.25
+        else:
+            assert output.time is None
 
 
 def test_particle_states_from_labels_promotes_atomic_labels():

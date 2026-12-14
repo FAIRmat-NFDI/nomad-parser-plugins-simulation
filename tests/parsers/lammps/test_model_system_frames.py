@@ -44,6 +44,7 @@ def test_model_systems_keep_file_order_when_steps_repeat_or_decrease(tmp_path, s
 
     systems = archive.data.model_system
     assert len(systems) == 2
+    assert [system.step for system in systems] == list(steps)
     assert [system.positions[0][0].to('angstrom').magnitude for system in systems] == [
         pytest.approx(1.0),
         pytest.approx(4.0),
@@ -56,6 +57,7 @@ def test_model_systems_keep_file_order_when_steps_repeat_or_decrease(tmp_path, s
     normalize_all(normalized, logger=get_logger(__name__))
     normalized_systems = normalized.data.model_system
     assert len(normalized_systems) == 2
+    assert [system.step for system in normalized_systems] == list(steps)
     assert normalized_systems[1].positions[0][0].to('angstrom').magnitude == (
         pytest.approx(4.0)
     )

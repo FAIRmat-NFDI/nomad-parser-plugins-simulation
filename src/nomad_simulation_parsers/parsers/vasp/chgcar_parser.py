@@ -2,9 +2,11 @@ import os
 import re
 
 import numpy as np
-from nomad_file_parser import FileParser, MappingParser
+from nomad_file_parser import FileParser
 
 from nomad_simulation_parsers.parsers.utils.general import search_files
+
+from .common import VASPSidecarParser
 
 
 class CHGCARFileParser(FileParser):
@@ -42,13 +44,7 @@ class CHGCARFileParser(FileParser):
         self._results['values'] = values
 
 
-class CHGCARParser(MappingParser):
-    def to_dict(self, **kwargs) -> dict:
-        if self.data_object:
-            self.data_object.parse()
-            return self.data_object._results
-        return {}
-
+class CHGCARParser(VASPSidecarParser):
     def load_file(self) -> FileParser | None:
         chgcar_files = search_files('*CHGCAR*', os.path.dirname(self.filepath))
         if not chgcar_files:

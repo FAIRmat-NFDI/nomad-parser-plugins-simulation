@@ -32,9 +32,10 @@ maintainers = [
 license = { file = "LICENSE" }
 dependencies = [
     "nomad-lab[infrastructure]>=1.3.16.dev100",
-    "nomad-simulations @ git+https://github.com/FAIRmat-NFDI/nomad-simulations.git@develop",
+    # Paired review dependencies. Restore released requirements before publishing.
+    "nomad-simulations @ git+https://github.com/FAIRmat-NFDI/nomad-simulations.git@0856a7a31b37606fc369e2c3f823562945c44ffb",
     "nomad-nmr-schema>=0.1.9",
-    "nomad-file-parser>=0.1.0",
+    "nomad-file-parser @ git+https://github.com/FAIRmat-NFDI/nomad-file-parser.git@f8bee4669e71c3bb1b224abd64739d570e6caf74",
     "pyyaml>=6.0",
     "python-magic-bin; sys_platform == 'win32'",
     "phonopy>=3,<4",
@@ -53,7 +54,7 @@ nomad-sim-parser = "nomad_simulation_parsers.cli:main"
 
 [project.optional-dependencies]
 md = [
-    "nomad-simulations[md] @ git+https://github.com/FAIRmat-NFDI/nomad-simulations.git@develop",
+    "nomad-simulations[md] @ git+https://github.com/FAIRmat-NFDI/nomad-simulations.git@0856a7a31b37606fc369e2c3f823562945c44ffb",
     "MDAnalysis>=2.4.0",
 ]
 dev = ["ruff", "pytest", "structlog", "mypy>=2.3.1", "types-PyYAML"]
