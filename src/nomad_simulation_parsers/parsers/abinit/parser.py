@@ -27,6 +27,7 @@ from nomad_simulations.schema_packages.workflow.geometry_optimization import (
 from nomad_simulations.schema_packages.workflow.single_point import SinglePointMethod
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.legacy import LegacyParserRunner
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
     write_parsed_blocks,
@@ -863,6 +864,10 @@ class AbinitParser(MatchingParser):
         logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] | None = None,
     ):
+        LegacyParserRunner('electronicparsers.abinit.parser.AbinitParser').run(
+            mainfile, archive, logger
+        )
+
         archive_writer = AbinitArchiveWriter()
         archive_writer.write(
             mainfile, archive, as_structured_logger(logger), child_archives

@@ -12,6 +12,7 @@ from nomad_file_parser.mapping_parser import MetainfoParser, TextParser
 from nomad_simulations.schema_packages.general import Program, Simulation
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.legacy import LegacyParserRunner
 from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
@@ -561,6 +562,11 @@ class OctopusParser(MatchingParser):
         logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
+
+        LegacyParserRunner('electronicparsers.octopus.parser.OctopusParser').run(
+            mainfile, archive, logger
+        )
+
         self.archive_writer.write(
             mainfile, archive, as_structured_logger(logger), child_archives
         )

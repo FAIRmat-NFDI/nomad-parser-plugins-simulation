@@ -1,6 +1,5 @@
 import os
 from datetime import datetime
-from importlib import reload
 from typing import Any
 
 import numpy as np
@@ -18,6 +17,7 @@ from nomad_file_parser.mapping_parser import (
 from nomad_simulations.schema_packages.general import Program, Simulation
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.legacy import LegacyParserRunner
 from nomad_simulation_parsers.parsers.utils.general import write_parsed_blocks
 from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import yambo
@@ -362,8 +362,9 @@ class YamboParser(MatchingParser):
         logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
-        # reload schema to load yambo annotations
-        reload(yambo)
+        LegacyParserRunner('electronicparsers.yambo.parser.YamboParser').run(
+            mainfile, archive, logger
+        )
 
         self.archive_writer.write(
             mainfile, archive, as_structured_logger(logger), child_archives

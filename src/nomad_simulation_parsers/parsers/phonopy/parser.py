@@ -19,6 +19,7 @@ from nomad_simulations.schema_packages.outputs import Outputs
 from phonopy.physical_units import get_physical_units
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.legacy import LegacyParserRunner
 from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 
 from .calculator import PhononProperties
@@ -240,6 +241,10 @@ class PhonopyParser(MatchingParser):
         logger: BoundLogger | None = None,
         child_archives: dict[str, EntryArchive] | None = None,
     ) -> None:
+        LegacyParserRunner('workflowparsers.phonopy.parser.PhonopyParser').run(
+            mainfile, archive, logger
+        )
+
         self.archive_writer.write(
             mainfile, archive, as_structured_logger(logger), child_archives
         )
