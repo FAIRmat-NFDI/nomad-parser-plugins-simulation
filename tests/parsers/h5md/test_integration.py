@@ -228,9 +228,16 @@ class TestH5MDArchive(H5MDParserIntegrationSuite):
     def test_particle_identity_is_stored_on_topology_frame_only(self, archive):
         populated = [
             index
-            for index, system in enumerate(archive.data.model_system)
-            if system.particle_states
+            for index, definition in enumerate(
+                archive.data.model_system.system_definitions
+            )
+            if definition.particle_states
         ]
 
         assert populated == [0]
-        assert archive.data.model_system[0].particle_states[100].chemical_symbol == 'H'
+        assert (
+            archive.data.model_system.system_definitions[0]
+            .particle_states[100]
+            .chemical_symbol
+            == 'H'
+        )
