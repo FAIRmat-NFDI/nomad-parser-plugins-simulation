@@ -63,57 +63,86 @@ add_mapping_annotation(
     OUT_KEY,
     (
         'get_topology_value',
-        ['.@'],
+        ['.structure'],
         dict(key='labels_positions.labels', units=''),
     ),
 )
-
-
-# model_system.Representation
 add_mapping_annotation(
-    model_system.Representation.lattice_vectors,
+    model_system.AtomState.m_def,
+    XML_KEY,
+    '.structure.atomic_structure.atomic_positions.atom',
+)
+
+
+# model_system.SystemDefinition
+add_mapping_annotation(
+    model_system.SystemDefinition.periodic_boundary_conditions,
+    OUT_KEY,
+    ('get_periodic_boundary_conditions', ['.structure']),
+)
+add_mapping_annotation(
+    model_system.SystemDefinition.periodic_boundary_conditions,
+    XML_KEY,
+    ('get_periodic_boundary_conditions', ['.structure.atomic_structure.cell']),
+)
+add_mapping_annotation(
+    model_system.SystemDefinition.representative_configuration_index,
+    [OUT_KEY, XML_KEY],
+    '.representative_configuration_index',
+)
+
+
+# model_system.Configuration
+add_mapping_annotation(
+    model_system.Configuration.lattice_vectors,
     OUT_KEY,
     ('get_value', ['.@'], dict(key='simulation_cell')),
 )
 add_mapping_annotation(
-    model_system.Representation.lattice_vectors,
+    model_system.Configuration.lattice_vectors,
     XML_KEY,
-    ('apply_unit', ['.__value'], dict(name='length')),
+    ('apply_unit', ['.atomic_structure.cell.[a1, a2, a3]'], dict(name='length')),
 )
 add_mapping_annotation(
-    model_system.Representation.periodic_boundary_conditions,
-    OUT_KEY,
-    ('get_periodic_boundary_conditions', ['.@']),
-)
-add_mapping_annotation(
-    model_system.Representation.periodic_boundary_conditions,
-    XML_KEY,
-    ('get_periodic_boundary_conditions', ['.atomic_structure.cell']),
-)
-add_mapping_annotation(
-    model_system.Representation.m_def,
-    OUT_KEY,
-    ('get_value', ['.@'], dict(key='simulation_cell')),
-)
-add_mapping_annotation(
-    model_system.Representation.m_def, XML_KEY, '.atomic_structure.cell'
-)
-
-
-# model_system.ModelSystem
-add_mapping_annotation(
-    model_system.ModelSystem.positions,
+    model_system.Configuration.positions,
     OUT_KEY,
     ('get_value', ['.@'], dict(key='labels_positions.positions')),
 )
 add_mapping_annotation(
-    model_system.ModelSystem.positions,
+    model_system.Configuration.positions,
     XML_KEY,
     (
         'apply_unit',
         ['.atomic_structure.atomic_positions.atom[].__value'],
         dict(name='length'),
     ),
+)
+add_mapping_annotation(
+    model_system.Configuration.system_definition_index, OUT_KEY, '`0`'
+)
+add_mapping_annotation(
+    model_system.Configuration.system_definition_index,
+    XML_KEY,
+    '.system_definition_index',
+)
+
+
+# model_system.ModelSystem
+add_mapping_annotation(
+    model_system.ModelSystem.system_definitions,
+    [OUT_KEY, XML_KEY],
+    ('get_system_definitions', ['.@']),
+)
+add_mapping_annotation(
+    model_system.ModelSystem.configurations,
+    [OUT_KEY, XML_KEY],
+    ('get_configurations', ['.@']),
+    cache=True,
+)
+add_mapping_annotation(
+    model_system.ModelSystem.representative_configuration_index,
+    [OUT_KEY, XML_KEY],
+    ('get_representative_configuration_index', ['.@']),
 )
 
 
@@ -133,17 +162,15 @@ add_mapping_annotation(outputs.TotalEnergy.name, XML_KEY, '.name')
 # outputs.Outputs
 add_mapping_annotation(outputs.Outputs.total_energies, OUT_KEY, '.energies')
 add_mapping_annotation(outputs.Outputs.total_energies, XML_KEY, '.total_energy')
+add_mapping_annotation(
+    outputs.Outputs.model_system_ref_index, [OUT_KEY, XML_KEY], '.frame_index'
+)
 
 
 # general.Simulation
 add_mapping_annotation(general.Simulation.program, OUT_KEY, '.header')
 add_mapping_annotation(general.Simulation.program, XML_KEY, '.general_info')
-add_mapping_annotation(
-    general.Simulation.model_system,
-    [OUT_KEY, XML_KEY],
-    ('get_configurations', ['.@']),
-    cache=True,
-)
+add_mapping_annotation(general.Simulation.model_system, [OUT_KEY, XML_KEY], '@')
 add_mapping_annotation(
     general.Simulation.outputs,
     [OUT_KEY, XML_KEY],
