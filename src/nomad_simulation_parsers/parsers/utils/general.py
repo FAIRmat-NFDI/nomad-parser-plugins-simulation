@@ -391,8 +391,9 @@ def resolve_model_system_links(simulation: Any, logger: BoundLogger) -> None:
     of its model system as indices: `Configuration.system_definition_index`,
     `SystemDefinition.representative_configuration_index` and
     `ModelSystem.representative_configuration_index`. Each is resolved into its
-    reference and then cleared. Trajectory outputs without `model_system_ref` are
-    linked to the configuration with the same `step`.
+    reference and then cleared; a negative index counts from the end. Trajectory
+    outputs without `model_system_ref` are linked to the configuration with the same
+    `step`.
 
     A link stays unset when its index is out of range, when the output step matches no
     configuration, or when several configurations share the step. Each of these cases
@@ -405,7 +406,7 @@ def resolve_model_system_links(simulation: Any, logger: BoundLogger) -> None:
 
     def at(sections: list, index: Any) -> Any:
         index = operator.index(index)
-        return sections[index] if 0 <= index < len(sections) else None
+        return sections[index] if -len(sections) <= index < len(sections) else None
 
     def resolve_indices(model_system: Any) -> None:
         out_of_range: set[str] = set()
