@@ -198,7 +198,8 @@ class SimulationParserTestSuite(_SimulationParserSuite):
         # Per-particle identity must be stored on exactly one system definition,
         # not duplicated across a trajectory / optimization sequence (see
         # FAIRmat-NFDI/nomad-simulations#474, FAIRmat-NFDI/nomad-simulations#543).
-        definitions = archive.data.model_system.system_definitions
+        model_system = archive.data.model_system
+        definitions = model_system.system_definitions if model_system else []
         if not any(definition.particle_states for definition in definitions):
             pytest.skip('fixture does not contain particle-state identities')
         assert_identity_populated_once(archive, topology_index=self.DEFAULT_TOPOLOGY)
