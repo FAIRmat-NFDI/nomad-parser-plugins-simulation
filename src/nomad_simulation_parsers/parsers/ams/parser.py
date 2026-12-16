@@ -28,7 +28,7 @@ from structlog.stdlib import BoundLogger
 
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
-    link_outputs_to_model_systems,
+    resolve_model_system_links,
     search_files,
     write_parsed_blocks,
 )
@@ -55,22 +55,82 @@ class MainfileParser(TextParser):
         'M06-L': 'M06-L',
     }
 
-    def get_configurations(self, source: Any = None) -> list[Any]:
+    def get_configurations(
+        self, source: Any = None, with_geometry: bool = False
+    ) -> list[Any]:
+        """The steps of the run, each stamped with the index of its configuration.
+
+        A step with a printed geometry is one configuration, and its outputs state
+        its index. A step without one (e.g. the final single point after a geometry
+        optimization) has no configuration, and its outputs stay unlinked.
+
+        Returns:
+            All steps, or only those with a geometry when `with_geometry` is set;
+            an empty list when there is no step.
+        """
         if source is None:
             return []
-        configurations = source if isinstance(source, list) else [source]
-        for frame_index, configuration in enumerate(configurations):
-            if hasattr(configuration, '__setitem__'):
-                configuration['frame_index'] = frame_index
-        return configurations
+        steps = source if isinstance(source, list) else [source]
+        configurations = []
+        for step in steps:
+            if step.get('labels_positions') is None:
+                continue
+            if hasattr(step, '__setitem__'):
+                step['configuration_index'] = len(configurations)
+            configurations.append(step)
+        return configurations if with_geometry else steps
 
-    def get_topology_labels(self, labels: Any = None, frame_index: int = 0) -> Any:
-        # Particle identity is frame-independent. Keep it on the topology frame
-        # only, while positions and other frame-dependent values remain on every
-        # geometry-optimization or trajectory frame.
-        if frame_index:
+    def get_representative_configuration_index(
+        self,
+        source: Any = None,
+        geometry_optimization: Any = None,
+        molecular_dynamics: Any = None,
+    ) -> int | None:
+        """Index of the representative configuration: the last one for a geometry
+        optimization, the first one for molecular dynamics.
+
+        Returns:
+            The last index for a geometry optimization, 0 for molecular dynamics or
+            a single configuration, and `None` when there is no configuration.
+        """
+        n_configurations = len(self.get_configurations(source, with_geometry=True))
+        if not n_configurations:
             return None
-        return labels
+        if geometry_optimization is not None:
+            return n_configurations - 1
+        if molecular_dynamics is not None or n_configurations == 1:
+            return 0
+        return None
+
+    def get_system_definitions(
+        self,
+        source: Any = None,
+        geometry_optimization: Any = None,
+        molecular_dynamics: Any = None,
+    ) -> list[dict[str, Any]]:
+        """The single system definition of the run, from the atoms and the cell of
+        the first configuration: they do not change during a geometry optimization
+        or molecular dynamics.
+
+        Returns:
+            One definition with the labels, the cell and the index of the
+            representative configuration, or an empty list when there is no
+            configuration.
+        """
+        configurations = self.get_configurations(source, with_geometry=True)
+        if not configurations:
+            return []
+        return [
+            dict(
+                labels_positions=configurations[0].get('labels_positions'),
+                lattice_vectors=configurations[0].get('lattice_vectors'),
+                representative_configuration_index=(
+                    self.get_representative_configuration_index(
+                        source, geometry_optimization, molecular_dynamics
+                    )
+                ),
+            )
+        ]
 
     def get_functional_key(self, source: dict[str, Any]) -> str | None:
         for rung in ('MGGA', 'GGA', 'LDA'):
@@ -342,7 +402,7 @@ class AMSArchiveWriter(ArchiveWriter):
             self.parser.data_object.parse()
 
         self.parser.convert(self.metainfo_parser)
-        link_outputs_to_model_systems(self.archive.data)
+        resolve_model_system_links(self.archive.data, self.logger)
 
         self.archive.workflow2 = self.parser.build_workflow(self.parser.data)
         if hasattr(self.parser.data_object, 'visualize'):
