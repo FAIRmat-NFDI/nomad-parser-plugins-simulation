@@ -13,31 +13,28 @@ from nomad.utils import get_logger
 
 
 def assert_identity_populated_once(archive: EntryArchive, topology_index: int) -> None:
-    """Assert per-particle identity is stored on exactly one (topology) frame.
+    """Assert per-particle identity is stored on exactly one system definition.
 
-    In a multi-frame ``model_system`` sequence -- an MD trajectory or a
-    geometry-optimization step series -- the per-particle identity
-    (``particle_states``) is frame-independent and must be written only on the
-    topology frame, never duplicated per frame. Duplicating it
-    scales the archive and the Elasticsearch index document with
-    ``n_frames x n_particles`` and can push a single entry past the Elasticsearch
-    payload limit, failing the whole upload (FAIRmat-NFDI/nomad-simulations#474).
-
-    Meaningful only for a multi-frame fixture; a single-frame system passes
-    trivially.
+    The per-particle identity (``particle_states``) is shared by all
+    configurations of a trajectory or a geometry-optimization step series and
+    must be written once, on the system definition, never duplicated per
+    configuration. Duplicating it scales the archive and the Elasticsearch index
+    document with ``n_configurations x n_particles`` and can push a single entry
+    past the Elasticsearch payload limit, failing the whole upload
+    (FAIRmat-NFDI/nomad-simulations#474).
     """
-    systems = archive.data.model_system
+    definitions = archive.data.model_system.system_definitions
     populated = [
-        i for i, system in enumerate(systems) if len(system.particle_states) > 0
+        i for i, definition in enumerate(definitions) if definition.particle_states
     ]
     assert len(populated) == 1, (
-        f'`particle_states` populated on {len(populated)}/{len(systems)} '
-        f'`model_system` frames; expected exactly one (topology) frame. '
-        f'Offending frame indices: {populated[:10]}'
+        f'`particle_states` populated on {len(populated)}/{len(definitions)} '
+        f'system definitions; expected exactly one. '
+        f'Offending definition indices: {populated[:10]}'
     )
     assert populated[0] == topology_index, (
-        f'`particle_states` found on frame {populated[0]}, '
-        f'expected the topology frame {topology_index}'
+        f'`particle_states` found on system definition {populated[0]}, '
+        f'expected definition {topology_index}'
     )
 
 
@@ -59,11 +56,12 @@ def assert_approx(actual, expected, **kwargs):
 
 
 def get_representative_system(archive: EntryArchive, *, default_index: int):
-    """Return the representative system from a multi-frame ``model_system``."""
-    return next(
-        (system for system in archive.data.model_system if system.is_representative),
-        archive.data.model_system[default_index],
-    )
+    """Return the representative configuration, or the configuration at
+    ``default_index`` when the parser stated none."""
+    model_system = archive.data.model_system
+    if model_system.representative_configuration is not None:
+        return model_system.representative_configuration
+    return model_system.configurations[default_index]
 
 
 class _SimulationParserSuite:
@@ -140,8 +138,9 @@ class SimulationParserTestSuite(_SimulationParserSuite):
 
     @pytest.mark.integration
     def test_representative_system_is_complete(self, archive):
-        """Representative system must contain positions, lattice vectors, and
-        periodic boundary conditions if required by the parser contract."""
+        """Representative configuration must contain positions, lattice vectors,
+        and (on its system definition) periodic boundary conditions if required by
+        the parser contract."""
         required_sections = self.required_simulation_sections or ()
         if 'model_system' not in required_sections:
             pytest.skip('model-system contract is not required for this parser case')
@@ -149,34 +148,33 @@ class SimulationParserTestSuite(_SimulationParserSuite):
             archive, default_index=self.DEFAULT_REPRESENTATIVE
         )
         assert representative.positions is not None
+        definition = representative.system_definition
+        pbc = definition.periodic_boundary_conditions if definition else None
 
         if self.require_periodic_boundary_conditions:
-            assert representative.periodic_boundary_conditions is not None
+            assert pbc is not None
 
-        if self.require_lattice_vectors or (
-            representative.periodic_boundary_conditions is not None
-            and any(representative.periodic_boundary_conditions)
-        ):
+        if self.require_lattice_vectors or (pbc is not None and any(pbc)):
             assert representative.lattice_vectors is not None
 
     def _test_topology_frame_has_particle_states(self, validator, archive):
         required_sections = self.required_simulation_sections or ()
         if 'model_system' not in required_sections:
             pytest.skip('model-system contract is not required for this parser case')
-        topology = archive.data.model_system[self.DEFAULT_TOPOLOGY]
+        topology = archive.data.model_system.system_definitions[self.DEFAULT_TOPOLOGY]
         assert topology.particle_states
         assert all(validator(state) for state in topology.particle_states)
 
     @pytest.mark.integration
     def test_topology_frame_is_complete(self, archive):
-        """Topology frame must contain per-particle identity."""
+        """Topology system definition must contain per-particle identity."""
         self._test_topology_frame_has_particle_states(
             (lambda state: state.get_label() is not None), archive
         )
 
     def _test_topology_frame_has_numbers(self, archive):
-        """For special parsers/cases where topology frame contain atomic numbers
-        and not labels. Can be used to override the default
+        """For special parsers/cases where the topology definition contains atomic
+        numbers and not labels. Can be used to override the default
         test_topology_frame_is_complete() in subclasses in a consistent way."""
         self._test_topology_frame_has_particle_states(
             (lambda state: state.atomic_number is not None), archive
@@ -184,22 +182,24 @@ class SimulationParserTestSuite(_SimulationParserSuite):
 
     @pytest.mark.integration
     def test_particle_numbers_match(self, archive):
-        """Particle numbers must match between topology and representative frames."""
+        """Particle numbers must match between the representative configuration
+        and its system definition."""
         required_sections = self.required_simulation_sections or ()
         if 'model_system' not in required_sections:
             pytest.skip('model-system contract is not required for this parser case')
-        topology = archive.data.model_system[self.DEFAULT_TOPOLOGY]
         representative = get_representative_system(
             archive, default_index=self.DEFAULT_REPRESENTATIVE
         )
-        assert representative.positions.shape == (len(topology.particle_states), 3)
+        particle_states = representative.system_definition.particle_states
+        assert representative.positions.shape == (len(particle_states), 3)
 
     @pytest.mark.integration
     def test_identity_populated_once(self, archive):
-        # Per-particle identity must be stored on exactly one (topology) frame,
+        # Per-particle identity must be stored on exactly one system definition,
         # not duplicated across a trajectory / optimization sequence (see
         # FAIRmat-NFDI/nomad-simulations#474, FAIRmat-NFDI/nomad-simulations#543).
-        if not any(system.particle_states for system in archive.data.model_system):
+        definitions = archive.data.model_system.system_definitions
+        if not any(definition.particle_states for definition in definitions):
             pytest.skip('fixture does not contain particle-state identities')
         assert_identity_populated_once(archive, topology_index=self.DEFAULT_TOPOLOGY)
 
@@ -210,7 +210,12 @@ class SimulationParserTestSuite(_SimulationParserSuite):
             pytest.skip('model-system contract is not required for this parser case')
         restored = EntryArchive.m_from_dict(archive.m_to_dict())
 
-        assert len(restored.data.model_system) == len(archive.data.model_system)
+        restored_system = restored.data.model_system
+        model_system = archive.data.model_system
+        assert len(restored_system.configurations) == len(model_system.configurations)
+        assert len(restored_system.system_definitions) == len(
+            model_system.system_definitions
+        )
 
 
 class WorkflowTestSuite(_SimulationParserSuite):
@@ -265,13 +270,17 @@ class SimulationParserPipelineTestSuite(_SimulationParserSuite):
     def test_composition_formula(self, normalized_archive):
         if self.composition_formula is None:
             pytest.skip('composition formula contract is not set for this case')
-        topology = normalized_archive.data.model_system[self.DEFAULT_TOPOLOGY]
+        topology = normalized_archive.data.model_system.system_definitions[
+            self.DEFAULT_TOPOLOGY
+        ]
         assert topology.composition_formula == self.composition_formula
 
     @pytest.mark.pipeline
     def test_chemical_formula(self, normalized_archive):
         if self.chemical_formula is None:
             pytest.skip('chemical formula contract is not set for this case')
-        topology = normalized_archive.data.model_system[self.DEFAULT_TOPOLOGY]
+        topology = normalized_archive.data.model_system.system_definitions[
+            self.DEFAULT_TOPOLOGY
+        ]
         assert topology.chemical_formula is not None
         assert topology.chemical_formula.hill == self.chemical_formula
