@@ -118,12 +118,9 @@ add_mapping_annotation(
     ),
 )
 add_mapping_annotation(
-    model_system.Configuration.system_definition_index, OUT_KEY, '.@ && `0`'
-)
-add_mapping_annotation(
     model_system.Configuration.system_definition_index,
-    XML_KEY,
-    '.system_definition_index',
+    [OUT_KEY, XML_KEY],
+    '.@ && `0`',
 )
 
 
@@ -173,10 +170,11 @@ add_mapping_annotation(general.Simulation.program, XML_KEY, '.general_info')
 add_mapping_annotation(general.Simulation.model_system, [OUT_KEY, XML_KEY], '@')
 add_mapping_annotation(
     general.Simulation.outputs,
-    [OUT_KEY, XML_KEY],
+    OUT_KEY,
     ('get_configurations', ['.@']),
     cache=True,
 )
+add_mapping_annotation(general.Simulation.outputs, XML_KEY, ('get_runs', ['.@']))
 
 
 add_mapping_annotation(general.Simulation.m_def, [OUT_KEY, XML_KEY, PWSCF_DOS_KEY], '@')

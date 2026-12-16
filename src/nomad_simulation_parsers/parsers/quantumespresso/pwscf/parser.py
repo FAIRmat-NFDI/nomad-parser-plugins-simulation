@@ -306,48 +306,51 @@ class PWSCFMainfileTextParser(MainfileTextParser):
 
 
 class PWSCFMainfileXMLParser(MainfileXMLParser):
-    def get_configurations(self, source: dict[str, Any]):
-        keys = ['input', 'output']
-        configurations = [source[key] for key in keys if source.get(key) is not None]
-        # The input may list only the symmetry-inequivalent atoms: a configuration
-        # with another atom count than the one before states a new system definition.
-        definition_index, n_atoms = -1, None
-        for index, config in enumerate(configurations):
-            config_n_atoms = config.get('atomic_structure', {}).get('@nat')
-            if index == 0 or config_n_atoms != n_atoms:
-                definition_index, n_atoms = definition_index + 1, config_n_atoms
-            config['frame_index'] = index
-            config['system_definition_index'] = definition_index
-        return configurations
-
-    def get_system_definitions(self, source: dict[str, Any]) -> list[dict[str, Any]]:
-        """Return one system definition per atom count of the configurations.
+    def get_runs(self, source: dict[str, Any]) -> list[dict[str, Any]]:
+        """Return the input and the output block, the sources of the outputs.
 
         Args:
             source: Data of the program run.
 
         Returns:
-            One definition per `system_definition_index` of the configurations, with
-            its first configuration as `structure` and as representative, unless the
-            representative configuration of the run belongs to it.
+            The blocks present; those that are configurations (see
+            `get_configurations`) carry their index as `frame_index`.
         """
-        representative = self.get_representative_configuration_index(source)
-        definitions: list[dict[str, Any]] = []
-        for index, config in enumerate(self.get_configurations(source)):
-            if config['system_definition_index'] == len(definitions):
-                definitions.append(
-                    dict(structure=config, representative_configuration_index=index)
-                )
-            if index == representative:
-                definitions[-1]['representative_configuration_index'] = index
-        return definitions
+        self.get_configurations(source)
+        keys = ['input', 'output']
+        return [source[key] for key in keys if source.get(key) is not None]
+
+    def get_configurations(self, source: dict[str, Any]) -> list[dict[str, Any]]:
+        """Return the input and the output structure as configurations of the one
+        system definition, each stamped with its index as `frame_index`.
+
+        The input may list only the symmetry-inequivalent atoms (fewer than the
+        output); it is then no geometry of the full system and is left out.
+
+        Args:
+            source: Data of the program run.
+
+        Returns:
+            The configurations, an empty list when the run has none.
+        """
+        keys = ['input', 'output']
+        configurations = [source[key] for key in keys if source.get(key) is not None]
+        n_atoms = {
+            config.get('atomic_structure', {}).get('@nat') for config in configurations
+        }
+        if len(n_atoms) > 1:
+            configurations = configurations[1:]
+        for index, config in enumerate(configurations):
+            config['frame_index'] = index
+        return configurations
 
     def get_representative_configuration_index(
         self, source: dict[str, Any]
     ) -> int | None:
         """Return the index of the representative configuration.
 
-        The configurations are the input and the output structure.
+        The configurations are the output structure and, when it lists all atoms,
+        the input structure.
 
         Args:
             source: Data of the program run.

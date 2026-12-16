@@ -84,12 +84,15 @@ class ModelSystemSources:
     def get_configurations(
         self, source: dict[str, Any]
     ) -> dict[str, Any] | list[dict[str, Any]]:
-        # The program run is its only configuration, with the only system definition.
-        # `frame_index` is the position of a configuration, which the output of the
-        # same source links to.
+        # The program run is its only configuration. `frame_index` is the position of
+        # a configuration, which the output of the same source links to.
         source['frame_index'] = 0
-        source['system_definition_index'] = 0
         return source
+
+    def get_runs(self, source: dict[str, Any]) -> dict[str, Any] | list[dict[str, Any]]:
+        """Return the sources of the outputs: the configurations of the run (see
+        `get_configurations`)."""
+        return self.get_configurations(source)
 
     def get_representative_configuration_index(
         self, source: dict[str, Any]
