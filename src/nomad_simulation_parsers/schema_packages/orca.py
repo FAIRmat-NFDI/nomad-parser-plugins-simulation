@@ -23,19 +23,39 @@ add_mapping_annotation(general.Simulation.m_def, OUT_KEY, '@')
 add_mapping_annotation(general.Simulation.program, OUT_KEY, '.@')
 add_mapping_annotation(general.Program.version, OUT_KEY, '.program_version')
 
-add_mapping_annotation(general.Simulation.model_system, OUT_KEY, ('get_atoms', ['.@']))
 add_mapping_annotation(
-    model_system.ModelSystem.is_representative,
-    OUT_KEY,
-    '.is_representative',
+    general.Simulation.model_system, OUT_KEY, ('get_model_system', ['.@'])
 )
-add_mapping_annotation(model_system.ModelSystem.positions, OUT_KEY, '.positions')
-add_mapping_annotation(model_system.ModelSystem.total_charge, OUT_KEY, '.total_charge')
 add_mapping_annotation(
-    model_system.ModelSystem.total_spin_multiplicity,
+    model_system.ModelSystem.system_definitions, OUT_KEY, '.system_definitions'
+)
+add_mapping_annotation(
+    model_system.ModelSystem.configurations, OUT_KEY, '.configurations'
+)
+add_mapping_annotation(
+    model_system.ModelSystem.representative_configuration_index,
+    OUT_KEY,
+    '.representative_configuration_index',
+)
+add_mapping_annotation(
+    model_system.SystemDefinition.representative_configuration_index,
+    OUT_KEY,
+    '.representative_configuration_index',
+)
+add_mapping_annotation(
+    model_system.SystemDefinition.total_charge, OUT_KEY, '.total_charge'
+)
+add_mapping_annotation(
+    model_system.SystemDefinition.total_spin_multiplicity,
     OUT_KEY,
     '.total_spin_multiplicity',
 )
+add_mapping_annotation(
+    model_system.Configuration.system_definition_index,
+    OUT_KEY,
+    '.system_definition_index',
+)
+add_mapping_annotation(model_system.Configuration.positions, OUT_KEY, '.positions')
 add_mapping_annotation(particle_state.AtomState.m_def, OUT_KEY, '.particle_states')
 add_mapping_annotation(
     particle_state.AtomState.chemical_symbol,
@@ -355,7 +375,9 @@ add_mapping_annotation(
 
 add_mapping_annotation(general.Simulation.outputs, OUT_KEY, ('get_outputs', ['.@']))
 
-add_mapping_annotation(outputs.Outputs.model_system_ref, OUT_KEY, '.model_system_ref')
+add_mapping_annotation(
+    outputs.Outputs.model_system_ref_index, OUT_KEY, '.model_system_ref_index'
+)
 
 add_mapping_annotation(outputs.SCFSteps.m_def, OUT_KEY, '.scf_steps')
 add_mapping_annotation(outputs.SCFSteps.energies_total, OUT_KEY, '.energy')

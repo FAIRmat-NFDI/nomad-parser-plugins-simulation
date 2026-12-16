@@ -31,6 +31,7 @@ from nomad_simulations.schema_packages.workflow.general import (
 from structlog.stdlib import BoundLogger
 
 from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
+from nomad_simulation_parsers.parsers.utils.general import resolve_model_system_links
 from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import orca
 
@@ -261,37 +262,39 @@ class OutParser(MappingTextParser):
             return []
         return [self._get_system(point) for point in points]
 
-    def get_atoms(self, src: dict[str, Any]) -> list[dict[str, Any]]:
-        systems = self._get_systems(src)
+    def get_model_system(self, src: dict[str, Any]) -> dict[str, Any] | None:
+        """Return the model system of the single points: one configuration per
+        single point with coordinates, in source order, and one system definition
+        with the atoms of the first of them and the charge and multiplicity of the
+        first single point that states them.
 
+        The last configuration is representative, of the model system and of the
+        definition: the final geometry of a geometry optimization, the only one of a
+        single-point run.
+
+        Returns:
+            The model system, or None when no single point has coordinates.
+        """
+        systems = [system for system in self._get_systems(src) if system[1] is not None]
         if not systems:
-            return []
+            return None
 
-        atoms = [
-            {
-                'is_representative': False,
-                'positions': positions,
-                'particle_states': [{'chemical_symbol': symbol} for symbol in symbols],
-                **spin_mult,
-            }
-            for symbols, positions, spin_mult in systems
-        ]
-
-        # set the last valid structure representative
-        for i in range(len(atoms) - 1, -1, -1):
-            if atoms[i]['particle_states'] and atoms[i]['positions'] is not None:
-                atoms[i]['is_representative'] = True
-                break
-
-        # keep particle states only in the first structure with valid particle states
-        valid_atoms_id = next(
-            (i for i, a in enumerate(atoms) if a['particle_states']), None
-        )
-        if valid_atoms_id is not None:
-            for i in range(valid_atoms_id + 1, len(atoms)):
-                atoms[i]['particle_states'] = None
-
-        return atoms
+        representative_index = len(systems) - 1
+        definition = {
+            'particle_states': [
+                {'chemical_symbol': symbol} for symbol in systems[0][0]
+            ],
+            'representative_configuration_index': representative_index,
+            **next((charge_mult for *_, charge_mult in systems if charge_mult), {}),
+        }
+        return {
+            'system_definitions': [definition],
+            'configurations': [
+                {'positions': positions, 'system_definition_index': 0}
+                for _, positions, _ in systems
+            ],
+            'representative_configuration_index': representative_index,
+        }
 
     @staticmethod
     def _normalize_localization_method(value: Any) -> str | None:
@@ -857,9 +860,19 @@ class OutParser(MappingTextParser):
         if not any(molecular_orbitals) and not any(energies) and not any(scf_steps):
             return []
 
+        # Each single point with coordinates has a configuration (see
+        # `get_model_system`); its outputs state that configuration's index.
+        has_configuration = [
+            positions is not None for _, positions, _ in self._get_systems(src)
+        ]
+        configuration_indices = np.cumsum(has_configuration) - 1
         return [
             {
-                'model_system_ref': f'/data/model_system/{i}',
+                **(
+                    {'model_system_ref_index': int(configuration_indices[i])}
+                    if has_configuration[i]
+                    else {}
+                ),
                 'molecular_orbitals': molecular_orbitals_i,
                 'total_energy': [{'value': energy}] if energy is not None else [],
                 'scf_steps': scf_steps_i,
@@ -995,6 +1008,7 @@ class OrcaArchiveWriter(ArchiveWriter):
 
         try:
             reader.convert(metainfo_parser)
+            resolve_model_system_links(archive.data, self.logger)
             reader.build_workflow(archive, self.logger, metainfo_parser)
         finally:
             metainfo_parser.close()
