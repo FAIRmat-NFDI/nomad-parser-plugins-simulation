@@ -13,25 +13,18 @@ class OctopusParserIntegrationSuite(SimulationParserTestSuite):
     def test_model_system_contract(self, archive):
         simulation = archive.data
 
-        assert len(simulation.model_system) >= 1
-        representative = next(
-            (
-                system
-                for system in simulation.model_system
-                if getattr(system, 'is_representative', False)
-            ),
-            simulation.model_system[0],
-        )
+        assert len(simulation.model_system.configurations) >= 1
+        representative = simulation.model_system.representative_configuration
+        definition = representative.system_definition
 
         assert representative.positions is not None
         assert representative.positions.shape[1] == 3
         assert representative.lattice_vectors is not None
         assert representative.lattice_vectors.shape == (3, 3)
-        assert list(representative.periodic_boundary_conditions) == [True] * 3
-        assert representative.particle_states
+        assert list(definition.periodic_boundary_conditions) == [True] * 3
+        assert definition.particle_states
         assert all(
-            state.chemical_symbol is not None
-            for state in representative.particle_states
+            state.chemical_symbol is not None for state in definition.particle_states
         )
 
     @pytest.mark.integration
@@ -71,8 +64,9 @@ class TestSiScfArchive(OctopusParserIntegrationSuite):
             'LDA_X',
             'LDA_C_PZ_MOD',
         ]
-        system = simulation.model_system[0]
-        assert [state.chemical_symbol for state in system.particle_states] == [
+        system = simulation.model_system.configurations[0]
+        definition = system.system_definition
+        assert [state.chemical_symbol for state in definition.particle_states] == [
             'Si',
             'Si',
             'Si',
@@ -115,10 +109,12 @@ class TestFeSpinpolArchive(OctopusParserIntegrationSuite):
         assert simulation.program.version == 'mimus'
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system.system_definitions[0].particle_states
         ] == ['Fe', 'Fe']
         assert_approx(
-            simulation.model_system[0].lattice_vectors.to('angstrom').magnitude,
+            simulation.model_system.configurations[0]
+            .lattice_vectors.to('angstrom')
+            .magnitude,
             np.eye(3) * 2.87,
         )
 
