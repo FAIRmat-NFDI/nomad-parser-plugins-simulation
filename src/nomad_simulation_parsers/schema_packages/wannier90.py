@@ -53,30 +53,22 @@ add_mapping_annotation(
 # ).update(dict(win=Mapper(mapper=('get_orbitals_state', ['.projection[1]']))))
 
 
-# model_system.Representation
+# model_system.SystemDefinition
 add_mapping_annotation(
-    model_system.Representation.lattice_vectors,
-    WOUT_KEY,
-    ('get_lattice_vectors', ['lattice_vectors']),
-    unit='angstrom',
-)
-add_mapping_annotation(
-    model_system.Representation.periodic_boundary_conditions,
+    model_system.SystemDefinition.periodic_boundary_conditions,
     WOUT_KEY,
     ('get_pbc', ['lattice_vectors']),
 )
-add_mapping_annotation(model_system.Representation.m_def, WOUT_KEY, '.@')
-
-
-# model_system.ModelSystem
-add_mapping_annotation(model_system.ModelSystem.representations, WIN_KEY, '.@')
 add_mapping_annotation(
-    model_system.ModelSystem.sub_systems,
+    model_system.SystemDefinition.representative_configuration_index, WOUT_KEY, '`0`'
+)
+add_mapping_annotation(
+    model_system.SystemDefinition.sub_systems,
     WIN_KEY,
     ('get_projections', ['.projections']),
 )
 add_mapping_annotation(
-    model_system.ModelSystem.branch_label,
+    model_system.SystemDefinition.branch_label,
     WIN_KEY,
     (
         'get_branch_label_indices',
@@ -91,7 +83,7 @@ add_mapping_annotation(
     cache=True,
 )
 add_mapping_annotation(
-    model_system.ModelSystem.particle_indices,
+    model_system.SystemDefinition.particle_indices,
     WIN_KEY,
     (
         'get_branch_label_indices',
@@ -105,13 +97,39 @@ add_mapping_annotation(
     search='indices',
     cache=True,
 )
+
+
+# model_system.Configuration
 add_mapping_annotation(
-    model_system.ModelSystem.positions, WOUT_KEY, '.positions', unit='angstrom'
+    model_system.Configuration.lattice_vectors,
+    WOUT_KEY,
+    ('get_lattice_vectors', ['lattice_vectors']),
+    unit='angstrom',
+)
+add_mapping_annotation(
+    model_system.Configuration.positions, WOUT_KEY, '.positions', unit='angstrom'
+)
+add_mapping_annotation(
+    model_system.Configuration.system_definition_index, WOUT_KEY, '`0`'
+)
+
+
+# model_system.ModelSystem
+# One system definition and one configuration, both from the structure in the
+# output file; the input file adds the projections as subsystems.
+add_mapping_annotation(
+    model_system.ModelSystem.system_definitions, WOUT_KEY, '[structure]'
+)
+add_mapping_annotation(model_system.ModelSystem.system_definitions, WIN_KEY, '[@]')
+add_mapping_annotation(model_system.ModelSystem.configurations, WOUT_KEY, '[structure]')
+add_mapping_annotation(
+    model_system.ModelSystem.representative_configuration_index, WOUT_KEY, '`0`'
 )
 
 
 # model_system.AtomState
 add_mapping_annotation(model_system.AtomState.m_def, WOUT_KEY, '.labels')
+add_mapping_annotation(model_system.AtomState.chemical_symbol, WOUT_KEY, '.@')
 add_mapping_annotation(model_system.AtomState.m_def, WIN_KEY, '.@')
 
 
@@ -232,6 +250,7 @@ add_mapping_annotation(
     outputs.Outputs.crystal_field_splittings, WHR_KEY, ('get_hoppings', ['.@'])
 )
 add_mapping_annotation(outputs.Outputs.electronic_dos, DOS_KEY, ('get_dos', ['.data']))
+add_mapping_annotation(outputs.Outputs.model_system_ref_index, WOUT_KEY, '`0`')
 # TODO(legacy-parity): legacy Wannier90 parser did not populate explicit
 # electronic band-gap sections; keep unmapped for now.
 

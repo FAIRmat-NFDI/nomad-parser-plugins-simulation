@@ -24,6 +24,7 @@ from nomad_simulation_parsers.parsers.utils.archive import (
     require_archive_inputs,
 )
 from nomad_simulation_parsers.parsers.utils.general import (
+    resolve_model_system_links,
     search_files,
     write_parsed_blocks,
 )
@@ -556,6 +557,8 @@ class WannierArchiveWriter(ArchiveWriter):
 
         # parse band files
         self.parse_band()
+
+        resolve_model_system_links(data, self.logger)
 
         self.parse_workflow()
 
