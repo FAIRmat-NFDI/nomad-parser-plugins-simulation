@@ -58,21 +58,23 @@ class TestRIMP2Water(OrcaParserIntegrationSuite):
 
     @pytest.mark.integration
     def test_model_system_and_molecular_orbitals(self, archive):
-        assert len(archive.data.model_system) == 1
-        system = archive.data.model_system[0]
-        assert system.is_representative
-        assert [state.chemical_symbol for state in system.particle_states] == [
+        model_system = archive.data.model_system
+        assert len(model_system.configurations) == 1
+        system = model_system.configurations[0]
+        definition = system.system_definition
+        assert model_system.representative_configuration is system
+        assert [state.chemical_symbol for state in definition.particle_states] == [
             'O',
             'H',
             'H',
         ]
         assert system.positions[0][2].to('angstrom').magnitude == pytest.approx(0.11779)
-        assert system.total_charge == 0
-        assert system.total_spin_multiplicity == 1
+        assert definition.total_charge == 0
+        assert definition.total_spin_multiplicity == 1
 
         assert len(archive.data.outputs) == 1
         output = archive.data.outputs[0]
-        assert output.model_system_ref.m_proxy_value == '/data/model_system/0'
+        assert output.model_system_ref is system
         assert len(output.molecular_orbitals) == 1
 
         molecular_orbitals = output.molecular_orbitals[0]
@@ -99,9 +101,9 @@ class TestCASCIQuantumDots(OrcaParserIntegrationSuite):
     def test_casci_qd_archive_identity(self, archive):
         assert archive.data.program.version == '4.2.1'
 
-        system = archive.data.model_system[0]
-        assert system.total_charge == 0
-        assert system.total_spin_multiplicity == 2
+        definition = archive.data.model_system.system_definitions[0]
+        assert definition.total_charge == 0
+        assert definition.total_spin_multiplicity == 2
 
     @pytest.mark.integration
     def test_multireference_methods_basis_sets_and_relativity(self, archive):
@@ -167,7 +169,7 @@ class CASSCFArchiveSuite(OrcaParserIntegrationSuite):
     @pytest.mark.integration
     def test_casscf_archive_identity(self, archive):
         assert archive.data.program.version == '4.2.1'
-        assert len(archive.data.model_system) == 1
+        assert len(archive.data.model_system.configurations) == 1
         assert archive.data.model_method
 
 
@@ -243,19 +245,23 @@ class OrcaGeometryOptimizationSuite(OrcaParserIntegrationSuite, WorkflowTestSuit
 
         n_single_points = self.n_steps + int(self.is_converged)
 
-        assert len(simulation.model_system) == n_single_points
+        model_system = simulation.model_system
+        configurations = model_system.configurations
+        assert len(configurations) == n_single_points
         assert len(simulation.outputs) == n_single_points
-        assert simulation.model_system[-1].is_representative
-        assert [len(system.particle_states) for system in simulation.model_system] == [
-            self.n_atoms
-        ] + [0] * (n_single_points - 1)
+        assert model_system.representative_configuration is configurations[-1]
+        assert [
+            len(definition.particle_states)
+            for definition in model_system.system_definitions
+        ] == [self.n_atoms]
         assert all(
-            system.positions.shape == (self.n_atoms, 3)
-            for system in simulation.model_system
+            configuration.positions.shape == (self.n_atoms, 3)
+            for configuration in configurations
         )
         assert [
-            output.model_system_ref.m_proxy_value for output in simulation.outputs
-        ] == [f'/data/model_system/{i}' for i in range(n_single_points)]
+            configurations.index(output.model_system_ref)
+            for output in simulation.outputs
+        ] == list(range(n_single_points))
 
     @pytest.mark.integration
     def test_per_step_energy_and_scf_data(self, archive):
