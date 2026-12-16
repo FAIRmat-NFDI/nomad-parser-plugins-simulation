@@ -11,6 +11,7 @@ from nomad_file_parser.mapping_parser import HDF5Parser, MetainfoParser, Path
 from structlog.stdlib import BoundLogger
 
 from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
+from nomad_simulation_parsers.parsers.utils.general import resolve_model_system_links
 from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.parsers.utils.mdparserutils import MDParser
 from nomad_simulation_parsers.schema_packages import h5md
@@ -67,15 +68,43 @@ class H5MDH5Parser(HDF5Parser):
 
         return value
 
-    def get_sub_systems(self, source: dict[str, Any], **kwargs) -> list[dict[str, Any]]:
-        step = source.get('step', None)
-        if step is not None:
-            if step != 0:  # TODO extend to time-dependent bond lists and topologies
-                return []
-            source = self.get_source(self.data, kwargs['path'])
+    def get_sub_systems(self, source: dict[str, Any]) -> list[dict[str, Any]]:
+        """Return the particles groups below a system definition.
 
-        particles_group = source.get('particles_group', {})
+        Args:
+            source: The root of the file for the top system definition, whose groups
+                are under `connectivity`, or the dict of a particles group.
+
+        Returns:
+            The dicts of the particles groups, an empty list when there are none.
+        """
+        particles_group = source.get('connectivity', source).get('particles_group', {})
         return list(particles_group.values())
+
+    def get_n_particles(self, species_labels: Sequence[str] | None) -> int | None:
+        """Return the number of particles, one per species label.
+
+        Returns:
+            The number of labels, or None when there are no labels (e.g. for a
+            particles group).
+        """
+        if species_labels is None:
+            return None
+        return len(species_labels)
+
+    def get_representative_configuration_index(
+        self, steps: Sequence[int] | None
+    ) -> int | None:
+        """Return the index of the representative configuration: the first stored
+        frame, since an H5MD file holds a molecular-dynamics trajectory.
+
+        Returns:
+            0, or None when no frame is stored or `steps` is absent (e.g. for a
+            particles group).
+        """
+        if steps is None or not len(steps):
+            return None
+        return 0
 
     def get_traj_data(self, source: dict[str, Any]) -> list[dict[str, Any]]:
         positions = self.get_source(source, 'position')
@@ -110,12 +139,6 @@ class H5MDH5Parser(HDF5Parser):
             cell_data = self.get_cell_data({'step': step})
             frame_data.update(cell_data)
             traj_data.append(frame_data)
-
-        # Stamp each frame with its index so the identity transformer attaches
-        # `particle_states` to the first (topology) frame only
-        # (FAIRmat-NFDI/nomad-simulations#474).
-        for index, frame in enumerate(traj_data):
-            frame['frame_index'] = index
         return traj_data
 
     def get_step_data(self, data: dict[str, Any], step: int) -> dict[str, Any]:
@@ -132,7 +155,7 @@ class H5MDH5Parser(HDF5Parser):
 
     def get_cell_data(self, source: dict[str, Any]) -> dict[str, Any]:
         step = source.get('step')
-        if not step:
+        if step is None:
             return {}
         particles = self.data.get('particles', {}).get('all')
         if particles is None:
@@ -158,18 +181,15 @@ class H5MDH5Parser(HDF5Parser):
         return system_data
 
     def to_species_labels(
-        self, source: dict[str, Any], particle_type: str, **kwargs
+        self, species_labels: Sequence[str] | None, particle_type: str
     ) -> list[dict[str, Any]]:
-        if source.get('step') is None:
-            return []
-        # Particle identity is frame-independent; attach it (-> `particle_states`)
-        # to the first (topology) frame only (FAIRmat-NFDI/nomad-simulations#474).
-        if source.get('frame_index', 0):
-            return []
+        """Return the particle-state payloads of one particle type from the labels.
 
-        source_data = self.get_source(self.data, kwargs['path'])
-
-        parameters = MDParser.particle_parameters_from_labels(source_data)
+        Returns:
+            The payloads of atoms (`particle_type='atom'`) or of coarse-grained beads,
+            an empty list when there are no labels (e.g. for a particles group).
+        """
+        parameters = MDParser.particle_parameters_from_labels(species_labels)
         payloads = MDParser.particle_states_from_parameters(
             parameters, return_type=dict
         )
@@ -178,25 +198,6 @@ class H5MDH5Parser(HDF5Parser):
             for payload in payloads
             if ('chemical_symbol' in payload) == (particle_type == 'atom')
         ]
-
-    def get_top_system_quantity(
-        self, source: dict[str, Any], **kwargs
-    ) -> list[dict[str, Any]]:
-        if source.get('step') is None:
-            return []
-
-        source_data = self.get_source(self.data, kwargs['path'])
-        if func := kwargs.get('func'):
-            try:
-                source_data = func(source_data)
-            except Exception:
-                self.logger.warning(
-                    'Error applying function to get top level system quantity, '
-                    'will not be populated.'
-                )
-                return []
-
-        return source_data
 
     def get_output_steps(self, source: dict[str, Any]) -> list[dict[str, Any]]:
         output_steps: dict[int, Any] = {}
@@ -532,6 +533,7 @@ class H5MDArchiveWriter(MDParser):
             # assign simulation to archive data
             archive.data = self.simulation_parser.data_object
             archive.workflow2 = self.workflow_parser.data_object
+            resolve_model_system_links(archive.data, self.logger)
         finally:
             # the h5 archive handle is shared across transformer calls; close
             # it exactly once, also when conversion fails

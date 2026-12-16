@@ -130,8 +130,8 @@ add_mapping_annotation(
     HDF5_KEY,
     (
         'to_species_labels',
-        ['.@'],
-        dict(path='particles.all.species_label', particle_type='atom'),
+        ['.particles.all.species_label'],
+        dict(particle_type='atom'),
     ),
 )
 add_mapping_annotation(
@@ -139,8 +139,8 @@ add_mapping_annotation(
     HDF5_KEY,
     (
         'to_species_labels',
-        ['.@'],
-        dict(path='particles.all.species_label', particle_type='bead'),
+        ['.particles.all.species_label'],
+        dict(particle_type='bead'),
     ),
 )
 add_mapping_annotation(particle_state.AtomState.label, HDF5_KEY, '.label')
@@ -150,14 +150,41 @@ add_mapping_annotation(
 add_mapping_annotation(particle_state.CGBeadState.label, HDF5_KEY, '.label')
 add_mapping_annotation(particle_state.CGBeadState.bead_symbol, HDF5_KEY, '.bead_symbol')
 
-### Geometric properties now on ModelSystem directly (handled in get_traj_data)
+### One system definition from the root of the file; one configuration per stored
+### frame (handled in get_traj_data), each stating that system definition
+
+add_mapping_annotation(model_system.ModelSystem.system_definitions, HDF5_KEY, '[@]')
 
 add_mapping_annotation(
-    model_system.ModelSystem.lattice_vectors, HDF5_KEY, '.lattice_vectors'
+    model_system.ModelSystem.configurations,
+    HDF5_KEY,
+    ('get_traj_data', ['particles.all']),
 )
 
 add_mapping_annotation(
-    model_system.ModelSystem.periodic_boundary_conditions, HDF5_KEY, '.boundary'
+    model_system.ModelSystem.representative_configuration_index,
+    HDF5_KEY,
+    ('get_representative_configuration_index', ['.particles.all.position.step']),
+)
+
+add_mapping_annotation(model_system.Configuration.step, HDF5_KEY, '.step')
+
+add_mapping_annotation(
+    model_system.Configuration.system_definition_index, HDF5_KEY, '`0`'
+)
+
+add_mapping_annotation(
+    model_system.Configuration.lattice_vectors, HDF5_KEY, '.lattice_vectors'
+)
+
+add_mapping_annotation(model_system.Configuration.positions, HDF5_KEY, '.positions')
+
+add_mapping_annotation(model_system.Configuration.velocities, HDF5_KEY, '.velocities')
+
+add_mapping_annotation(
+    model_system.SystemDefinition.periodic_boundary_conditions,
+    HDF5_KEY,
+    '.particles.all.box."@boundary"',
 )
 
 
@@ -189,40 +216,48 @@ class ModelSystem(model_system.ModelSystem):
 #     )
 # )
 
-add_mapping_annotation(ModelSystem.n_particles, HDF5_KEY, '.n_particles')
-
+# The root of the file is the source of the top system definition, the dict of each
+# particles group that of a subsystem; paths into the root give nothing for a group.
 add_mapping_annotation(
-    ModelSystem.bond_list,
+    model_system.SystemDefinition.n_particles,
     HDF5_KEY,
-    ('get_top_system_quantity', ['.@'], dict(path='connectivity.bonds')),
+    ('get_n_particles', ['.particles.all.species_label']),
 )
 
 add_mapping_annotation(
-    ModelSystem.dimensionality,
-    HDF5_KEY,
-    ('get_top_system_quantity', ['.@'], dict(path='particles.all.box.@dimension')),
+    model_system.SystemDefinition.bond_list, HDF5_KEY, '.connectivity.bonds'
 )
-
-add_mapping_annotation(ModelSystem.positions, HDF5_KEY, '.positions')
-
-add_mapping_annotation(ModelSystem.velocities, HDF5_KEY, '.velocities')
 
 add_mapping_annotation(
-    ModelSystem.sub_systems,
+    model_system.SystemDefinition.dimensionality,
     HDF5_KEY,
-    ('get_sub_systems', ['.@'], dict(path='connectivity')),
+    '.particles.all.box."@dimension"',
 )
 
-add_mapping_annotation(ModelSystem.name, HDF5_KEY, '.label')
+add_mapping_annotation(
+    model_system.SystemDefinition.representative_configuration_index,
+    HDF5_KEY,
+    ('get_representative_configuration_index', ['.particles.all.position.step']),
+)
 
-add_mapping_annotation(ModelSystem.composition_formula, HDF5_KEY, '.formula')
+add_mapping_annotation(
+    model_system.SystemDefinition.sub_systems, HDF5_KEY, ('get_sub_systems', ['.@'])
+)
 
-add_mapping_annotation(ModelSystem.particle_indices, HDF5_KEY, '.indices')
+add_mapping_annotation(model_system.SystemDefinition.name, HDF5_KEY, '.label')
 
-add_mapping_annotation(ModelSystem.branch_label, HDF5_KEY, '.type')
+add_mapping_annotation(
+    model_system.SystemDefinition.composition_formula, HDF5_KEY, '.formula'
+)
+
+add_mapping_annotation(
+    model_system.SystemDefinition.particle_indices, HDF5_KEY, '.indices'
+)
+
+add_mapping_annotation(model_system.SystemDefinition.branch_label, HDF5_KEY, '.type')
 
 # TODO add function to filter out valid Enums
-# add_mapping_annotations(ModelSystem.type, HDF5_KEY, '.type')
+# add_mapping_annotations(model_system.SystemDefinition.type, HDF5_KEY, '.type')
 
 
 ### SUBSECTIONS
@@ -494,16 +529,14 @@ class Simulation(general.Simulation):
 
     add_mapping_annotation(x_h5md_creator, HDF5_KEY, 'h5md.creator')
 
-    model_system = SubSection(sub_section=ModelSystem.m_def, repeats=True)
+    model_system = SubSection(sub_section=ModelSystem.m_def)
 
 
 add_mapping_annotation(Simulation.m_def, HDF5_KEY, '@')
 
 add_mapping_annotation(Simulation.program, HDF5_KEY, 'h5md.program')
 
-add_mapping_annotation(
-    Simulation.model_system, HDF5_KEY, ('get_traj_data', ['particles.all'])
-)
+add_mapping_annotation(Simulation.model_system, HDF5_KEY, '@')
 
 
 # WORKFLOW --> archive.workflow2
