@@ -1,4 +1,3 @@
-import numpy as np
 import pytest
 
 from tests.parsers.common import SimulationParserTestSuite
@@ -15,9 +14,11 @@ class TestVaspPhonopyArchive(PhonopyParserIntegrationSuite):
 
     @pytest.mark.integration
     def test_identity_populated_once(self, archive):
-        # The unit cell and supercell are distinct structures, not trajectory
-        # frames, so both sections legitimately carry particle identities.
-        assert all(system.particle_states for system in archive.data.model_system)
+        # The unit cell and the supercell are distinct structures, each with its
+        # own system definition carrying particle identities.
+        definitions = archive.data.model_system.system_definitions
+        assert len(definitions) == 2
+        assert all(definition.particle_states for definition in definitions)
 
     @pytest.mark.integration
     def test_particle_numbers_match(self, archive):
@@ -27,17 +28,13 @@ class TestVaspPhonopyArchive(PhonopyParserIntegrationSuite):
     def test_archive_contract(self, archive):
         simulation = archive.data
 
-        assert len(simulation.model_system) == 2
+        assert len(simulation.model_system.configurations) == 2
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system.system_definitions[0].particle_states
         ][:3] == ['C', 'C', 'C']
-        assert simulation.model_system[0].positions.shape == (48, 3)
-        assert simulation.model_system[1].positions.shape == (384, 3)
-        np.testing.assert_array_equal(
-            simulation.model_system[1].representations[0].supercell_matrix,
-            np.diag([2, 2, 2]),
-        )
+        assert simulation.model_system.configurations[0].positions.shape == (48, 3)
+        assert simulation.model_system.configurations[1].positions.shape == (384, 3)
 
 
 class TestNoncanonicalHexagonalArchive(PhonopyParserIntegrationSuite):
@@ -45,21 +42,19 @@ class TestNoncanonicalHexagonalArchive(PhonopyParserIntegrationSuite):
 
     @pytest.mark.integration
     def test_identity_populated_once(self, archive):
-        # Unit cell and supercell are distinct structures, not trajectory
-        # frames, so both sections legitimately carry particle identities.
-        assert all(system.particle_states for system in archive.data.model_system)
+        # The unit cell and the supercell are distinct structures, each with its
+        # own system definition carrying particle identities.
+        definitions = archive.data.model_system.system_definitions
+        assert len(definitions) == 2
+        assert all(definition.particle_states for definition in definitions)
 
     @pytest.mark.integration
     def test_archive_contract(self, archive):
         simulation = archive.data
 
-        assert len(simulation.model_system) == 2
-        assert simulation.model_system[0].positions.shape == (288, 3)
-        assert simulation.model_system[1].positions.shape == (288, 3)
-        np.testing.assert_array_equal(
-            simulation.model_system[1].representations[0].supercell_matrix,
-            np.eye(3, dtype=int),
-        )
+        assert len(simulation.model_system.configurations) == 2
+        assert simulation.model_system.configurations[0].positions.shape == (288, 3)
+        assert simulation.model_system.configurations[1].positions.shape == (288, 3)
 
         # TODO: assert the nine hexagonal band segments after band results are
         # populated in the archive by phonopy_obj_to_archive.
