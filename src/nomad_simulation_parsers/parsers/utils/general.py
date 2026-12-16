@@ -1,6 +1,7 @@
 import ast
 import functools
 import inspect
+import operator
 import os
 import re
 import textwrap
@@ -15,6 +16,7 @@ from nomad.datamodel.context import ServerContext
 from nomad.datamodel.datamodel import EntryMetadata
 from nomad.utils import get_logger
 from nomad_file_parser.text_parser import TextParser
+from nomad_simulations.schema_packages.outputs import TrajectoryOutputs
 from structlog.stdlib import BoundLogger
 
 # Compatibility with NOMAD versions without parsed-block metadata.
@@ -380,6 +382,95 @@ def link_outputs_to_model_systems(simulation) -> None:
                 output.model_system_ref = model_systems[index]
             elif len(model_systems) > 0:
                 output.model_system_ref = model_systems[-1]
+
+
+def resolve_model_system_links(simulation: Any, logger: BoundLogger) -> None:
+    """Turn the link statements of a parsed simulation into references.
+
+    Run once after the mapping and before normalization. The parser states the links
+    of its model system as indices: `Configuration.system_definition_index`,
+    `SystemDefinition.representative_configuration_index` and
+    `ModelSystem.representative_configuration_index`. Each is resolved into its
+    reference and then cleared. Trajectory outputs without `model_system_ref` are
+    linked to the configuration with the same `step`.
+
+    A link stays unset when its index is out of range, when the output step matches no
+    configuration, or when several configurations share the step. Each of these cases
+    logs one warning per entry.
+
+    Args:
+        simulation: The `Simulation` section holding `model_system` and `outputs`.
+        logger: Logger for the warnings.
+    """
+
+    def at(sections: list, index: Any) -> Any:
+        index = operator.index(index)
+        return sections[index] if 0 <= index < len(sections) else None
+
+    def resolve_indices(model_system: Any) -> None:
+        out_of_range: set[str] = set()
+        for configuration in model_system.configurations:
+            if configuration.system_definition_index is None:
+                continue
+            definition = at(
+                model_system.system_definitions, configuration.system_definition_index
+            )
+            if definition is None:
+                out_of_range.add('Configuration.system_definition_index')
+            configuration.system_definition = definition
+            configuration.system_definition_index = None
+        for section in [*model_system.system_definitions, model_system]:
+            if section.representative_configuration_index is None:
+                continue
+            representative = at(
+                model_system.configurations, section.representative_configuration_index
+            )
+            if representative is None:
+                out_of_range.add(
+                    f'{section.m_def.name}.representative_configuration_index'
+                )
+            section.representative_configuration = representative
+            section.representative_configuration_index = None
+        if out_of_range:
+            logger.warning(
+                'Link index out of range, left unset: %s', sorted(out_of_range)
+            )
+
+    def link_outputs_by_step(configurations: list, outputs: list) -> None:
+        by_step: dict[int, Any] = {}
+        shared_steps: set[int] = set()
+        for configuration in configurations:
+            if configuration.step is None:
+                continue
+            if configuration.step in by_step:
+                shared_steps.add(configuration.step)
+            by_step[configuration.step] = configuration
+        unmatched = 0
+        for output in outputs:
+            if not isinstance(output, TrajectoryOutputs):
+                continue
+            if output.model_system_ref is not None or output.step is None:
+                continue
+            if output.step in shared_steps or output.step not in by_step:
+                unmatched += 1
+                continue
+            output.model_system_ref = by_step[output.step]
+        if shared_steps:
+            logger.warning(
+                'Several configurations share a step; outputs at it stay unlinked: %s',
+                sorted(int(step) for step in shared_steps),
+            )
+        if unmatched:
+            logger.warning(
+                '%s trajectory outputs match no configuration by step and stay '
+                'unlinked',
+                unmatched,
+            )
+
+    if simulation.model_system is None:
+        return
+    resolve_indices(simulation.model_system)
+    link_outputs_by_step(simulation.model_system.configurations, simulation.outputs)
 
 
 def calculate_band_gap_from_occupations(

@@ -20,6 +20,7 @@ from nomad_simulations.schema_packages.workflow.molecular_dynamics import (
 )
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.general import resolve_model_system_links
 from nomad_simulation_parsers.parsers.utils.mdparserutils import MDParser
 from nomad_simulation_parsers.schema_packages import gromacs
 
@@ -37,11 +38,9 @@ class GromacsMetainfoParser(MetainfoParser):
 
 
 class GromacsThermodynamicsParser(MappingParser):
-    _trajectory_steps: list[int]
     _thermodynamic_steps: list[int]
 
     def __init__(self, **kwargs: Any) -> None:
-        self._trajectory_steps: list[int] = []
         self._thermodynamic_steps: list[int] = []
         super().__init__(**kwargs)
 
@@ -95,10 +94,6 @@ class GromacsThermodynamicsParser(MappingParser):
                         data['temperatures'] = [{'value': val_n, 'name': 'Temperature'}]
                     else:
                         data[key] = val_n
-            if step in self._trajectory_steps:
-                data['system_ref'] = (
-                    f'/data/model_system/{self._trajectory_steps.index(step)}'
-                )
             outputs.append(data)
         return outputs
 
@@ -120,10 +115,7 @@ class GromacsThermodynamicsParser(MappingParser):
 
 
 class GromacsLogParser(TextParser, GromacsThermodynamicsParser):
-    _trajectory_steps_sampled: list[int]
-
     def __init__(self, **kwargs: Any) -> None:
-        self._trajectory_steps_sampled: list[int] = []
         self._FREE_ENERGY_CALC_TYPE_MAP = {
             'yes': 'alchemical',
             'slow-growth': 'alchemical',
@@ -182,11 +174,11 @@ class GromacsLogParser(TextParser, GromacsThermodynamicsParser):
             result = str(source).lstrip('VERSION').strip() or None
         return result
 
-    def get_configurations(self):
+    def get_model_system(self) -> dict[str, Any]:
         pbc = [
             k in self.data.get('input_parameters', {}).get('pbc', 'xyz') for k in 'xyz'
         ]
-        return [dict(pbc=pbc) for _ in self._trajectory_steps_sampled]
+        return dict(system_definitions=[dict(pbc=pbc)])
 
     def get_outputs(self, source: dict[str, Any] | None = None) -> list[dict[str, Any]]:
         if source is not None:
@@ -652,66 +644,24 @@ class GromacsXVGParser(TextParser):
 class GromacsMDAnalysisParser(MappingParser):
     aux_files: list[str]
     mdanalysis_parser: GromacsMDAnalysisFileParser | None
-    _trajectory_steps_sampled: list[int]
-    _trajectory_steps: list[int]
+    _frame_indices: list[int]
     _thermodynamic_steps: list[int]
-    _subsystems_hierarchy: list[dict[str, Any]]
+    _representative_is_last: bool
 
     def __init__(self, **kwargs: Any) -> None:
         self.aux_files: list[str] = []
         self.mdanalysis_parser = None
-        self._trajectory_steps_sampled: list[int] = []
-        self._trajectory_steps: list[int] = []
+        self._frame_indices: list[int] = []
         self._thermodynamic_steps: list[int] = []
-        self._subsystems_hierarchy: list[dict[str, Any]] = []
-        self._hierarchy_returned: bool = False
+        self._representative_is_last: bool = False
         self._particle_state_payloads: list[dict[str, Any]] | None = None
         super().__init__(**kwargs)
 
     def to_dict(self, **kwargs) -> dict[str | int, Any]:
         if self.data_object is not None:
             self.data_object.parse()
-            result = self.data_object._results
-
-            # Build complete nested subsystem structure and store as parser attribute
-            # get_subsystems_from_dict will access this to extract system hierarchy
-            self._subsystems_hierarchy = self.get_sub_systems()
-            self._hierarchy_returned = False
-
-            return result
+            return self.data_object._results
         return {}
-
-    def get_subsystems_from_dict(
-        self, source: dict[str, Any], **kwargs
-    ) -> list[dict[str, Any]]:
-        """
-        Extract subsystems from source dict.
-
-        Called by MappingParser for both top-level and nested ModelSystems.
-        For the first top-level call (representative frame), returns the full
-        hierarchy from self._subsystems_hierarchy. Subsequent top-level calls
-        (other trajectory frames) return empty — topology is frame-independent.
-        For nested calls, returns 'sub_systems' from the source dict directly.
-
-        Args:
-            source: Source dictionary containing subsystem data
-            **kwargs: Additional arguments (unused)
-
-        Returns:
-            List of subsystem dicts from this level
-        """
-        # Root call: first frame gets the full hierarchy; others get nothing.
-        # The check 'n_particles' in source distinguishes a top-level
-        # configuration dict (produced by get_configurations) from a nested
-        # subsystem dict.
-        if 'n_particles' in source and 'sub_systems' not in source:
-            if self._subsystems_hierarchy and not self._hierarchy_returned:
-                self._hierarchy_returned = True
-                return self._subsystems_hierarchy
-            return []
-
-        # Nested call: propagate already-built sub_systems from the hierarchy dict.
-        return source.get('sub_systems', []) if isinstance(source, dict) else []
 
     def from_dict(self, dct: dict[str, Any]):
         raise NotImplementedError
@@ -842,14 +792,20 @@ class GromacsMDAnalysisParser(MappingParser):
         return list(seen.values())
 
     def get_outputs(self) -> list[dict[str, Any]]:
-        outputs = []
-        for step in self._thermodynamic_steps:
-            if step not in self._trajectory_steps:
-                continue
-            n = self._trajectory_steps.index(step)
-            data = dict(forces=self.data_object.get_forces(n))
-            outputs.append(data)
-        return outputs
+        """Return the forces of the stored frames, one entry per thermodynamic step.
+
+        The entries align by position with the outputs of the log and energy files,
+        which are one per thermodynamic step. A step without a stored frame gets an
+        empty entry.
+        """
+        forces = {}
+        for n in self._frame_indices:
+            step = self.data_object.get_frame_data(n)['step']
+            forces[step] = self.data_object.get_forces(n)
+        return [
+            dict(forces=forces[step]) if step in forces else {}
+            for step in self._thermodynamic_steps
+        ]
 
     def get_bond_list(self) -> np.ndarray | None:
         """
@@ -879,33 +835,49 @@ class GromacsMDAnalysisParser(MappingParser):
 
         return result
 
-    def get_configurations(self) -> list[dict[str, Any]]:
-        # Labels, n_particles and bond_list are frame-independent; compute once.
-        labels = self.get_particle_parameters()
-        n_particles = self.data_object.get_n_atoms(0)
+    def get_model_system(self) -> dict[str, Any]:
+        """Return the model system: one system definition and one configuration per
+        stored trajectory frame, numbered by the step the trajectory file records.
+
+        The topology (particle identity, bonds and the subsystem hierarchy) does not
+        change along a GROMACS trajectory, so it is stored once, in the single system
+        definition; the configurations carry the per-frame positions, velocities and
+        cell. Every configuration states index 0 as its system definition. The
+        representative configuration is the first one of a molecular-dynamics run and
+        the last one of a geometry optimization; without configurations none is stated.
+        """
+        definition: dict[str, Any] = dict(
+            n_particles=self.data_object.get_n_atoms(0),
+            labels=self.get_particle_parameters(),
+            sub_systems=self.get_sub_systems(),
+        )
         bond_list = self.get_bond_list()
+        if bond_list is not None:
+            definition['bond_list'] = bond_list
 
         configurations = []
-        for n, _ in enumerate(self._trajectory_steps_sampled):
+        for n in self._frame_indices:
             # get_frame_data performs a single trajectory seek for all per-frame data.
             frame_data = self.data_object.get_frame_data(n)
-            config = dict(
-                n_particles=n_particles,
-                positions=frame_data['positions'],
-                velocities=frame_data['velocities'],
-                lattice_vectors=frame_data['lattice_vectors'],
+            configurations.append(
+                dict(
+                    step=frame_data['step'],
+                    system_definition_index=0,
+                    positions=frame_data['positions'],
+                    velocities=frame_data['velocities'],
+                    lattice_vectors=frame_data['lattice_vectors'],
+                )
             )
-            # Particle identity and bonds are frame-independent, so attach them only to
-            # the first (topology) frame; later frames carry positions/cell/velocities
-            # only. This avoids storing `n_particles` identity records per frame, which
-            # bloats the archive and the Elasticsearch index doc
-            # (FAIRmat-NFDI/nomad-simulations#474).
-            if n == 0:
-                config['labels'] = labels
-                if bond_list is not None:
-                    config['bond_list'] = bond_list
-            configurations.append(config)
-        return configurations
+        model_system: dict[str, Any] = dict(
+            system_definitions=[definition], configurations=configurations
+        )
+        if configurations:
+            representative = (
+                len(configurations) - 1 if self._representative_is_last else 0
+            )
+            definition['representative_configuration_index'] = representative
+            model_system['representative_configuration_index'] = representative
+        return model_system
 
     def get_force_field_contributions(self) -> list[dict[str, Any]]:
         """
@@ -1009,6 +981,8 @@ class GromacsMDAnalysisParser(MappingParser):
 
 
 class GromacsArchiveWriter(MDParser):
+    _GEOMETRY_OPTIMIZATION_INTEGRATORS = ('l-bfgs', 'cg', 'steep')
+
     def __init__(self, **kwargs):
         self._simulation_parser = GromacsMetainfoParser()
         self._simulation_parser.max_nested_level = 10
@@ -1096,7 +1070,7 @@ class GromacsArchiveWriter(MDParser):
     def _parse_workflow_section(self):
         integrator = self.input_parameters.get('integrator', 'md').lower()
         workflow2 = None
-        if integrator in ['l-bfgs', 'cg', 'steep']:
+        if integrator in self._GEOMETRY_OPTIMIZATION_INTEGRATORS:
             workflow2 = GeometryOptimization()
         else:
             workflow2 = MolecularDynamics()
@@ -1165,6 +1139,8 @@ class GromacsArchiveWriter(MDParser):
             self._mdanalysis_parser.convert(self._simulation_parser)
             self._simulation_parser.data_object = self.archive.data
 
+        resolve_model_system_links(self.archive.data, self.logger)
+
     def write_to_archive(self):
         self._simulation_parser.logger = self.logger
         self._log_parser.logger = self.logger
@@ -1224,14 +1200,16 @@ class GromacsArchiveWriter(MDParser):
         ]
 
         # pass sampled steps to parsers
-        self._log_parser._trajectory_steps_sampled = self.trajectory_steps
-        self._log_parser._trajectory_steps = traj_steps
         self._log_parser._thermodynamic_steps = self.thermodynamics_steps
-        self._mdanalysis_parser._trajectory_steps_sampled = self.trajectory_steps
-        self._mdanalysis_parser._trajectory_steps = traj_steps
+        self._mdanalysis_parser._frame_indices = [
+            n for n in range(n_frames) if n % self.archive_sampling_rate == 0
+        ]
+        self._mdanalysis_parser._representative_is_last = (
+            self.input_parameters.get('integrator', 'md').lower()
+            in self._GEOMETRY_OPTIMIZATION_INTEGRATORS
+        )
         self._mdanalysis_parser._thermodynamic_steps = self.thermodynamics_steps
         self._edr_parser._thermodynamic_steps = self.thermodynamics_steps
-        self._edr_parser._trajectory_steps = traj_steps
 
         self._parse_data_section()
 

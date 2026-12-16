@@ -516,15 +516,20 @@ class MDAnalysisParser(FileParser):
 
     def get_frame_data(self, frame_index) -> dict:
         """
-        Returns positions, velocities and lattice_vectors for frame_index in a single
-        trajectory seek. Callers that need all three quantities should prefer this over
-        calling get_positions/get_velocities/get_lattice_vectors individually.
+        Returns positions, velocities, lattice_vectors and the source step for
+        frame_index in a single trajectory seek. Callers that need several of these
+        should prefer this over calling get_positions/get_velocities/get_lattice_vectors
+        individually. The step is the one the trajectory file stores for the frame, or
+        None if the format stores none.
         """
         frame = self.get_frame(frame_index)
         if frame is None:
-            return dict(positions=None, velocities=None, lattice_vectors=None)
+            return dict(
+                positions=None, velocities=None, lattice_vectors=None, step=None
+            )
         lv = frame.triclinic_dimensions
         return dict(
+            step=frame.data.get('step'),
             positions=frame.positions * ureg.angstrom if frame.has_positions else None,
             velocities=(
                 frame.velocities * ureg.angstrom / ureg.ps
