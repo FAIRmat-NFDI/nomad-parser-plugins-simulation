@@ -4,6 +4,8 @@ from typing import Any
 
 from nomad.utils import get_logger
 
+from nomad_simulation_parsers.parsers.utils.general import as_list
+
 LOGGER = get_logger(__name__)
 
 VASP_TAG_TO_FUNCTIONAL = {
@@ -137,3 +139,42 @@ def _mapped_functional(tag: str, source: str) -> str | None:
             'unmapped VASP %s tag %s; leaving functional_key unset', source, tag
         )
     return name
+
+
+def outputs_with_configuration_index(calculations: Any) -> list[dict[str, Any]]:
+    """Return the ionic steps as outputs, each stating the configuration it was
+    computed for: the configuration mapped from the same step, at the same index.
+
+    Returns:
+        A shallow copy of each step with `model_system_ref_index` added; an empty
+        list without steps.
+    """
+    return [
+        {**calculation, 'model_system_ref_index': index}
+        for index, calculation in enumerate(as_list(calculations))
+    ]
+
+
+def representative_configuration_index(
+    ibrion: int | None, calculations: Any
+) -> int | None:
+    """Return the index of the representative configuration among the ionic steps:
+    the only one when there is one; otherwise the first for molecular dynamics
+    (`IBRION` 0) and the last for a relaxation (`IBRION` 1, 2 or 3).
+
+    Returns:
+        - The index by the rule above.
+        - `None` without ionic steps.
+        - `None` for several steps when `IBRION` is absent or names another run type
+          (e.g. finite differences, 5 to 8); no warning is logged.
+    """
+    n_configurations = len(as_list(calculations))
+    if n_configurations == 1:
+        return 0
+    if not n_configurations:
+        return None
+    if ibrion == 0:
+        return 0
+    if ibrion in (1, 2, 3):
+        return n_configurations - 1
+    return None
