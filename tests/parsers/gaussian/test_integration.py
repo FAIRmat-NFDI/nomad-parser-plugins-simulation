@@ -18,13 +18,14 @@ class TestAlSCFArchive(GaussianParserIntegrationSuite):
         assert len(simulation.model_method) == 1
         assert simulation.model_method[0].m_def.name == 'DFT'
         assert simulation.model_method[0].xc.functional_key == 'B3LYP'
-        assert len(simulation.model_system) == 1
-        system = simulation.model_system[0]
+        assert len(simulation.model_system.configurations) == 1
+        system = simulation.model_system.configurations[0]
+        definition = system.system_definition
         assert system.positions.shape == (1, 3)
         assert_approx(system.positions.to('angstrom').magnitude, [[0.0, 0.0, 0.0]])
         assert system.lattice_vectors is None
-        assert system.particle_states[0].atomic_number == 13
-        assert system.particle_states[0].chemical_symbol == 'Al'
+        assert definition.particle_states[0].atomic_number == 13
+        assert definition.particle_states[0].chemical_symbol == 'Al'
         assert len(simulation.outputs) == 1
         assert simulation.outputs[0].total_energies[0].value.to(
             'hartree'
@@ -42,9 +43,10 @@ class TestAlMultistepArchive(GaussianParserIntegrationSuite):
         assert all(
             method.xc.functional_key == 'PBEPBE' for method in simulation.model_method
         )
-        assert len(simulation.model_system) == 7
+        assert len(simulation.model_system.configurations) == 7
         assert len(simulation.outputs) == 6
-        system = simulation.model_system[0]
+        system = simulation.model_system.configurations[0]
+        definition = system.system_definition
         assert system.positions.shape == (2, 3)
         assert_approx(
             system.positions.to('angstrom').magnitude,
@@ -53,9 +55,9 @@ class TestAlMultistepArchive(GaussianParserIntegrationSuite):
         assert system.lattice_vectors is None
         assert [
             (state.atomic_number, state.chemical_symbol)
-            for state in system.particle_states
+            for state in definition.particle_states
         ] == [(13, 'Al'), (13, 'Al')]
-        assert all(not frame.particle_states for frame in simulation.model_system[1:])
+        assert len(simulation.model_system.system_definitions) == 1
         assert simulation.outputs[4].total_energies[0].value.to(
             'hartree'
         ).magnitude == approx(-484.282281400868)
@@ -73,9 +75,10 @@ class TestCHOFrequencyArchive(GaussianParserIntegrationSuite):
         assert all(
             method.xc.functional_key == 'SVWN' for method in simulation.model_method
         )
-        assert len(simulation.model_system) == 25
+        assert len(simulation.model_system.configurations) == 25
         assert len(simulation.outputs) == 24
-        system = simulation.model_system[0]
+        system = simulation.model_system.configurations[0]
+        definition = system.system_definition
         assert system.positions.shape == (13, 3)
         assert_approx(
             system.positions.to('angstrom').magnitude[[0, -1]],
@@ -84,14 +87,14 @@ class TestCHOFrequencyArchive(GaussianParserIntegrationSuite):
         assert system.lattice_vectors is None
         assert [
             (state.atomic_number, state.chemical_symbol)
-            for state in system.particle_states[:4]
+            for state in definition.particle_states[:4]
         ] == [
             (1, 'H'),
             (7, 'N'),
             (8, 'O'),
             (8, 'O'),
         ]
-        assert all(not frame.particle_states for frame in simulation.model_system[1:])
+        assert len(simulation.model_system.system_definitions) == 1
         assert simulation.outputs[-1].total_energies[0].value.to(
             'hartree'
         ).magnitude == approx(-322.091639810912)
@@ -107,11 +110,12 @@ class TestNOMPArchive(GaussianParserIntegrationSuite):
 
         assert simulation.program.version.startswith('09 EM64L-G09RevD.01')
         assert len(simulation.model_method) == 0
-        assert len(simulation.model_system) == 1
-        system = simulation.model_system[0]
+        assert len(simulation.model_system.configurations) == 1
+        system = simulation.model_system.configurations[0]
+        definition = system.system_definition
         assert [
             (state.atomic_number, state.chemical_symbol)
-            for state in system.particle_states
+            for state in definition.particle_states
         ] == [(7, 'N'), (7, 'N'), (8, 'O'), (8, 'O')]
         assert system.positions.shape == (4, 3)
         assert_approx(
