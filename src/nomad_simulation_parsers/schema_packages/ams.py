@@ -76,7 +76,7 @@ add_mapping_annotation(
 
 # model_system.Configuration
 add_mapping_annotation(
-    model_system.Configuration.system_definition_index, OUT_KEY, '`0`'
+    model_system.Configuration.system_definition_index, OUT_KEY, '.@ && `0`'
 )
 add_mapping_annotation(model_system.Configuration.step, OUT_KEY, '.step')
 add_mapping_annotation(

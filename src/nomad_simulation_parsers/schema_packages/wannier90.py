@@ -60,7 +60,9 @@ add_mapping_annotation(
     ('get_pbc', ['lattice_vectors']),
 )
 add_mapping_annotation(
-    model_system.SystemDefinition.representative_configuration_index, WOUT_KEY, '`0`'
+    model_system.SystemDefinition.representative_configuration_index,
+    WOUT_KEY,
+    '.@ && `0`',
 )
 add_mapping_annotation(
     model_system.SystemDefinition.sub_systems,
@@ -110,7 +112,7 @@ add_mapping_annotation(
     model_system.Configuration.positions, WOUT_KEY, '.positions', unit='angstrom'
 )
 add_mapping_annotation(
-    model_system.Configuration.system_definition_index, WOUT_KEY, '`0`'
+    model_system.Configuration.system_definition_index, WOUT_KEY, '.@ && `0`'
 )
 
 
@@ -123,7 +125,7 @@ add_mapping_annotation(
 add_mapping_annotation(model_system.ModelSystem.system_definitions, WIN_KEY, '[@]')
 add_mapping_annotation(model_system.ModelSystem.configurations, WOUT_KEY, '[structure]')
 add_mapping_annotation(
-    model_system.ModelSystem.representative_configuration_index, WOUT_KEY, '`0`'
+    model_system.ModelSystem.representative_configuration_index, WOUT_KEY, '.@ && `0`'
 )
 
 
@@ -250,7 +252,9 @@ add_mapping_annotation(
     outputs.Outputs.crystal_field_splittings, WHR_KEY, ('get_hoppings', ['.@'])
 )
 add_mapping_annotation(outputs.Outputs.electronic_dos, DOS_KEY, ('get_dos', ['.data']))
-add_mapping_annotation(outputs.Outputs.model_system_ref_index, WOUT_KEY, '`0`')
+add_mapping_annotation(
+    outputs.Outputs.model_system_ref_index, WOUT_KEY, 'structure && `0`'
+)
 # TODO(legacy-parity): legacy Wannier90 parser did not populate explicit
 # electronic band-gap sections; keep unmapped for now.
 

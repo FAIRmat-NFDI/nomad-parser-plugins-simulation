@@ -202,7 +202,9 @@ add_mapping_annotation(
 
 # model_system.Configuration
 add_mapping_annotation(
-    model_system.Configuration.system_definition_index, [TEXT_KEY, TEXT_GW_KEY], '`0`'
+    model_system.Configuration.system_definition_index,
+    [TEXT_KEY, TEXT_GW_KEY],
+    '.@ && `0`',
 )
 add_mapping_annotation(
     model_system.Configuration.positions,

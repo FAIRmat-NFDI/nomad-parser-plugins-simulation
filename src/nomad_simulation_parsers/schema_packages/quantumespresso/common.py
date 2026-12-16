@@ -118,7 +118,7 @@ add_mapping_annotation(
     ),
 )
 add_mapping_annotation(
-    model_system.Configuration.system_definition_index, OUT_KEY, '`0`'
+    model_system.Configuration.system_definition_index, OUT_KEY, '.@ && `0`'
 )
 add_mapping_annotation(
     model_system.Configuration.system_definition_index,

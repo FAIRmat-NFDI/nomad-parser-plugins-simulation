@@ -170,7 +170,7 @@ add_mapping_annotation(
 add_mapping_annotation(model_system.Configuration.step, HDF5_KEY, '.step')
 
 add_mapping_annotation(
-    model_system.Configuration.system_definition_index, HDF5_KEY, '`0`'
+    model_system.Configuration.system_definition_index, HDF5_KEY, '.@ && `0`'
 )
 
 add_mapping_annotation(

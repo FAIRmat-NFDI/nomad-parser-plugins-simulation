@@ -67,7 +67,7 @@ add_mapping_annotation(
     model_system.Configuration.lattice_vectors, OUT_KEY, '.lattice_vectors'
 )
 add_mapping_annotation(
-    model_system.Configuration.system_definition_index, OUT_KEY, '`0`'
+    model_system.Configuration.system_definition_index, OUT_KEY, '.@ && `0`'
 )
 
 

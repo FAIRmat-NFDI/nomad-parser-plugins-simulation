@@ -71,7 +71,7 @@ add_mapping_annotation(
     unit='bohr',
 )
 add_mapping_annotation(
-    model_system.Configuration.system_definition_index, OUT_KEY, '`0`'
+    model_system.Configuration.system_definition_index, OUT_KEY, '.@ && `0`'
 )
 
 

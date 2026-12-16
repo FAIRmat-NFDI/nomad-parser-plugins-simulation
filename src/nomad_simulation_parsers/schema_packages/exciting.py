@@ -197,7 +197,7 @@ add_mapping_annotation(
 
 # model_system.Configuration
 add_mapping_annotation(
-    model_system.Configuration.system_definition_index, INFO_KEY, '`0`'
+    model_system.Configuration.system_definition_index, INFO_KEY, '.@ && `0`'
 )
 add_mapping_annotation(model_system.Configuration.positions, INFO_KEY, '.positions')
 add_mapping_annotation(
