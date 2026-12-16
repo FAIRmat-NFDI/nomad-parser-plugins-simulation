@@ -399,6 +399,13 @@ def resolve_model_system_links(simulation: Any, logger: BoundLogger) -> None:
     configuration, or when several configurations share the step. Each of these cases
     logs one warning per entry.
 
+    The representative configuration a parser states, on `ModelSystem` and on each
+    `SystemDefinition` among its own configurations, follows one convention: the only
+    configuration when there is one; the first for molecular dynamics; the last for a
+    geometry optimization; the first for phonon and finite-difference runs, i.e. the
+    undisplaced reference structure (the unit cell where the code also has a
+    supercell). For any other run with several configurations it stays unset.
+
     Args:
         simulation: The `Simulation` section holding `model_system` and `outputs`.
         logger: Logger for the warnings.
