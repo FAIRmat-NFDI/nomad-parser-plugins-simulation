@@ -10,7 +10,10 @@ from nomad.units import ureg
 from nomad_simulations.schema_packages.force_field import ForceField
 from nomad_simulations.schema_packages.general import Program, Simulation
 from nomad_simulations.schema_packages.model_method import ModelMethod
-from nomad_simulations.schema_packages.model_system import ModelSystem
+from nomad_simulations.schema_packages.model_system import (
+    Configuration,
+    SystemDefinition,
+)
 from nomad_simulations.schema_packages.outputs import TrajectoryOutputs, WorkflowOutputs
 from nomad_simulations.schema_packages.properties.energies import (
     BaseEnergy,
@@ -53,6 +56,7 @@ from nomad_simulation_parsers.parsers.utils.archive import (
     require_archive,
     require_archive_inputs,
 )
+from nomad_simulation_parsers.parsers.utils.general import resolve_model_system_links
 from nomad_simulation_parsers.parsers.utils.mdanalysisparser import MDAnalysisParser
 from nomad_simulation_parsers.parsers.utils.mdparserutils import MDParser
 from nomad_simulation_parsers.parsers.utils.molecular_hierarchy import (
@@ -88,6 +92,7 @@ class LammpsArchiveWriter(MDParser):
         self._resolved_unit_style: str | None = None
         self._bond_list: list[tuple[int, int]] | None = None
         self._trajectory_frame_count = 0
+        self._run_kind: str | None = None
 
     def _require_physical_unit_style(self) -> str:
         """Resolve a physical unit style from the selected log.
@@ -261,7 +266,7 @@ class LammpsArchiveWriter(MDParser):
         return True
 
     def _parse_trajectory_frames(self, simulation: Simulation) -> None:
-        """Parse all trajectory frames and create model systems."""
+        """Parse all trajectory frames and create their configurations."""
 
         def _get_quantity_with_units(
             traj_n: int, quantity: str, unit: str
@@ -359,11 +364,11 @@ class LammpsArchiveWriter(MDParser):
                 'dimensions': dimension,
             }
             source_step = self._source_trajectory_step(traj_n)
-            model_system = (
-                ModelSystem(time_step=source_step) if source_step is not None else None
+            configuration = (
+                Configuration(step=source_step) if source_step is not None else None
             )
             self.parse_trajectory_step(
-                particles_dict, simulation, model_system=model_system
+                particles_dict, simulation, configuration=configuration
             )
 
     def _typed_bonds_by_particle(
@@ -464,20 +469,20 @@ class LammpsArchiveWriter(MDParser):
             )
         hierarchy = build_molecular_hierarchy(particle_arrays)
 
-        def to_model_system(node: dict[str, Any]) -> ModelSystem:
-            system = ModelSystem(
+        def to_system_definition(node: dict[str, Any]) -> SystemDefinition:
+            system = SystemDefinition(
                 name=node['name'],
                 branch_label=node['branch_label'],
                 particle_indices=node['particle_indices'],
                 composition_formula=node.get('composition_formula'),
             )
             system.sub_systems.extend(
-                to_model_system(child) for child in node.get('sub_systems', [])
+                to_system_definition(child) for child in node.get('sub_systems', [])
             )
             return system
 
-        simulation.model_system[0].sub_systems.extend(
-            to_model_system(group) for group in hierarchy.values()
+        simulation.model_system.system_definitions[0].sub_systems.extend(
+            to_system_definition(group) for group in hierarchy.values()
         )
 
     def parse_system(self, simulation):
@@ -492,9 +497,21 @@ class LammpsArchiveWriter(MDParser):
         # Parse molecular hierarchy (molecule groups, molecules, residues)
         self._parse_molecular_hierarchy(simulation)
 
-        # Mark the last (minimized/equilibrated) configuration as is_representative
-        if simulation.model_system:
-            simulation.model_system[-1].is_representative = True
+        # The representative configuration is the only one, the first one of an MD run
+        # or the last one of a minimization; it stays unset when the run type is
+        # unknown.
+        model_system = simulation.model_system
+        if model_system is None:
+            return
+        n_configurations = len(model_system.configurations)
+        if n_configurations == 1 or self._run_kind == 'md':
+            representative = 0
+        elif self._run_kind == 'minimize':
+            representative = n_configurations - 1
+        else:
+            return
+        for section in (model_system, model_system.system_definitions[0]):
+            section.representative_configuration_index = representative
 
     def _parse_input_structure(self, simulation: Simulation) -> None:
         """Store the initial structure from ``read_data`` when no trajectory exists.
@@ -564,12 +581,14 @@ class LammpsArchiveWriter(MDParser):
                     'n_particles': data_reader.get_n_atoms(0),
                     'positions': frame['positions'].magnitude * distance_unit,
                     'dimensions': 3,
+                    'name': 'Input structure',
                 },
                 simulation,
-                model_system=ModelSystem(
-                    name='Input structure', is_representative=False
-                ),
             )
+            # The input structure is the only configuration.
+            model_system = simulation.model_system
+            for section in (model_system, model_system.system_definitions[0]):
+                section.representative_configuration_index = 0
             self.logger.warning(
                 'Stored the LAMMPS input structure; no final structure is available.'
             )
@@ -599,26 +618,33 @@ class LammpsArchiveWriter(MDParser):
 
     def _thermo_systems_by_step(
         self, simulation: Simulation
-    ) -> dict[int, tuple[int, ModelSystem]]:
-        """Match sampled frames by source step, excluding ambiguous duplicates."""
+    ) -> dict[int, tuple[int, int, Configuration]]:
+        """Match sampled frames by source step, excluding ambiguous duplicates.
+
+        Returns:
+            Per step, the frame index, the configuration index and the configuration.
+        """
         if len(self.traj_parsers._parsers) != 1:
             return {}
-        system_by_step: dict[int, tuple[int, ModelSystem]] = {}
+        system_by_step: dict[int, tuple[int, int, Configuration]] = {}
         ambiguous_steps: set[int] = set()
         frame_indices = range(
             0, self._trajectory_frame_count, self.archive_sampling_rate
         )
-        if len(frame_indices) == len(simulation.model_system):
-            for frame_index, system in zip(
-                frame_indices, simulation.model_system, strict=True
+        configurations = (
+            simulation.model_system.configurations if simulation.model_system else []
+        )
+        if len(frame_indices) == len(configurations):
+            for configuration_index, (frame_index, system) in enumerate(
+                zip(frame_indices, configurations, strict=True)
             ):
-                step = system.time_step
+                step = system.step
                 if step is None:
                     continue
                 if step in system_by_step:
                     ambiguous_steps.add(step)
                 else:
-                    system_by_step[step] = (frame_index, system)
+                    system_by_step[step] = (frame_index, configuration_index, system)
         for step in ambiguous_steps:
             system_by_step.pop(step, None)
         return system_by_step
@@ -706,7 +732,7 @@ class LammpsArchiveWriter(MDParser):
         self,
         output: WorkflowOutputs,
         frame_index: int,
-        system: ModelSystem,
+        system: Configuration,
     ) -> None:
         """Store complete force arrays only for an unambiguous source frame."""
         raw_forces = self.traj_parsers.eval('get_forces', frame_index)
@@ -716,7 +742,7 @@ class LammpsArchiveWriter(MDParser):
         values = np.asarray(
             forces.magnitude if isinstance(forces, pint.Quantity) else forces
         )
-        if values.shape != (system.n_particles, 3) or not np.isfinite(values).all():
+        if values.shape != (len(system.positions), 3) or not np.isfinite(values).all():
             self.logger.warning(
                 'Skipping LAMMPS force array with inconsistent particle shape.'
             )
@@ -793,8 +819,8 @@ class LammpsArchiveWriter(MDParser):
             values = {key.lower(): (key, value) for key, value in record.items()}
             output = output_type(step=step)
             if step_counts[step] == 1 and step in system_by_step:
-                frame_index, system = system_by_step[step]
-                output.model_system_ref = system
+                frame_index, configuration_index, system = system_by_step[step]
+                output.model_system_ref_index = configuration_index
                 self._set_thermo_forces(output, frame_index, system)
             if isinstance(output, TrajectoryOutputs):
                 if 'time' in values:
@@ -855,6 +881,7 @@ class LammpsArchiveWriter(MDParser):
                         yield from source
 
         settings = selected_run(log_lines())
+        self._run_kind = settings['kind'] if settings is not None else None
         if settings is None or settings['kind'] != 'md':
             return
 
@@ -1056,7 +1083,7 @@ class LammpsArchiveWriter(MDParser):
                     self._log_parser,
                     self._data_parser,
                     self._trajectory_atom_ids(),
-                    archive.data.model_system[0].particle_states,
+                    archive.data.model_system.system_definitions[0].particle_states,
                     get_unit(self._resolved_unit_style),
                 )
 
@@ -1067,6 +1094,7 @@ class LammpsArchiveWriter(MDParser):
         mainfile, archive = require_archive_inputs(self, 'LAMMPS archive writing')
         self._bond_list = None
         self._trajectory_frame_count = 0
+        self._run_kind = None
         self._resolved_unit_style = self._require_physical_unit_style()
         archive.data = Simulation(program=Program(name='LAMMPS'))
         # LAMMPS mainfile is the main log file
@@ -1091,6 +1119,7 @@ class LammpsArchiveWriter(MDParser):
             self._parse_input_structure(archive.data)
 
         self.parse_thermodynamic_data(archive.data)
+        resolve_model_system_links(archive.data, self.logger)
 
         # Close all parser instances
         self._mdanalysistraj_parser.close()
