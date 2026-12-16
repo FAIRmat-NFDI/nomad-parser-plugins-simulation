@@ -27,17 +27,22 @@ class TestFeArchive(LobsterParserIntegrationSuite):
         assert data.program.version == '4.0.0'
         assert data.wall_start.magnitude == 1619687985.0
 
-        assert len(data.model_system) == 1
-        model_system = data.model_system[0]
+        assert len(data.model_system.configurations) == 1
+        model_system = data.model_system.configurations[0]
+        model_system_definition = model_system.system_definition
         assert model_system.positions.to('angstrom').magnitude[0][1] == approx(
             1.41588779
         )
-        assert len(model_system.particle_states) == 2
-        assert model_system.particle_states[0].chemical_symbol == 'Fe'
+        assert len(model_system_definition.particle_states) == 2
+        assert model_system_definition.particle_states[0].chemical_symbol == 'Fe'
         assert model_system.lattice_vectors.to('angstrom').magnitude[0][0] == approx(
             2.83177559
         )
-        assert model_system.periodic_boundary_conditions == [True, True, True]
+        assert model_system_definition.periodic_boundary_conditions == [
+            True,
+            True,
+            True,
+        ]
 
         assert len(data.model_method) == 1
         assert len(data.model_method[0].numerical_settings) == 1
@@ -452,10 +457,11 @@ class TestHfV2Archive(LobsterParserIntegrationSuite):
         assert data.program.version == '2.0.0'
 
         # backup partial system parsing
-        assert len(data.model_system) == 1
-        system = data.model_system[0]
-        assert len(system.particle_states) == 12
-        assert [s.atomic_number for s in system.particle_states] == [
+        # the backup structure carries identities only, so no configuration
+        assert len(data.model_system.configurations) == 0
+        definition = data.model_system.system_definitions[0]
+        assert len(definition.particle_states) == 12
+        assert [s.atomic_number for s in definition.particle_states] == [
             72,
             72,
             72,
@@ -469,7 +475,7 @@ class TestHfV2Archive(LobsterParserIntegrationSuite):
             23,
             23,
         ]
-        assert system.periodic_boundary_conditions == [True, True, True]
+        assert definition.periodic_boundary_conditions == [True, True, True]
 
         # method
         assert len(data.model_method) == 1
@@ -556,11 +562,12 @@ class TestNiArchive(LobsterParserIntegrationSuite):
     def test_archive_contract(self, archive):
         data = archive.data
 
-        assert len(data.model_system) == 1
-        system = data.model_system[0]
-        assert len(system.particle_states) == 1
-        assert [s.chemical_symbol for s in system.particle_states] == ['Ni']
-        assert system.periodic_boundary_conditions == [True, True, True]
+        assert len(data.model_system.configurations) == 1
+        system = data.model_system.configurations[0]
+        definition = system.system_definition
+        assert len(definition.particle_states) == 1
+        assert [s.chemical_symbol for s in definition.particle_states] == ['Ni']
+        assert definition.periodic_boundary_conditions == [True, True, True]
         assert len(system.positions) == 1
         assert (system.positions[0].magnitude == [0, 0, 0]).all()
 
@@ -602,11 +609,12 @@ class TestSiArchive(LobsterParserIntegrationSuite):
         assert output.x_lobster_abs_charge_spilling[0] == approx(1.42)
 
         # backup partial system parsing
-        assert len(data.model_system) == 1
-        system = data.model_system[0]
-        assert len(system.particle_states) == 2
-        assert [s.chemical_symbol for s in system.particle_states] == ['Si', 'Si']
-        assert system.periodic_boundary_conditions == [True, True, True]
+        assert len(data.model_system.configurations) == 1
+        system = data.model_system.configurations[0]
+        definition = system.system_definition
+        assert len(definition.particle_states) == 2
+        assert [s.chemical_symbol for s in definition.particle_states] == ['Si', 'Si']
+        assert definition.periodic_boundary_conditions == [True, True, True]
 
         # method
         assert len(data.model_method) == 1
