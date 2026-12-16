@@ -101,18 +101,17 @@ add_mapping_annotation(general.Program.version, LOG_KEY, ('get_version', ['versi
 
 
 # model_system.ModelSystem
+# A GROMACS run has one system definition: its source is the root of each file
+# (`[@]` wraps the root in a one-element list). The configurations are the
+# stored trajectory frames.
 add_mapping_annotation(
-    model_system.ModelSystem.system_definitions,
-    [LOG_KEY, TPR_KEY],
-    '.system_definitions',
+    model_system.ModelSystem.system_definitions, [LOG_KEY, TPR_KEY], '[@]'
 )
-add_mapping_annotation(
-    model_system.ModelSystem.configurations, TPR_KEY, '.configurations'
-)
+add_mapping_annotation(model_system.ModelSystem.configurations, TPR_KEY, '.frames')
 add_mapping_annotation(
     model_system.ModelSystem.representative_configuration_index,
     TPR_KEY,
-    '.representative_configuration_index',
+    ('get_representative_configuration_index', ['.frames']),
 )
 
 
@@ -125,16 +124,22 @@ add_mapping_annotation(
 # - sub_systems: Hierarchical molecular structure (molecule groups → molecules →
 # monomers)
 add_mapping_annotation(
-    model_system.SystemDefinition.periodic_boundary_conditions, LOG_KEY, '.pbc'
+    model_system.SystemDefinition.periodic_boundary_conditions,
+    LOG_KEY,
+    ('get_periodic_boundary_conditions', ['.input_parameters.pbc']),
 )
 add_mapping_annotation(
     model_system.SystemDefinition.n_particles, TPR_KEY, '.n_particles'
 )
-add_mapping_annotation(model_system.SystemDefinition.bond_list, TPR_KEY, '.bond_list')
+add_mapping_annotation(
+    model_system.SystemDefinition.bond_list,
+    TPR_KEY,
+    ('get_bond_list', ['.interactions']),
+)
 add_mapping_annotation(
     model_system.SystemDefinition.representative_configuration_index,
     TPR_KEY,
-    '.representative_configuration_index',
+    ('get_representative_configuration_index', ['.frames']),
 )
 # ROOT annotation for nested SystemDefinition instances: use the dict of each
 # subsystem as source root
@@ -158,10 +163,9 @@ add_mapping_annotation(
 
 # model_system.Configuration
 add_mapping_annotation(model_system.Configuration.step, TPR_KEY, '.step')
+# Every configuration references the single system definition.
 add_mapping_annotation(
-    model_system.Configuration.system_definition_index,
-    TPR_KEY,
-    '.system_definition_index',
+    model_system.Configuration.system_definition_index, TPR_KEY, '`0`'
 )
 add_mapping_annotation(model_system.Configuration.positions, TPR_KEY, '.positions')
 add_mapping_annotation(model_system.Configuration.velocities, TPR_KEY, '.velocities')
@@ -177,7 +181,7 @@ add_mapping_annotation(
 add_mapping_annotation(
     particle_state.AtomState.m_def,
     TPR_KEY,
-    ('get_atomic_particle_parameters', ['.labels']),
+    ('get_atomic_particle_parameters', ['.atoms_info']),
 )
 add_mapping_annotation(particle_state.AtomState.label, TPR_KEY, '.label')
 add_mapping_annotation(
@@ -190,7 +194,7 @@ add_mapping_annotation(particle_state.AtomState.mass, TPR_KEY, '.mass')
 add_mapping_annotation(
     particle_state.CGBeadState.m_def,
     TPR_KEY,
-    ('get_bead_particle_parameters', ['.labels']),
+    ('get_bead_particle_parameters', ['.atoms_info']),
 )
 add_mapping_annotation(particle_state.CGBeadState.label, TPR_KEY, '.label')
 add_mapping_annotation(particle_state.CGBeadState.bead_symbol, TPR_KEY, '.bead_symbol')
@@ -215,8 +219,9 @@ add_mapping_annotation(outputs.TrajectoryOutputs.time, [LOG_KEY, EDR_KEY], '.tim
 add_mapping_annotation(
     outputs.TrajectoryOutputs.temperatures, [LOG_KEY, EDR_KEY], '.temperatures'
 )
+add_mapping_annotation(outputs.TrajectoryOutputs.m_def, LOG_KEY, ('get_outputs', []))
 add_mapping_annotation(
-    outputs.TrajectoryOutputs.m_def, [LOG_KEY, TPR_KEY], ('get_outputs', [])
+    outputs.TrajectoryOutputs.m_def, TPR_KEY, ('get_outputs', ['.frames'])
 )
 add_mapping_annotation(
     outputs.TrajectoryOutputs.m_def, EDR_KEY, ('get_outputs', ['.@'])
@@ -235,9 +240,7 @@ add_mapping_annotation(properties.Temperature.name, [LOG_KEY, EDR_KEY], '.name')
 
 # general.Simulation
 add_mapping_annotation(general.Simulation.program, LOG_KEY, '.header')
-add_mapping_annotation(
-    general.Simulation.model_system, [LOG_KEY, TPR_KEY], ('get_model_system', [])
-)
+add_mapping_annotation(general.Simulation.model_system, [LOG_KEY, TPR_KEY], '@')
 add_mapping_annotation(general.Simulation.m_def, [LOG_KEY, TPR_KEY, EDR_KEY], '@')
 # The LOG pass on archive.data creates ForceField in model_method via
 # ModelMethod polymorphism. ForceField-specific TPR contributions are then

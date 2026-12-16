@@ -2,7 +2,6 @@ import os
 from typing import Any
 
 import numpy as np
-from ase.symbols import symbols2numbers
 from nomad.datamodel import EntryArchive
 from nomad.parsing.parser import MatchingParser
 from nomad.units import ureg
@@ -174,11 +173,15 @@ class GromacsLogParser(TextParser, GromacsThermodynamicsParser):
             result = str(source).lstrip('VERSION').strip() or None
         return result
 
-    def get_model_system(self) -> dict[str, Any]:
-        pbc = [
-            k in self.data.get('input_parameters', {}).get('pbc', 'xyz') for k in 'xyz'
-        ]
-        return dict(system_definitions=[dict(pbc=pbc)])
+    def get_periodic_boundary_conditions(self, pbc: str | None) -> list[bool] | None:
+        """Translate the `pbc` input parameter (e.g. `xyz`, `xy`, `no`) into flags.
+
+        Returns:
+            One flag per Cartesian direction, or None when the log states no `pbc`.
+        """
+        if pbc is None:
+            return None
+        return [direction in pbc for direction in 'xyz']
 
     def get_outputs(self, source: dict[str, Any] | None = None) -> list[dict[str, Any]]:
         if source is not None:
@@ -658,10 +661,28 @@ class GromacsMDAnalysisParser(MappingParser):
         super().__init__(**kwargs)
 
     def to_dict(self, **kwargs) -> dict[str | int, Any]:
-        if self.data_object is not None:
-            self.data_object.parse()
-            return self.data_object._results
-        return {}
+        """Return the parsed topology together with what the reader provides on
+        demand: the interactions, the molecular hierarchy (`sub_systems`) and the
+        stored trajectory frames (`frames`), read once for `_frame_indices`.
+
+        Each frame holds the step the trajectory file records, positions, velocities,
+        lattice vectors and forces.
+        """
+        if self.data_object is None:
+            return {}
+        self.data_object.parse()
+        frames = []
+        for n in self._frame_indices:
+            # get_frame_data performs a single trajectory seek for all per-frame data.
+            frame = self.data_object.get_frame_data(n)
+            frame['forces'] = self.data_object.get_forces(n)
+            frames.append(frame)
+        return {
+            **self.data_object._results,
+            'interactions': self.data_object.get_interactions(),
+            'sub_systems': self.get_sub_systems(),
+            'frames': frames,
+        }
 
     def from_dict(self, dct: dict[str, Any]):
         raise NotImplementedError
@@ -676,66 +697,51 @@ class GromacsMDAnalysisParser(MappingParser):
                 self.mdanalysis_parser.auxilliary_files = self.aux_files
         return self.mdanalysis_parser
 
-    def get_particle_labels(self, index: int = 0) -> list[str]:
-        labels = list(self.data_object.get_atom_labels(index) or [])
-        try:
-            symbols2numbers(labels)
-        except (KeyError, TypeError, ValueError):
-            labels = ['CGX'] * len(labels)
-        return labels
-
-    def get_particle_parameters(self) -> list[dict[str, Any]]:
+    def get_particle_parameters(
+        self, atoms_info: dict[str, Any] | None
+    ) -> list[dict[str, Any]]:
         """Return per-particle topology parameters as a list of dicts.
 
         Each dict contains:
         - 'label' (str): raw force-field site name (e.g. 'OW', 'HW1', 'CA')
         - 'chemical_symbol' (str): source-provided chemical element symbol,
           absent for coarse-grained or unresolvable particles
-        - 'mass' (float, amu): particle mass when available from MDAnalysis
-        - 'charge' (float, elementary charge): partial charge when available
+        - 'mass' (float, amu): particle mass when the topology has one
+        - 'charge' (float, elementary charge): partial charge when the topology has one
+
+        Returns:
+            One dict per particle, or an empty list when `atoms_info` is absent (e.g.
+            for a subsystem, whose source carries no particle data).
         """
-        particles_info: dict[str, Any] = {}
-        if self.data_object is not None:
-            particles_info = self.data_object.get('atoms_info') or {}
-        raw_names = particles_info.get('names', []) or []
+        if not atoms_info:
+            return []
+        raw_names = atoms_info.get('names') or []
         elements = (
-            particles_info.get('elements', [])
-            if particles_info.get('elements_are_explicit', True)
+            atoms_info.get('elements') or []
+            if atoms_info.get('elements_are_explicit', True)
             else []
-        ) or []
-        # Fall back to get_particle_labels when particles_info is not populated
-        # (e.g. in tests)
-        if not raw_names and not elements:
-            fallback = self.get_particle_labels(0)
-            raw_names = fallback
-            elements = fallback
-        n_particles = max(len(raw_names), len(elements))
+        )
+        masses = atoms_info.get('masses')
+        charges = atoms_info.get('charges')
         result: list[dict[str, Any]] = []
-        for i in range(n_particles):
+        for i in range(max(len(raw_names), len(elements))):
             label = raw_names[i] if i < len(raw_names) else None
             element = elements[i] if i < len(elements) else None
             entry: dict[str, Any] = {'label': label or element or 'CGX'}
             if element and element != 'CGX':
                 entry['chemical_symbol'] = element
+            if masses is not None:
+                entry['mass'] = float(masses[i].to(ureg.amu).magnitude)
+            if charges is not None:
+                entry['charge'] = float(charges[i].to(ureg.elementary_charge).magnitude)
             result.append(entry)
-        universe = getattr(self.data_object, 'universe', None)
-        if universe is not None:
-            try:
-                for i, mass in enumerate(universe.atoms.masses):
-                    result[i]['mass'] = float(mass)
-            except Exception:
-                pass
-            try:
-                for i, charge in enumerate(universe.atoms.charges):
-                    result[i]['charge'] = float(charge)
-            except Exception:
-                pass
         return result
 
     def _get_particle_state_payloads(
-        self, parameters: list[dict[str, Any]] | None
+        self, atoms_info: dict[str, Any] | None
     ) -> list[dict[str, Any]]:
         """Create and cache indexed particle-state payloads for TPR mappings."""
+        parameters = self.get_particle_parameters(atoms_info)
         if not parameters:
             return []
 
@@ -751,22 +757,22 @@ class GromacsMDAnalysisParser(MappingParser):
         return self._particle_state_payloads
 
     def get_atomic_particle_parameters(
-        self, parameters: list[dict[str, Any]] | None
+        self, atoms_info: dict[str, Any] | None
     ) -> list[dict[str, Any]]:
         """Select validated atomic particle payloads for the TPR mapping."""
         return [
             payload
-            for payload in self._get_particle_state_payloads(parameters)
+            for payload in self._get_particle_state_payloads(atoms_info)
             if 'chemical_symbol' in payload
         ]
 
     def get_bead_particle_parameters(
-        self, parameters: list[dict[str, Any]] | None
+        self, atoms_info: dict[str, Any] | None
     ) -> list[dict[str, Any]]:
         """Select validated coarse-grained particle payloads for the TPR mapping."""
         return [
             payload
-            for payload in self._get_particle_state_payloads(parameters)
+            for payload in self._get_particle_state_payloads(atoms_info)
             if 'chemical_symbol' not in payload
         ]
 
@@ -778,7 +784,7 @@ class GromacsMDAnalysisParser(MappingParser):
         ``partial_charge`` (elementary charge) and ``effective_mass`` (amu),
         taken from the first particle of that type encountered.
         """
-        per_particle = self.get_particle_parameters()
+        per_particle = self.get_particle_parameters(self.data_object.get('atoms_info'))
         seen: dict[str, dict[str, Any]] = {}
         for entry in per_particle:
             atype = entry['label']
@@ -791,93 +797,54 @@ class GromacsMDAnalysisParser(MappingParser):
                 seen[atype] = type_entry
         return list(seen.values())
 
-    def get_outputs(self) -> list[dict[str, Any]]:
+    def get_outputs(self, frames: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
         """Return the forces of the stored frames, one entry per thermodynamic step.
 
         The entries align by position with the outputs of the log and energy files,
         which are one per thermodynamic step. A step without a stored frame gets an
         empty entry.
         """
-        forces = {}
-        for n in self._frame_indices:
-            step = self.data_object.get_frame_data(n)['step']
-            forces[step] = self.data_object.get_forces(n)
+        forces = {frame['step']: frame['forces'] for frame in frames or []}
         return [
             dict(forces=forces[step]) if step in forces else {}
             for step in self._thermodynamic_steps
         ]
 
-    def get_bond_list(self) -> np.ndarray | None:
-        """
-        Extract bond list from MDAnalysis interactions.
-        Returns numpy array of shape (n_bonds, 2) with atom indices.
-        """
-        result = None
-        interactions = self.data_object.get_interactions()
-        if not interactions:
-            return result
+    def get_bond_list(
+        self, interactions: list[dict[str, Any]] | None
+    ) -> np.ndarray | None:
+        """Return the bonds as particle-index pairs, shape (n_bonds, 2).
 
-        # Filter for bond interactions only: bonds have exactly 2 particle indices.
-        # The 'type' field carries inter.btype (a topology-specific string such as
-        # 'CT-CT'), not the literal 'bond', so we identify bonds by particle count.
-        bonds = []
+        Bonds are the interactions with exactly two particle indices; their `type`
+        carries the topology-specific bond type (e.g. 'CT-CT'), not the literal
+        'bond'.
+
+        Returns:
+            The index pairs, or None when there are no interactions or none of them
+            is a bond.
+        """
         n_bond_particles: int = 2
-        for interaction in interactions:
-            particle_indices = interaction.get('atom_indices')
-            if (
-                particle_indices is not None
-                and len(particle_indices) == n_bond_particles
-            ):
-                bonds.append(list(particle_indices))
+        bonds = [
+            list(interaction['atom_indices'])
+            for interaction in interactions or []
+            if interaction.get('atom_indices') is not None
+            and len(interaction['atom_indices']) == n_bond_particles
+        ]
+        return np.array(bonds, dtype=int) if bonds else None
 
-        if bonds:
-            result = np.array(bonds, dtype=int)
+    def get_representative_configuration_index(
+        self, frames: list[dict[str, Any]] | None
+    ) -> int | None:
+        """Return the index of the representative configuration among the frames:
+        the first for a molecular-dynamics run, the last for a geometry optimization.
 
-        return result
-
-    def get_model_system(self) -> dict[str, Any]:
-        """Return the model system: one system definition and one configuration per
-        stored trajectory frame, numbered by the step the trajectory file records.
-
-        The topology (particle identity, bonds and the subsystem hierarchy) does not
-        change along a GROMACS trajectory, so it is stored once, in the single system
-        definition; the configurations carry the per-frame positions, velocities and
-        cell. Every configuration states index 0 as its system definition. The
-        representative configuration is the first one of a molecular-dynamics run and
-        the last one of a geometry optimization; without configurations none is stated.
+        Returns:
+            The index, or None when there are no frames (also the case for a
+            subsystem, whose source carries none).
         """
-        definition: dict[str, Any] = dict(
-            n_particles=self.data_object.get_n_atoms(0),
-            labels=self.get_particle_parameters(),
-            sub_systems=self.get_sub_systems(),
-        )
-        bond_list = self.get_bond_list()
-        if bond_list is not None:
-            definition['bond_list'] = bond_list
-
-        configurations = []
-        for n in self._frame_indices:
-            # get_frame_data performs a single trajectory seek for all per-frame data.
-            frame_data = self.data_object.get_frame_data(n)
-            configurations.append(
-                dict(
-                    step=frame_data['step'],
-                    system_definition_index=0,
-                    positions=frame_data['positions'],
-                    velocities=frame_data['velocities'],
-                    lattice_vectors=frame_data['lattice_vectors'],
-                )
-            )
-        model_system: dict[str, Any] = dict(
-            system_definitions=[definition], configurations=configurations
-        )
-        if configurations:
-            representative = (
-                len(configurations) - 1 if self._representative_is_last else 0
-            )
-            definition['representative_configuration_index'] = representative
-            model_system['representative_configuration_index'] = representative
-        return model_system
+        if not frames:
+            return None
+        return len(frames) - 1 if self._representative_is_last else 0
 
     def get_force_field_contributions(self) -> list[dict[str, Any]]:
         """
