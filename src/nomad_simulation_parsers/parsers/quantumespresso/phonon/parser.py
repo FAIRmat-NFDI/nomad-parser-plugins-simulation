@@ -18,19 +18,20 @@ class PhononMainfileParser(MainfileTextParser):
             config['frame_index'] = index
         return configurations
 
-    def get_representative_configuration_index(self, source: dict[str, Any]) -> None:
-        """Return no representative configuration.
+    def get_representative_configuration_index(
+        self, source: dict[str, Any]
+    ) -> int | None:
+        """Return the index of the representative configuration.
 
-        The calculations of a phonon run are no trajectory or optimization, so the
-        rule for the representative does not apply.
+        The first calculation of a phonon run is the undisplaced structure.
 
         Args:
             source: Data of the program run.
 
         Returns:
-            `None`, the representative is unknown.
+            `0`, or `None` when the run has no configuration.
         """
-        return None
+        return 0 if self.get_configurations(source) else None
 
 
 class PhononArchiveWriter(QuantumEspressoArchiveWriter):

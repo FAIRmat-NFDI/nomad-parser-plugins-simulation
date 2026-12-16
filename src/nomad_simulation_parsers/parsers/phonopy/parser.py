@@ -102,6 +102,9 @@ def create_system(
     sec_system = Configuration()
     sec_system.positions = positions * ureg.angstrom
     sec_system.lattice_vectors = cell * ureg.angstrom
+    # TODO: the supercell matrix (`phonopy_obj.supercell_matrix`) is not stored:
+    # the split `ModelSystem` has no section for it yet
+    # (FAIRmat-NFDI/nomad-simulations#600).
     return sec_definition, sec_system
 
 
@@ -140,8 +143,9 @@ def phonopy_obj_to_archive(
     data.program = Program(name='Phonopy', version=phonopy.__version__)
 
     # The unit cell and the supercell are distinct structures: each has its own
-    # system definition with its only configuration as representative.
-    data.model_system = ModelSystem()
+    # system definition with its only configuration as representative. The unit
+    # cell, without displacements, represents the model system.
+    data.model_system = ModelSystem(representative_configuration_index=0)
     for index, (cell, symbols, positions) in enumerate(
         [(unit_cell, unit_sym, unit_pos), (super_cell, super_sym, super_pos)]
     ):

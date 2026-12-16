@@ -160,20 +160,21 @@ def representative_configuration_index(
 ) -> int | None:
     """Return the index of the representative configuration among the ionic steps:
     the only one when there is one; otherwise the first for molecular dynamics
-    (`IBRION` 0) and the last for a relaxation (`IBRION` 1, 2 or 3).
+    (`IBRION` 0) and for finite differences (`IBRION` 5 to 8, whose first step is
+    the undisplaced structure), and the last for a relaxation (`IBRION` 1, 2 or 3).
 
     Returns:
         - The index by the rule above.
         - `None` without ionic steps.
         - `None` for several steps when `IBRION` is absent or names another run type
-          (e.g. finite differences, 5 to 8); no warning is logged.
+          (e.g. the dimer method, 44); no warning is logged.
     """
     n_configurations = len(as_list(calculations))
     if n_configurations == 1:
         return 0
     if not n_configurations:
         return None
-    if ibrion == 0:
+    if ibrion in (0, 5, 6, 7, 8):
         return 0
     if ibrion in (1, 2, 3):
         return n_configurations - 1
