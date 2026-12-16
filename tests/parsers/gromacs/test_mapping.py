@@ -21,6 +21,7 @@ from nomad_simulation_parsers.parsers.gromacs.xvg_parser import (
     GromacsXvgParser as GromacsXvgFileParser,
 )
 from nomad_simulation_parsers.parsers.utils.mdparserutils import MDParser
+from nomad_simulation_parsers.schema_packages.gromacs import TPR_KEY
 from tests.parsers.common import assert_approx
 
 
@@ -73,6 +74,13 @@ class StubMDAnalysisDataObject:
         self._positions = positions
         self._velocities = velocities
         self._lattices = lattices
+        self._results = {'n_particles': positions[0].shape[0]}
+
+    def parse(self):
+        pass
+
+    def get_forces(self, index):
+        return None
 
     def get_positions(self, index):
         return np.asarray(self._positions[index])
@@ -91,6 +99,7 @@ class StubMDAnalysisDataObject:
 
     def get_frame_data(self, index):
         return {
+            'step': index,
             'positions': self.get_positions(index),
             'velocities': self.get_velocities(index),
             'lattice_vectors': self.get_lattice_vectors(index),
@@ -103,37 +112,38 @@ class StubMDAnalysisDataObject:
         return default
 
 
-class StubParticleInfoDataObject:
-    universe = None
-
-    def __init__(self, atoms_info):
-        self.atoms_info = atoms_info
-
-    def get(self, key, default=None):
-        return self.atoms_info if key == 'atoms_info' else default
-
-
 @pytest.mark.unit
 class TestGromacsMDAnalysisMapping:
     @pytest.fixture
     def parser(self):
         return GromacsMDAnalysisParser()
 
-    def test_maps_trajectory_frames_and_topology_once(self, parser):
-        parser.data_object = StubTrajectory()
-        parser._trajectory_steps_sampled = [0, 1]
+    @pytest.mark.parametrize(
+        'representative_is_last, expected',
+        [
+            pytest.param(False, 0, id='md-first-frame'),
+            pytest.param(True, 1, id='go-last-frame'),
+        ],
+    )
+    def test_maps_trajectory_frames_and_topology_once(
+        self, parser, representative_is_last, expected
+    ):
+        parser._representative_is_last = representative_is_last
+        topology = {
+            'n_particles': 2,
+            'interactions': StubTrajectory().get_interactions(),
+        }
+        frames = [{'topology_index': 0}, {'topology_index': 0}]
 
-        configurations = parser.get_configurations()
+        definitions = parser.get_system_definitions([topology], frames)
 
-        assert len(configurations) == 2
-        assert [label['label'] for label in configurations[0]['labels']] == ['O', 'H']
-        assert 'labels' not in configurations[1]
-        assert configurations[0]['positions'].shape == (2, 3)
-        assert_approx(configurations[0]['bond_list'], [[0, 1]])
-        assert 'bond_list' not in configurations[1]
+        assert definitions == [
+            {**topology, 'representative_configuration_index': expected}
+        ]
+        assert_approx(parser.get_bond_list(topology['interactions']), [[0, 1]])
 
     def test_uses_only_explicit_topology_elements(self, parser):
-        parser.data_object = StubParticleInfoDataObject(
+        parameters = parser.get_particle_parameters(
             {
                 'names': ['C', 'WN1'],
                 'elements': ['C', 'WN1'],
@@ -141,20 +151,16 @@ class TestGromacsMDAnalysisMapping:
             }
         )
 
-        parameters = parser.get_particle_parameters()
-
         assert parameters == [{'label': 'C'}, {'label': 'WN1'}]
 
     def test_preserves_explicit_topology_elements(self, parser):
-        parser.data_object = StubParticleInfoDataObject(
+        parameters = parser.get_particle_parameters(
             {
                 'names': ['CA', 'OW'],
                 'elements': ['C', 'O'],
                 'elements_are_explicit': True,
             }
         )
-
-        parameters = parser.get_particle_parameters()
 
         assert parameters == [
             {'label': 'CA', 'chemical_symbol': 'C'},
@@ -175,28 +181,26 @@ class TestGromacsMDAnalysisMapping:
         ]
 
     def test_maps_configurations_from_stub_data(self, parser):
-        parser._trajectory_steps_sampled = [0, 1]
+        parser._frame_indices = [0, 1]
         parser.data_object = StubMDAnalysisDataObject(
             [np.zeros((3, 3)), np.ones((3, 3))],
             [np.zeros((3, 3)), np.ones((3, 3)) * 2],
             [np.eye(3), np.eye(3) * 2],
         )
 
-        configurations = parser.get_configurations()
+        data = parser.to_dict()
+        frames = data['frames']
 
-        assert len(configurations) == 2
-        assert_approx(configurations[0]['positions'], np.zeros((3, 3)))
-        assert_approx(configurations[1]['positions'], np.ones((3, 3)))
-        assert_approx(configurations[0]['lattice_vectors'], np.eye(3))
-        assert_approx(configurations[1]['lattice_vectors'], np.eye(3) * 2)
-        assert [configuration['n_particles'] for configuration in configurations] == [
-            3,
-            3,
-        ]
-        assert 'labels' in configurations[0]
+        assert len(frames) == 2
+        assert_approx(frames[0]['positions'], np.zeros((3, 3)))
+        assert_approx(frames[1]['positions'], np.ones((3, 3)))
+        assert_approx(frames[0]['lattice_vectors'], np.eye(3))
+        assert_approx(frames[1]['lattice_vectors'], np.eye(3) * 2)
+        assert [frame['topology_index'] for frame in frames] == [0, 0]
+        assert [topology['n_particles'] for topology in data['topologies']] == [3]
 
     def test_converts_stub_configurations_to_simulation(self, parser):
-        parser._trajectory_steps_sampled = [0, 1]
+        parser._frame_indices = [0, 1]
         parser.data_object = StubMDAnalysisDataObject(
             [np.zeros((2, 3)), np.ones((2, 3))],
             [None, None],
@@ -205,21 +209,14 @@ class TestGromacsMDAnalysisMapping:
         simulation = Simulation(program=Program(name='GROMACS'))
         metainfo_parser = GromacsMetainfoParser()
         metainfo_parser.data_object = simulation
-        metainfo_parser.annotation_key = 'TPR'
+        metainfo_parser.annotation_key = TPR_KEY
         parser.convert(metainfo_parser)
 
-        if simulation.model_system:
-            assert len(simulation.model_system) == 2
-            assert simulation.model_system[0].positions is not None
-        else:
-            assert len(parser.get_configurations()) == 2
+        assert len(simulation.model_system.configurations) == 2
+        assert simulation.model_system.configurations[0].positions is not None
 
     def test_indexes_mixed_particle_state_payloads(self, parser):
-        parameters = [
-            {'label': 'OW', 'chemical_symbol': 'O'},
-            {'label': 'B1'},
-            {'label': 'HW', 'chemical_symbol': 'H'},
-        ]
+        atoms_info = {'names': ['OW', 'B1', 'HW'], 'elements': ['O', 'CGX', 'H']}
 
         with patch.object(
             MDParser,
@@ -227,8 +224,8 @@ class TestGromacsMDAnalysisMapping:
             wraps=MDParser.particle_states_from_parameters,
         ) as converter:
             empty_before = parser.get_atomic_particle_parameters(None)
-            atoms = parser.get_atomic_particle_parameters(parameters)
-            beads = parser.get_bead_particle_parameters(parameters)
+            atoms = parser.get_atomic_particle_parameters(atoms_info)
+            beads = parser.get_bead_particle_parameters(atoms_info)
             empty_after = parser.get_atomic_particle_parameters(None)
 
         assert empty_before == []
@@ -242,11 +239,13 @@ class TestGromacsMDAnalysisMapping:
 
     def test_invalidates_particle_state_payloads_when_loading_file(self, parser):
         atoms = parser.get_atomic_particle_parameters(
-            [{'label': 'OW', 'chemical_symbol': 'O'}]
+            {'names': ['OW'], 'elements': ['O']}
         )
 
         parser.load_file()
-        beads = parser.get_bead_particle_parameters([{'label': 'B1'}])
+        beads = parser.get_bead_particle_parameters(
+            {'names': ['B1'], 'elements': ['CGX']}
+        )
 
         assert [state['label'] for state in atoms] == ['OW']
         assert [state['label'] for state in beads] == ['B1']
@@ -295,8 +294,7 @@ class TestGromacsMDAnalysisMapping:
         ],
     )
     def test_extracts_valid_bonds_only(self, parser, interactions, expected):
-        parser.data_object = StubInteractionsDataObject(interactions)
-        bonds = parser.get_bond_list()
+        bonds = parser.get_bond_list(interactions)
 
         if expected is None:
             assert bonds is None
@@ -329,12 +327,12 @@ class TestGromacsLogMapping:
             'Temperature': [300.0],
         }
         parser._thermodynamic_steps = [0]
-        parser._trajectory_steps = [0]
 
         output = parser.get_outputs()[0]
 
+        # the resolver links the output to the configuration of the same step
         assert output['step'] == 0
-        assert output['system_ref'] == '/data/model_system/0'
+        assert 'system_ref' not in output
         assert output['temperatures'][0]['name'] == 'Temperature'
         assert_approx(output['energy']['value'].magnitude, -8.0)
 
@@ -348,12 +346,17 @@ class TestGromacsLogMapping:
         assert output['time'] is None
         assert_approx(output['energy']['contributions'][0]['value'].magnitude, -10.0)
 
-    def test_maps_periodic_boundary_configurations(self, parser):
-        parser._data = {'input_parameters': {'pbc': 'xy'}}
-        parser._trajectory_steps_sampled = [0, 1, 2]
-        configurations = parser.get_configurations()
-        assert len(configurations) == 3
-        assert all(config['pbc'] == [True, True, False] for config in configurations)
+    @pytest.mark.parametrize(
+        'pbc, expected',
+        [
+            pytest.param('xyz', [True, True, True], id='xyz'),
+            pytest.param('xy', [True, True, False], id='xy'),
+            pytest.param('no', [False, False, False], id='no'),
+            pytest.param(None, None, id='not-stated'),
+        ],
+    )
+    def test_maps_periodic_boundary_configurations(self, parser, pbc, expected):
+        assert parser.get_periodic_boundary_conditions(pbc) == expected
 
     def test_maps_coulomb_types(self, parser):
         values = {
