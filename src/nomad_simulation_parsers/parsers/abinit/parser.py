@@ -29,6 +29,7 @@ from structlog.stdlib import BoundLogger
 
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
+    resolve_model_system_links,
     write_parsed_blocks,
 )
 from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
@@ -455,9 +456,12 @@ class AbinitMetainfoParser(MetainfoParser):
 
 
 class MainfileParser(TextParser):
+    _representative_is_last: bool | None
+
     def __init__(self):
         super().__init__()
         self.text_parser = AbinitOutParser()
+        self._representative_is_last: bool | None = None
 
     def get_workflow_method(self) -> str | None:
         ionmov = self.get_input_var('ionmov', 1, 0, scalar=True)
@@ -515,17 +519,46 @@ class MainfileParser(TextParser):
             if key.startswith('energy_') and key != 'energy_total'
         ]
 
+    def get_representative_configuration_index(
+        self, datasets: list[dict[str, Any]] | None
+    ) -> int | None:
+        """Return the index of the representative configuration among the initial
+        structure and the relaxation steps of all datasets (see `get_systems`).
+
+        Returns:
+            0 when the initial structure is the only configuration; otherwise the
+            last index for a geometry optimization and 0 for molecular dynamics;
+            None for any other run type.
+        """
+        n_configurations = 1 + sum(
+            len(dataset.get('relaxation', [])) for dataset in datasets or []
+        )
+        if n_configurations == 1:
+            return 0
+        if self._representative_is_last is None:
+            return None
+        return n_configurations - 1 if self._representative_is_last else 0
+
     def get_outputs(self) -> list[dict[str, Any]]:
         outputs = []
-        for dataset in self.data_object.get('dataset', []):
+        n_configuration = 0  # the initial structure, see `get_systems`
+        for n_dataset, dataset in enumerate(self.data_object.get('dataset', [])):
+            relaxation = dataset.get('relaxation', [])
             results = dict(dataset.get('results') or {})
             scf_steps = self.get_scf_steps(dataset)
             if scf_steps:
                 results['scf_steps'] = scf_steps
+            # the results of a dataset are at its last relaxation step; without
+            # relaxation, only those of the first dataset are at the initial structure
+            if relaxation:
+                results['model_system_ref_index'] = n_configuration + len(relaxation)
+            elif n_dataset == 0:
+                results['model_system_ref_index'] = 0
             outputs.append(results)
             # relaxation steps
-            for step in dataset.get('relaxation', []):
-                step_output = dict(step)
+            for step in relaxation:
+                n_configuration += 1
+                step_output = dict(step, model_system_ref_index=n_configuration)
                 scf_steps = self.get_scf_steps(step)
                 if scf_steps:
                     step_output['scf_steps'] = scf_steps
@@ -778,10 +811,16 @@ class AbinitArchiveWriter(ArchiveWriter):
         self.metainfo_parser.logger = self.logger
         self.dos_parser.logger = self.logger
         self.archive.data = Simulation(program=Program(name=self.code_name))
+        self.mainfile_parser.filepath = self.mainfile
+        # the run type decides the representative configuration
+        self.parse_workflow()
+        self.mainfile_parser._representative_is_last = {
+            GeometryOptimization: True,
+            MolecularDynamics: False,
+        }.get(type(self.archive.workflow2))
+
         self.metainfo_parser.annotation_key = self.annotation_key
         self.metainfo_parser.data_object = self.archive.data
-
-        self.mainfile_parser.filepath = self.mainfile
         self.mainfile_parser.convert(self.metainfo_parser)
 
         # parse dos from dos file
@@ -798,8 +837,7 @@ class AbinitArchiveWriter(ArchiveWriter):
             'nspinpol', self.mainfile_parser.get_input_var('nsppol', 2, 1, scalar=True)
         )
         self.dos_parser.convert(self.metainfo_parser, update_mode='merge@-1')
-
-        self.parse_workflow()
+        resolve_model_system_links(self.archive.data, self.logger)
 
         child_archives = self.child_archives or {}
         gw_archive = child_archives.get('GW')
