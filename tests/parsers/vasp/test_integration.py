@@ -56,11 +56,11 @@ class TestAgacRelaxOutcarArchive(VASPIntegrationSuite):
     @pytest.mark.integration
     def test_archive_contract(self, archive):
         simulation = archive.data
-        assert len(simulation.model_system) == 1
-        assert simulation.model_system[0].positions.shape == (2, 3)
+        assert len(simulation.model_system.configurations) == 1
+        assert simulation.model_system.configurations[0].positions.shape == (2, 3)
         symbols = [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system.system_definitions[0].particle_states
         ]
         assert symbols == [
             'Ac',
@@ -131,9 +131,9 @@ class TestAgacRelaxVasprunArchive(VASPIntegrationSuite):
     @pytest.mark.integration
     def test_archive_contract(self, archive):
         simulation = archive.data
-        assert len(simulation.model_system) == 3
+        assert len(simulation.model_system.configurations) == 3
         assert len(simulation.outputs) == 3
-        assert simulation.model_system[0].positions.shape == (2, 3)
+        assert simulation.model_system.configurations[0].positions.shape == (2, 3)
         assert simulation.outputs[0].scf_steps is not None
         assert all(output.scf_steps for output in simulation.outputs)
         assert np.isfinite(
@@ -204,7 +204,7 @@ class TestMgStaticArchive:
     @pytest.mark.integration
     def test_mg_static_maps_electronic_data(self, mg_static_archive):
         simulation = mg_static_archive.data
-        assert len(simulation.model_system) == 1
+        assert len(simulation.model_system.configurations) == 1
         assert len(simulation.model_method) == 1
         assert len(simulation.outputs) == 1
         output = simulation.outputs[0]
