@@ -41,6 +41,7 @@ from structlog.stdlib import (
 from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
+    resolve_model_system_links,
     search_files,
     write_parsed_blocks,
 )
@@ -179,16 +180,54 @@ class InfoParser(TextParser):
         ]
         merged = []
         for n, config in enumerate(mapped_configurations):
-            entry = {**config, **configurations[n]}
-            # Particle identity is frame-independent, so keep `atoms`
-            # (-> particle_states) on the first (topology) frame only; later
-            # optimization steps carry positions only. This avoids duplicating
-            # per-atom identity per frame, which bloats the archive and the
-            # Elasticsearch index doc (FAIRmat-NFDI/nomad-simulations#474).
-            if n != 0:
-                entry.pop('atoms', None)
+            # Each block is one configuration and its outputs, which state its index.
+            entry = {**config, **configurations[n], 'configuration_index': n}
             merged.append(entry)
         return merged
+
+    def get_representative_configuration_index(
+        self, root: dict[str, Any]
+    ) -> int | None:
+        """Index of the representative configuration: the last one for a structure
+        optimization.
+
+        Returns:
+            The last index for a structure optimization, 0 for a single
+            configuration, and `None` when there is no configuration or several
+            without a structure optimization (e.g. ground state and hybrids).
+        """
+        n_configurations = len(self.get_configurations(root))
+        if not n_configurations:
+            return None
+        if root.get('structure_optimization'):
+            return n_configurations - 1
+        if n_configurations == 1:
+            return 0
+        return None
+
+    def get_system_definitions(self, root: dict[str, Any]) -> list[dict[str, Any]]:
+        """The single system definition of the run, from the atoms of the first
+        configuration: they do not change during a structure optimization.
+
+        Returns:
+            One definition with the atoms, the periodic boundary conditions and the
+            index of the representative configuration, or an empty list when there
+            is no configuration.
+        """
+        configurations = self.get_configurations(root)
+        if not configurations:
+            return []
+        return [
+            dict(
+                atoms=configurations[0].get('atoms'),
+                periodic_boundary_conditions=configurations[0].get(
+                    'periodic_boundary_conditions'
+                ),
+                representative_configuration_index=(
+                    self.get_representative_configuration_index(root)
+                ),
+            )
+        ]
 
     @staticmethod
     def _get_species_atoms(species_list: list[dict]) -> list[dict]:
@@ -249,7 +288,7 @@ class InfoParser(TextParser):
         atoms = self._get_species_atoms(species_list)
 
         species_scope = [
-            f'#/data/model_system/0/particle_states/{i}'
+            f'#/data/model_system/system_definitions/0/particle_states/{i}'
             for i, atom in enumerate(atoms)
             if atom.get('file') == species_file
         ]
@@ -979,6 +1018,7 @@ class ExcitingArchiveWriter(ArchiveWriter):
             dos_parser.close()
 
         archive.data = data_parser.data_object
+        resolve_model_system_links(archive.data, self.logger)
 
         # Apply legacy-equivalent Fermi reference shift to electronic spectra.
         fermi_energy = info_parser.get_fermi_energy(info_parser.data)
