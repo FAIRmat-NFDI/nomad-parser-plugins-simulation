@@ -31,13 +31,14 @@ class TestFeSinglePointArchive(AbinitParserIntegrationSuite):
         simulation = archive.data
         assert simulation.program.name == 'ABINIT'
         assert simulation.program.version == '7.8.2'
-        assert len(simulation.model_system) == 1
+        assert len(simulation.model_system.configurations) == 1
         assert len(simulation.model_method) > 0
-        system = simulation.model_system[0]
-        assert [state.chemical_symbol for state in system.particle_states] == ['Fe']
+        system = simulation.model_system.configurations[0]
+        definition = system.system_definition
+        assert [state.chemical_symbol for state in definition.particle_states] == ['Fe']
         assert system.positions.shape == (1, 3)
         assert system.lattice_vectors.shape == (3, 3)
-        assert list(system.periodic_boundary_conditions) == [True, True, True]
+        assert list(definition.periodic_boundary_conditions) == [True, True, True]
 
         assert len(simulation.outputs) == 2
         first_steps = simulation.outputs[0].scf_steps
@@ -73,7 +74,7 @@ class TestFeSinglePointArchive(AbinitParserIntegrationSuite):
     def test_archive_serialization_round_trip(self, archive):
         restored = EntryArchive.m_from_dict(archive.m_to_dict())
         assert restored.data.program.name == 'ABINIT'
-        assert len(restored.data.model_system) == 1
+        assert len(restored.data.model_system.configurations) == 1
         assert len(restored.data.outputs) == 2
         assert restored.data.outputs[0].total_energies[0].value.magnitude == approx(
             archive.data.outputs[0].total_energies[0].value.magnitude
@@ -120,15 +121,16 @@ class TestSiSinglePointArchive(AbinitParserIntegrationSuite):
         simulation = archive.data
         assert simulation.program.version == '7.8.2'
         assert simulation.datetime.timestamp() == approx(1467132480.0)
-        assert len(simulation.model_system) == 1
-        system = simulation.model_system[0]
-        assert [state.chemical_symbol for state in system.particle_states] == [
+        assert len(simulation.model_system.configurations) == 1
+        system = simulation.model_system.configurations[0]
+        definition = system.system_definition
+        assert [state.chemical_symbol for state in definition.particle_states] == [
             'Si',
             'Si',
         ]
         assert system.positions.shape == (2, 3)
         assert system.lattice_vectors.shape == (3, 3)
-        assert list(system.periodic_boundary_conditions) == [True, True, True]
+        assert list(definition.periodic_boundary_conditions) == [True, True, True]
         assert system.positions[1][1].to('bohr').magnitude == approx(2.545)
         assert system.lattice_vectors[2][0].to('bohr').magnitude == approx(5.09)
         assert (
@@ -157,10 +159,10 @@ class TestZrO2GWArchive(AbinitParserIntegrationSuite):
         simulation = archive.data
         assert simulation.program.name == 'ABINIT'
         assert simulation.program.version == '9.4.0'
-        assert len(simulation.model_system) == 1
+        assert len(simulation.model_system.configurations) == 1
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system.system_definitions[0].particle_states
         ] == ['Zr', 'O', 'O']
         assert len(simulation.outputs) == 1
         assert simulation.outputs[0].electronic_band_structures[0].value.shape == (
