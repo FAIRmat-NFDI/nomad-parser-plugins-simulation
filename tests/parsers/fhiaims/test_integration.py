@@ -50,8 +50,9 @@ class TestFeScfSpinPolarized(FHIAimsParserIntegrationSuite):
         )
         assert method.xc.functional_key == 'LDA'
 
-        system = archive.data.model_system[0]
-        assert [state.chemical_symbol for state in system.particle_states] == ['Fe']
+        system = archive.data.model_system.configurations[0]
+        definition = system.system_definition
+        assert [state.chemical_symbol for state in definition.particle_states] == ['Fe']
         np.testing.assert_allclose(
             system.lattice_vectors.to('angstrom').magnitude,
             [[-1.4, 1.4, 1.4], [1.4, -1.4, 1.4], [1.4, 1.4, -1.4]],
@@ -192,20 +193,24 @@ class TestSiGeometryOptimization(FHIAimsParserIntegrationSuite):
     def test_archive_contract(self, archive):
         simulation = archive.data
 
-        assert len(simulation.model_system) == 6
+        assert len(simulation.model_system.configurations) == 6
         assert len(simulation.outputs) == 5
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system.system_definitions[0].particle_states
         ] == ['Si', 'Si']
-        assert simulation.model_system[0].positions.shape == (2, 3)
-        assert simulation.model_system[0].lattice_vectors.shape == (3, 3)
+        assert simulation.model_system.configurations[0].positions.shape == (2, 3)
+        assert simulation.model_system.configurations[0].lattice_vectors.shape == (3, 3)
         np.testing.assert_allclose(
-            simulation.model_system[0].lattice_vectors.to('angstrom').magnitude,
+            simulation.model_system.configurations[0]
+            .lattice_vectors.to('angstrom')
+            .magnitude,
             [[2.7, 2.7, 0], [2.7, 0, 2.7], [0, 2.7, 2.7]],
         )
         np.testing.assert_allclose(
-            simulation.model_system[0].positions.to('angstrom').magnitude,
+            simulation.model_system.configurations[0]
+            .positions.to('angstrom')
+            .magnitude,
             [[0, 0, 0], [1.35, 1.35, 1.35]],
         )
         assert archive.data.outputs[0].scf_steps.delta_energies_total[0].to(
@@ -382,12 +387,14 @@ class TestH2OMolecularDynamics(FHIAimsParserIntegrationSuite):
 
     @pytest.mark.integration
     def test_trajectory_mapping(self, archive):
-        assert len(archive.data.model_system) == 6
+        assert len(archive.data.model_system.configurations) == 6
         assert len(archive.data.outputs) == 5
-        assert archive.data.model_system[2].velocities is not None
+        assert archive.data.model_system.configurations[2].velocities is not None
         assert archive.data.outputs[4].total_forces[0].value.shape == (3, 3)
         assert_approx(
-            archive.data.model_system[0].positions.to('angstrom').magnitude,
+            archive.data.model_system.configurations[0]
+            .positions.to('angstrom')
+            .magnitude,
             [
                 [2.8, 2.6, 2.0],
                 [1.2, 2.6, 2.0],
@@ -395,7 +402,7 @@ class TestH2OMolecularDynamics(FHIAimsParserIntegrationSuite):
             ],
         )
         assert_approx(
-            archive.data.model_system[2]
+            archive.data.model_system.configurations[2]
             .velocities.to('angstrom / femtosecond')
             .magnitude[0],
             [-28.17773990, 20.13038952, -13.61884175],
@@ -471,8 +478,9 @@ class TestSiliconGWBands(FHIAimsParserIntegrationSuite):
 
     @pytest.mark.integration
     def test_atoms_k_mesh_band_values_and_occupations(self, archive):
-        system = archive.data.model_system[0]
-        assert [state.chemical_symbol for state in system.particle_states] == [
+        system = archive.data.model_system.configurations[0]
+        definition = system.system_definition
+        assert [state.chemical_symbol for state in definition.particle_states] == [
             'Si',
             'Si',
         ]
