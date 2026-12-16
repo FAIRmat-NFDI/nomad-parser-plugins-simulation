@@ -15,6 +15,7 @@ from structlog.stdlib import BoundLogger
 
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
+    resolve_model_system_links,
 )
 from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import gpaw
@@ -200,6 +201,7 @@ class GPAWArchiveWriter(ArchiveWriter):
 
         self.mainfile_parser.convert(self.archive_parser)
         self.archive.data = self.archive_parser.data_object
+        resolve_model_system_links(self.archive.data, self.logger)
         self.archive.workflow2 = self.mainfile_parser.build_workflow()
 
         self.mainfile_parser.close()
