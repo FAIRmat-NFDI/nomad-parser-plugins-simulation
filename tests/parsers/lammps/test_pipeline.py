@@ -58,7 +58,7 @@ class TestLammpsPipeline(SimulationParserPipelineTestSuite):
 
     def test_methyl_naphthalene_molecular_hierarchy(self, methyl_naphthalene_archive):
         normalized = normalize_archive(methyl_naphthalene_archive)
-        groups = normalized.data.model_system[0].sub_systems
+        groups = normalized.data.model_system.system_definitions[0].sub_systems
 
         assert len(groups) == 1
         assert groups[0].particle_states == []
@@ -80,7 +80,7 @@ class TestLammpsPipeline(SimulationParserPipelineTestSuite):
         assert len(normalized.workflow2.results.radial_distribution_functions) == 1
 
     def test_hexane_molecule_names_identify_types(self, hexane_archive):
-        groups = hexane_archive.data.model_system[0].sub_systems
+        groups = hexane_archive.data.model_system.system_definitions[0].sub_systems
 
         assert len(groups) == 2
         assert sorted(len(group.sub_systems) for group in groups) == [18, 18]
@@ -118,7 +118,7 @@ class TestLammpsPipeline(SimulationParserPipelineTestSuite):
 
         writer._parse_molecular_hierarchy(simulation)
 
-        group = simulation.model_system[0].sub_systems[0]
+        group = simulation.model_system.system_definitions[0].sub_systems[0]
         assert group.name == 'group_PEO'
         assert [molecule.name for molecule in group.sub_systems] == ['PEO', 'PEO']
 
@@ -126,7 +126,9 @@ class TestLammpsPipeline(SimulationParserPipelineTestSuite):
         normalized = normalize_archive(methyl_naphthalene_archive)
         assert normalized.workflow2.method.thermodynamic_ensemble == 'NPT'
         assert normalized.workflow2.method.n_steps == 30000
-        assert normalized.workflow2.results.n_steps == len(normalized.data.model_system)
+        assert normalized.workflow2.results.n_steps == len(
+            normalized.data.model_system.configurations
+        )
         assert len(normalized.workflow2.results.trajectory) == len(
             normalized.data.model_system
         )
@@ -144,7 +146,7 @@ def test_results_topology_preserves_molecule_occurrences(request, archive_fixtur
     archive = request.getfixturevalue(archive_fixture)
     expected_counts = {
         group.sub_systems[0].name: len(group.sub_systems)
-        for group in archive.data.model_system[0].sub_systems
+        for group in archive.data.model_system.system_definitions[0].sub_systems
     }
 
     normalized = normalize_archive(archive)

@@ -38,7 +38,7 @@ def test_log_only_force_field_settings_are_retained_without_a_system(tmp_path):
     archive = EntryArchive()
     LammpsParser().parse(str(mainfile), archive, get_logger(__name__))
 
-    assert archive.data.model_system == []
+    assert archive.data.model_system is None
     assert len(archive.data.model_method) == 1
     method = archive.data.model_method[0]
     assert isinstance(method, ForceField)
@@ -90,7 +90,10 @@ def test_hexane_force_field_preserves_distinct_types_and_interactions(hexane_arc
     assert sum(len(term.particle_indices) for term in dihedrals) == 1782
     assert all(
         np.all(term.particle_indices >= 0)
-        and np.all(term.particle_indices < simulation.model_system[0].n_particles)
+        and np.all(
+            term.particle_indices
+            < simulation.model_system.system_definitions[0].n_particles
+        )
         for term in [*bonds, *angles, *dihedrals]
     )
     # The schema uses 1/2 k Δ² whereas LAMMPS includes the 1/2 in its K.
@@ -155,7 +158,7 @@ def test_hexane_force_field_preserves_distinct_types_and_interactions(hexane_arc
         restored_parameters.particle_parameters[0]
         .species_scope[0]
         .m_path()
-        .startswith('/data/model_system/0/particle_states/')
+        .startswith('/data/model_system/system_definitions/0/particle_states/')
     )
 
 
@@ -217,7 +220,7 @@ def test_normalization_preserves_typed_force_field_and_interaction_rows(
     )
     assert (
         sum(len(item.species_scope) for item in particle_parameters.particle_parameters)
-        == normalized.data.model_system[0].n_particles
+        == normalized.data.model_system.system_definitions[0].n_particles
     )
 
 

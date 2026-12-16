@@ -5,7 +5,10 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from nomad_simulations.schema_packages.general import Simulation
-from nomad_simulations.schema_packages.model_system import ModelSystem
+from nomad_simulations.schema_packages.model_system import (
+    ModelSystem,
+    SystemDefinition,
+)
 
 from nomad_simulation_parsers.parsers.lammps.parser import LammpsArchiveWriter
 
@@ -28,11 +31,13 @@ def test_single_residue_molecules_share_type_name(residue_id):
             particle_arrays if key == 'atoms_info' else default
         ),
     )
-    simulation = Simulation(model_system=[ModelSystem()])
+    simulation = Simulation(
+        model_system=ModelSystem(system_definitions=[SystemDefinition()])
+    )
 
     writer._parse_molecular_hierarchy(simulation)
 
-    molecules = simulation.model_system[0].sub_systems[0].sub_systems
+    molecules = simulation.model_system.system_definitions[0].sub_systems[0].sub_systems
     assert [molecule.name for molecule in molecules] == ['P', 'P']
     for index, molecule in enumerate(molecules):
         np.testing.assert_array_equal(
