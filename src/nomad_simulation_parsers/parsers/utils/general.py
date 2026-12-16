@@ -389,11 +389,11 @@ def resolve_model_system_links(simulation: Any, logger: BoundLogger) -> None:
 
     Run once after the mapping and before normalization. The parser states the links
     of its model system as indices: `Configuration.system_definition_index`,
-    `SystemDefinition.representative_configuration_index` and
-    `ModelSystem.representative_configuration_index`. Each is resolved into its
-    reference and then cleared; a negative index counts from the end. Trajectory
-    outputs without `model_system_ref` are linked to the configuration with the same
-    `step`.
+    `SystemDefinition.representative_configuration_index`,
+    `ModelSystem.representative_configuration_index` and
+    `Outputs.model_system_ref_index`. Each is resolved into its reference and then
+    cleared; a negative index counts from the end. Trajectory outputs still without
+    `model_system_ref` are linked to the configuration with the same `step`.
 
     A link stays unset when its index is out of range, when the output step matches no
     configuration, or when several configurations share the step. Each of these cases
@@ -408,30 +408,35 @@ def resolve_model_system_links(simulation: Any, logger: BoundLogger) -> None:
         index = operator.index(index)
         return sections[index] if -len(sections) <= index < len(sections) else None
 
-    def resolve_indices(model_system: Any) -> None:
+    def resolve_indices(model_system: Any, outputs: list) -> None:
         out_of_range: set[str] = set()
-        for configuration in model_system.configurations:
-            if configuration.system_definition_index is None:
-                continue
-            definition = at(
-                model_system.system_definitions, configuration.system_definition_index
+
+        def resolve(sections: list, name: str, targets: list) -> None:
+            for section in sections:
+                quantities = section.m_def.all_quantities
+                index = section.m_get(quantities[f'{name}_index'])
+                if index is None:
+                    continue
+                target = at(targets, index)
+                if target is None:
+                    out_of_range.add(f'{section.m_def.name}.{name}_index')
+                section.m_set(quantities[name], target)
+                section.m_set(quantities[f'{name}_index'], None)
+
+        # without a model system, a stated output index is out of range
+        configurations = model_system.configurations if model_system else []
+        if model_system is not None:
+            resolve(
+                configurations,
+                'system_definition',
+                model_system.system_definitions,
             )
-            if definition is None:
-                out_of_range.add('Configuration.system_definition_index')
-            configuration.system_definition = definition
-            configuration.system_definition_index = None
-        for section in [*model_system.system_definitions, model_system]:
-            if section.representative_configuration_index is None:
-                continue
-            representative = at(
-                model_system.configurations, section.representative_configuration_index
+            resolve(
+                [*model_system.system_definitions, model_system],
+                'representative_configuration',
+                configurations,
             )
-            if representative is None:
-                out_of_range.add(
-                    f'{section.m_def.name}.representative_configuration_index'
-                )
-            section.representative_configuration = representative
-            section.representative_configuration_index = None
+        resolve(outputs, 'model_system_ref', configurations)
         if out_of_range:
             logger.warning(
                 'Link index out of range, left unset: %s', sorted(out_of_range)
@@ -468,10 +473,9 @@ def resolve_model_system_links(simulation: Any, logger: BoundLogger) -> None:
                 unmatched,
             )
 
-    if simulation.model_system is None:
-        return
-    resolve_indices(simulation.model_system)
-    link_outputs_by_step(simulation.model_system.configurations, simulation.outputs)
+    resolve_indices(simulation.model_system, simulation.outputs)
+    if simulation.model_system is not None:
+        link_outputs_by_step(simulation.model_system.configurations, simulation.outputs)
 
 
 def calculate_band_gap_from_occupations(
