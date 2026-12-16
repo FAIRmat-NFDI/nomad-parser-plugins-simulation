@@ -15,6 +15,7 @@ from nomad.datamodel import EntryArchive, datamodel
 from nomad.datamodel.context import ServerContext
 from nomad.datamodel.datamodel import EntryMetadata
 from nomad.utils import get_logger
+from nomad_file_parser.logging import StructuredLogger
 from nomad_file_parser.text_parser import TextParser
 from nomad_simulations.schema_packages.outputs import TrajectoryOutputs
 from structlog.stdlib import BoundLogger
@@ -384,7 +385,9 @@ def link_outputs_to_model_systems(simulation) -> None:
                 output.model_system_ref = model_systems[-1]
 
 
-def resolve_model_system_links(simulation: Any, logger: BoundLogger) -> None:
+def resolve_model_system_links(
+    simulation: Any, logger: BoundLogger | StructuredLogger
+) -> None:
     """Turn the link statements of a parsed simulation into references.
 
     Run once after the mapping and before normalization. The parser states the links

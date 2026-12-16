@@ -71,7 +71,7 @@ class MainfileParser(TextParser):
         if source is None:
             return []
         steps = source if isinstance(source, list) else [source]
-        configurations = []
+        configurations: list[Any] = []
         for step in steps:
             if step.get('labels_positions') is None:
                 continue
