@@ -95,6 +95,17 @@ class YamboNetCDFParser(MappingParser):
         lattice_vectors = np.array(self.data.get('LATTICE_VECTORS'), dtype=np.float64)
         return lattice_vectors
 
+    def get_periodic_boundary_conditions(
+        self, lattice_vectors: Any = None
+    ) -> list[bool] | None:
+        """Yambo works with plane waves in a cell periodic in all three directions.
+
+        Returns:
+            `[True, True, True]` when the database holds lattice vectors; `None`
+            otherwise.
+        """
+        return None if lattice_vectors is None else [True, True, True]
+
     def get_kpoints(self) -> np.ndarray | None:
         if self.data.get('K-POINTS') is not None:
             return self.data.get('K-POINTS').T

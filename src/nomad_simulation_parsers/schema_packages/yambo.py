@@ -25,6 +25,11 @@ add_mapping_annotation(model_system.AtomState.m_def, NETCDF_KEY, ('get_labels', 
 
 # model_system.SystemDefinition
 add_mapping_annotation(
+    model_system.SystemDefinition.periodic_boundary_conditions,
+    NETCDF_KEY,
+    ('get_periodic_boundary_conditions', ['.LATTICE_VECTORS']),
+)
+add_mapping_annotation(
     model_system.SystemDefinition.representative_configuration_index,
     NETCDF_KEY,
     '.@ && `0`',
