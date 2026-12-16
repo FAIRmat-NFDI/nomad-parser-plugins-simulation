@@ -14,12 +14,6 @@ class CrystalParserIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuite
     expected_program_name = 'Crystal'
     is_periodic = True
 
-    @pytest.mark.skip(
-        reason='Crystal intentionally duplicates particle states per frame.'
-    )
-    def test_identity_populated_once(self, archive):
-        pass
-
     @pytest.mark.integration
     def test_basic(self, archive):
         errors, warnings = archive.m_validate()
@@ -29,29 +23,24 @@ class CrystalParserIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuite
         simulation = archive.data
         assert simulation.program.version is not None
 
-        for system in simulation.model_system:
-            assert system.positions is not None
-            assert system.particle_states
-            assert all(state.chemical_symbol for state in system.particle_states)
+        for configuration in simulation.model_system.configurations:
+            definition = configuration.system_definition
+            assert configuration.positions is not None
+            assert definition.particle_states
+            assert all(state.chemical_symbol for state in definition.particle_states)
             if not self.is_periodic:
                 continue
-            assert system.lattice_vectors is not None
-            assert system.lattice_vectors.shape == (3, 3)
-            assert len(system.periodic_boundary_conditions) == 3
+            assert configuration.lattice_vectors is not None
+            assert configuration.lattice_vectors.shape == (3, 3)
+            assert len(definition.periodic_boundary_conditions) == 3
             assert all(
                 isinstance(periodic, bool)
-                for periodic in system.periodic_boundary_conditions
+                for periodic in definition.periodic_boundary_conditions
             )
 
 
 class CrystalParserSimulationIntegrationSuite(SimulationParserTestSuite):
     expected_program_name = 'Crystal'
-
-    @pytest.mark.skip(
-        reason='Crystal intentionally duplicates particle states per frame.'
-    )
-    def test_identity_populated_once(self, archive):
-        pass
 
 
 class TestSinglePointArchive(CrystalParserIntegrationSuite):
@@ -64,10 +53,11 @@ class TestSinglePointArchive(CrystalParserIntegrationSuite):
         assert simulation.model_method
         assert simulation.model_method[0].m_def.name == 'DFT'
 
-        assert len(simulation.model_system) == 1
-        system = simulation.model_system[0]
-        assert system.positions.shape == (2, 3)
-        assert [state.chemical_symbol for state in system.particle_states] == [
+        assert len(simulation.model_system.configurations) == 1
+        configuration = simulation.model_system.configurations[0]
+        definition = configuration.system_definition
+        assert configuration.positions.shape == (2, 3)
+        assert [state.chemical_symbol for state in definition.particle_states] == [
             'Si',
             'Si',
         ]
@@ -111,11 +101,11 @@ class TestGeometryOptimizationArchive(CrystalParserIntegrationSuite):
         simulation = archive.data
         assert simulation.model_method
         assert simulation.model_method[0].m_def.name == 'DFT'
-        assert len(simulation.model_system) > 1
+        assert len(simulation.model_system.configurations) > 1
         assert len(simulation.outputs) > 1
         threshold = archive.workflow2.method.convergence_targets[0].threshold
         assert threshold.to('hartree').magnitude == approx(1e-7)
-        assert simulation.model_system[0].positions.shape == (4, 3)
+        assert simulation.model_system.configurations[0].positions.shape == (4, 3)
 
 
 class TestBandArchive(CrystalParserIntegrationSuite):
