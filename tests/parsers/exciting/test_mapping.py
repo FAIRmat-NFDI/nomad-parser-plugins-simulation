@@ -655,8 +655,8 @@ class TestSpeciesXMLParserMapping:
                     {'file': 'C.xml'},
                 ],
                 [
-                    '#/data/model_system/0/particle_states/0',
-                    '#/data/model_system/0/particle_states/2',
+                    '#/data/model_system/system_definitions/0/particle_states/0',
+                    '#/data/model_system/system_definitions/0/particle_states/2',
                 ],
             ),
             (
@@ -667,8 +667,8 @@ class TestSpeciesXMLParserMapping:
                     {'file': 'I.xml'},
                 ],
                 [
-                    '#/data/model_system/0/particle_states/1',
-                    '#/data/model_system/0/particle_states/2',
+                    '#/data/model_system/system_definitions/0/particle_states/1',
+                    '#/data/model_system/system_definitions/0/particle_states/2',
                 ],
             ),
             (

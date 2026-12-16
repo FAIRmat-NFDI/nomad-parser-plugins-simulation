@@ -50,15 +50,20 @@ class TestCMinimalArchive(ExcitingParserIntegrationSuite):
     def test_archive_contract(self, archive):
         simulation = archive.data
 
-        assert len(simulation.model_system) == 1
+        assert len(simulation.model_system.configurations) == 1
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system.system_definitions[0].particle_states
         ] == ['C', 'C']
-        assert simulation.model_system[0].positions.shape == (2, 3)
-        assert simulation.model_system[0].lattice_vectors.shape == (3, 3)
+        assert simulation.model_system.configurations[0].positions.shape == (2, 3)
+        assert simulation.model_system.configurations[0].lattice_vectors.shape == (3, 3)
         assert (
-            list(simulation.model_system[0].periodic_boundary_conditions) == [True] * 3
+            list(
+                simulation.model_system.system_definitions[
+                    0
+                ].periodic_boundary_conditions
+            )
+            == [True] * 3
         )
 
         method = archive.workflow2.method
@@ -150,7 +155,7 @@ class TestCMinimalArchive(ExcitingParserIntegrationSuite):
 
     @pytest.mark.integration
     def test_atomic_states_mapping(self, archive):
-        system = archive.data.model_system[0]
+        system = archive.data.model_system.system_definitions[0]
         assert system is not None
         assert system.particle_states is not None
         assert len(system.particle_states) == 2
@@ -161,13 +166,14 @@ class TestCMinimalArchive(ExcitingParserIntegrationSuite):
 
     @pytest.mark.integration
     def test_model_system_mapping(self, archive):
-        system = archive.data.model_system[0]
+        system = archive.data.model_system.configurations[0]
+        definition = system.system_definition
         assert system is not None
         assert system.lattice_vectors.shape == (3, 3)
         assert system.lattice_vectors[0][1].to('bohr').magnitude == approx(3.3637)
-        assert list(system.periodic_boundary_conditions) == [True] * 3
+        assert list(definition.periodic_boundary_conditions) == [True] * 3
         assert system.volume.to('bohr ** 3').magnitude == approx(76.117017)
-        assert system.n_particles == 2
+        assert definition.n_particles == 2
         assert system.positions.shape == (2, 3)
         # INFO.OUT lists the atom at (0.25, 0.25, 0.25) in lattice coordinates;
         # the parser converts it to Cartesian
@@ -217,8 +223,8 @@ class TestCMinimalArchive(ExcitingParserIntegrationSuite):
         assert len(components_muffintin[0].l_channels) == 9
         assert len(components_muffintin[0].species_scope) == 2
         assert components_muffintin[0].m_to_dict()['species_scope'] == [
-            '#/data/model_system/0/particle_states/0',
-            '#/data/model_system/0/particle_states/1',
+            '#/data/model_system/system_definitions/0/particle_states/0',
+            '#/data/model_system/system_definitions/0/particle_states/1',
         ]
 
     @pytest.mark.integration
@@ -289,7 +295,7 @@ class TestCSiTDDFTArchive(ExcitingParserIntegrationSuite):
     @pytest.mark.integration
     def test_tddft_archive_identity(self, archive):
         assert archive.data.program.version == 'NITROGEN'
-        assert len(archive.data.model_system) == 1
+        assert len(archive.data.model_system.configurations) == 1
         assert len(archive.data.outputs) == 1
 
 
@@ -303,17 +309,20 @@ class TestCGroundStateArchive(ExcitingParserIntegrationSuite):
 
         assert simulation.program.name == 'exciting'
         model_system = simulation.model_system
-        assert len(model_system) == 2
-        assert [state.chemical_symbol for state in model_system[0].particle_states] == [
+        assert len(model_system.configurations) == 2
+        assert [
+            state.chemical_symbol
+            for state in model_system.system_definitions[0].particle_states
+        ] == [
             'C',
             'C',
         ]
-        assert model_system[0].lattice_vectors[0][0].to('bohr').magnitude == approx(
-            3.2559441762
-        )
-        assert model_system[0].positions[1][0].to('bohr').magnitude == approx(
-            1.627972089188372
-        )
+        assert model_system.configurations[0].lattice_vectors[0][0].to(
+            'bohr'
+        ).magnitude == approx(3.2559441762)
+        assert model_system.configurations[0].positions[1][0].to(
+            'bohr'
+        ).magnitude == approx(1.627972089188372)
 
         outputs = simulation.outputs
         assert len(outputs) == 2
@@ -342,7 +351,7 @@ class TestGaOSodiumGeometryOptimization(ExcitingParserIntegrationSuite):
     def test_archive_contract(self, archive):
         simulation = archive.data
         workflow = archive.workflow2
-        assert len(simulation.model_system) == 4
+        assert len(simulation.model_system.configurations) == 4
         assert len(simulation.outputs) == 4
 
         targets = workflow.method.convergence_targets
@@ -374,18 +383,20 @@ class TestGaOStructureOptimization(ExcitingParserIntegrationSuite):
         simulation = archive.data
         workflow = archive.workflow2
 
-        assert len(simulation.model_system) == 15
+        assert len(simulation.model_system.configurations) == 15
         assert len(simulation.outputs) == 15
-        assert simulation.model_system[0].positions.shape == (10, 3)
-        assert simulation.model_system[0].lattice_vectors.shape == (3, 3)
-        assert simulation.model_system[3].positions[1][1].to(
+        assert simulation.model_system.configurations[0].positions.shape == (10, 3)
+        assert simulation.model_system.configurations[0].lattice_vectors.shape == (3, 3)
+        assert simulation.model_system.configurations[3].positions[1][1].to(
             'bohr'
         ).magnitude == approx(5.814610146853088)
-        assert simulation.model_system[10].positions[-1][0].to(
+        assert simulation.model_system.configurations[10].positions[-1][0].to(
             'bohr'
         ).magnitude == approx(0.6938259404131845)
-        assert simulation.model_system[1].lattice_vectors[2][1].magnitude == approx(
-            simulation.model_system[13].lattice_vectors[2][1].magnitude
+        assert simulation.model_system.configurations[1].lattice_vectors[2][
+            1
+        ].magnitude == approx(
+            simulation.model_system.configurations[13].lattice_vectors[2][1].magnitude
         )
 
         assert simulation.outputs[0].scf_steps is not None
@@ -405,7 +416,7 @@ class TestCeODOS(ExcitingParserIntegrationSuite):
     def test_archive_contract(self, archive):
         simulation = archive.data
 
-        assert len(simulation.model_system) == 1
+        assert len(simulation.model_system.configurations) == 1
         assert len(simulation.outputs) == 1
 
         output = simulation.outputs[0]
@@ -460,7 +471,7 @@ class TestPbIHybridsArchive(ExcitingParserIntegrationSuite):
         assert len(components_muffintin[0].l_channels) == 9
         assert len(components_muffintin[0].species_scope) == 1
         assert components_muffintin[0].m_to_dict()['species_scope'] == [
-            '#/data/model_system/0/particle_states/0',
+            '#/data/model_system/system_definitions/0/particle_states/0',
         ]
 
         assert components_muffintin[1].radius.to('bohr').magnitude == approx(2.9)
@@ -468,6 +479,6 @@ class TestPbIHybridsArchive(ExcitingParserIntegrationSuite):
         assert len(components_muffintin[1].l_channels) == 9
         assert len(components_muffintin[1].species_scope) == 2
         assert components_muffintin[1].m_to_dict()['species_scope'] == [
-            '#/data/model_system/0/particle_states/1',
-            '#/data/model_system/0/particle_states/2',
+            '#/data/model_system/system_definitions/0/particle_states/1',
+            '#/data/model_system/system_definitions/0/particle_states/2',
         ]
