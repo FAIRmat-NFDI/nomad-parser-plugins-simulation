@@ -101,11 +101,12 @@ add_mapping_annotation(general.Program.version, LOG_KEY, ('get_version', ['versi
 
 
 # model_system.ModelSystem
-# A GROMACS run has one system definition: its source is the root of each file
-# (`[@]` wraps the root in a one-element list). The configurations are the
-# stored trajectory frames.
+# One system definition per topology the reader provides, one configuration per
+# stored trajectory frame.
 add_mapping_annotation(
-    model_system.ModelSystem.system_definitions, [LOG_KEY, TPR_KEY], '[@]'
+    model_system.ModelSystem.system_definitions,
+    TPR_KEY,
+    ('get_system_definitions', ['.topologies', '.frames']),
 )
 add_mapping_annotation(model_system.ModelSystem.configurations, TPR_KEY, '.frames')
 add_mapping_annotation(
@@ -139,11 +140,12 @@ add_mapping_annotation(
 add_mapping_annotation(
     model_system.SystemDefinition.representative_configuration_index,
     TPR_KEY,
-    ('get_representative_configuration_index', ['.frames']),
+    '.representative_configuration_index',
 )
-# ROOT annotation for nested SystemDefinition instances: use the dict of each
-# subsystem as source root
-add_mapping_annotation(model_system.SystemDefinition.m_def, TPR_KEY, '@')
+# ROOT annotation: for the TPR pass, the dict of each (sub)system definition is its
+# source root; for the log pass, which maps onto a definition directly (see
+# `GromacsArchiveWriter._parse_data_section`), the log root is.
+add_mapping_annotation(model_system.SystemDefinition.m_def, [LOG_KEY, TPR_KEY], '@')
 add_mapping_annotation(
     model_system.SystemDefinition.sub_systems, TPR_KEY, '.sub_systems'
 )
@@ -163,9 +165,8 @@ add_mapping_annotation(
 
 # model_system.Configuration
 add_mapping_annotation(model_system.Configuration.step, TPR_KEY, '.step')
-# Every configuration references the single system definition.
 add_mapping_annotation(
-    model_system.Configuration.system_definition_index, TPR_KEY, '`0`'
+    model_system.Configuration.system_definition_index, TPR_KEY, '.topology_index'
 )
 add_mapping_annotation(model_system.Configuration.positions, TPR_KEY, '.positions')
 add_mapping_annotation(model_system.Configuration.velocities, TPR_KEY, '.velocities')
@@ -240,7 +241,7 @@ add_mapping_annotation(properties.Temperature.name, [LOG_KEY, EDR_KEY], '.name')
 
 # general.Simulation
 add_mapping_annotation(general.Simulation.program, LOG_KEY, '.header')
-add_mapping_annotation(general.Simulation.model_system, [LOG_KEY, TPR_KEY], '@')
+add_mapping_annotation(general.Simulation.model_system, TPR_KEY, '@')
 add_mapping_annotation(general.Simulation.m_def, [LOG_KEY, TPR_KEY, EDR_KEY], '@')
 # The LOG pass on archive.data creates ForceField in model_method via
 # ModelMethod polymorphism. ForceField-specific TPR contributions are then

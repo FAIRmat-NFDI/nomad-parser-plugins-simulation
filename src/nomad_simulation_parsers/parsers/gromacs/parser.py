@@ -11,6 +11,7 @@ from nomad_file_parser.mapping_parser import (
     TextParser,
 )
 from nomad_simulations.schema_packages.general import Program, Simulation
+from nomad_simulations.schema_packages.model_system import SystemDefinition
 from nomad_simulations.schema_packages.workflow.geometry_optimization import (
     GeometryOptimization,
 )
@@ -661,28 +662,34 @@ class GromacsMDAnalysisParser(MappingParser):
         super().__init__(**kwargs)
 
     def to_dict(self, **kwargs) -> dict[str | int, Any]:
-        """Return the parsed topology together with what the reader provides on
-        demand: the interactions, the molecular hierarchy (`sub_systems`) and the
-        stored trajectory frames (`frames`), read once for `_frame_indices`.
+        """Return the parsed data together with what the reader provides on demand:
+        the topologies (`topologies`) and the stored trajectory frames (`frames`),
+        read once for `_frame_indices`.
 
-        Each frame holds the step the trajectory file records, positions, velocities,
-        lattice vectors and forces.
+        A topology holds the particle count, the per-particle data (`atoms_info`),
+        the interactions and the molecular hierarchy (`sub_systems`). A GROMACS run
+        reads one topology, from its `.tpr` file. Each frame holds the step the
+        trajectory file records, positions, velocities, lattice vectors, forces, and
+        the index of the topology it was read with (`topology_index`).
         """
         if self.data_object is None:
             return {}
         self.data_object.parse()
+        results = self.data_object._results
+        topology = {
+            'n_particles': results.get('n_particles'),
+            'atoms_info': results.get('atoms_info'),
+            'interactions': self.data_object.get_interactions(),
+            'sub_systems': self.get_sub_systems(),
+        }
         frames = []
         for n in self._frame_indices:
             # get_frame_data performs a single trajectory seek for all per-frame data.
             frame = self.data_object.get_frame_data(n)
             frame['forces'] = self.data_object.get_forces(n)
+            frame['topology_index'] = 0
             frames.append(frame)
-        return {
-            **self.data_object._results,
-            'interactions': self.data_object.get_interactions(),
-            'sub_systems': self.get_sub_systems(),
-            'frames': frames,
-        }
+        return {**results, 'topologies': [topology], 'frames': frames}
 
     def from_dict(self, dct: dict[str, Any]):
         raise NotImplementedError
@@ -839,12 +846,41 @@ class GromacsMDAnalysisParser(MappingParser):
         the first for a molecular-dynamics run, the last for a geometry optimization.
 
         Returns:
-            The index, or None when there are no frames (also the case for a
-            subsystem, whose source carries none).
+            The index, or None when there are no frames.
         """
         if not frames:
             return None
         return len(frames) - 1 if self._representative_is_last else 0
+
+    def get_system_definitions(
+        self,
+        topologies: list[dict[str, Any]] | None,
+        frames: list[dict[str, Any]] | None,
+    ) -> list[dict[str, Any]]:
+        """Return one system definition per topology, each with the index of its
+        representative configuration among the frames read with it (equal
+        `topology_index`): the first for a molecular-dynamics run, the last for a
+        geometry optimization.
+
+        Returns:
+            The topologies, each with `representative_configuration_index` added
+            when at least one frame was read with it; an empty list without
+            topologies.
+        """
+        definitions = []
+        for index, topology in enumerate(topologies or []):
+            own = [
+                n
+                for n, frame in enumerate(frames or [])
+                if frame['topology_index'] == index
+            ]
+            definition = dict(topology)
+            if own:
+                definition['representative_configuration_index'] = (
+                    own[-1] if self._representative_is_last else own[0]
+                )
+            definitions.append(definition)
+        return definitions
 
     def get_force_field_contributions(self) -> list[dict[str, Any]]:
         """
@@ -1105,6 +1141,23 @@ class GromacsArchiveWriter(MDParser):
             self._simulation_parser.mapper = None
             self._mdanalysis_parser.convert(self._simulation_parser)
             self._simulation_parser.data_object = self.archive.data
+
+        # The log states the periodic boundary conditions once, for every system
+        # definition. A list merge between passes aligns by position and reaches only
+        # the first definition, and a pass targeted at a populated definition replays
+        # its content (duplicating `sub_systems`). So the log is mapped once onto an
+        # empty definition, and every value it sets is copied onto each definition.
+        if self.archive.data.model_system is not None:
+            from_log = SystemDefinition()
+            self._simulation_parser.data_object = from_log
+            self._simulation_parser.annotation_key = gromacs.LOG_KEY
+            self._simulation_parser.mapper = None
+            self._log_parser.convert(self._simulation_parser)
+            self._simulation_parser.data_object = self.archive.data
+            for definition in self.archive.data.model_system.system_definitions:
+                for quantity in from_log.m_def.all_quantities.values():
+                    if from_log.m_is_set(quantity):
+                        definition.m_set(quantity, from_log.m_get(quantity))
 
         resolve_model_system_links(self.archive.data, self.logger)
 
