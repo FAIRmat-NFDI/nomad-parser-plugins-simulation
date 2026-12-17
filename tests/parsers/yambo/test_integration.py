@@ -16,13 +16,14 @@ class TestYamboHBNArchive(SimulationParserTestSuite):
 
     @pytest.mark.integration
     def test_maps_structure_and_band_assertions(self, archive):
-        system = archive.data.model_system[0]
+        system = archive.data.model_system.configurations[0]
+        definition = system.system_definition
         eigenvalues = archive.data.outputs[0].electronic_eigenvalues[0]
         gap = archive.data.outputs[0].electronic_band_gaps[0]
         kpoints = archive.data.model_method[0].numerical_settings[0].k_mesh[0]
 
         assert archive.data.program.version == '5.0.4 Revision 19598'
-        assert system.particle_states[3].chemical_symbol == 'N'
+        assert definition.particle_states[3].chemical_symbol == 'N'
         assert_approx(
             system.lattice_vectors.to('bohr').magnitude,
             [
@@ -89,12 +90,13 @@ class TestYamboCH4Archive(SimulationParserTestSuite):
 
     @pytest.mark.integration
     def test_maps_setup_structure(self, archive):
-        system = archive.data.model_system[0]
+        system = archive.data.model_system.configurations[0]
+        definition = system.system_definition
 
         assert archive.data.program.version == '5.0.0 Revision 18656'
         assert len(system.positions) == 5
-        assert system.particle_states[0].chemical_symbol == 'H'
-        assert system.particle_states[4].chemical_symbol == 'C'
+        assert definition.particle_states[0].chemical_symbol == 'H'
+        assert definition.particle_states[4].chemical_symbol == 'C'
         assert_approx(
             system.positions.to('bohr').magnitude[0],
             [1.2755651, 1.2755651, 1.2755651],

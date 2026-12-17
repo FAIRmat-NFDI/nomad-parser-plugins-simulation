@@ -11,19 +11,8 @@ from tests.parsers.common import (
 
 class QuantumEspressoIntegrationSuite(SimulationParserTestSuite, WorkflowTestSuite):
     expected_program_name = 'Quantum Espresso'
-    identity_policy = 'once'
     require_lattice_vectors = True
     require_periodic_boundary_conditions = True
-
-    @pytest.mark.integration
-    def test_identity_populated_once(self, archive):
-        systems = archive.data.model_system
-        if not any(system.particle_states for system in systems):
-            pytest.skip('fixture does not contain particle-state identities')
-        if self.identity_policy == 'every':
-            assert all(system.particle_states for system in systems)
-        else:
-            self.assert_identity_populated_once(archive)
 
 
 class TestPWSCFTextArchive(QuantumEspressoIntegrationSuite):
@@ -35,11 +24,11 @@ class TestPWSCFTextArchive(QuantumEspressoIntegrationSuite):
         simulation = archive.data
 
         assert simulation.program.version == '7.3'
-        assert len(simulation.model_system) == 6
+        assert len(simulation.model_system.configurations) == 6
         assert len(simulation.outputs) == 6
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system.system_definitions[0].particle_states
         ] == [
             'Ti',
             'Ti',
@@ -50,7 +39,9 @@ class TestPWSCFTextArchive(QuantumEspressoIntegrationSuite):
         ]
         assert simulation.model_method[0].xc.functional_key == 'PBE'
         assert_approx(
-            simulation.model_system[0].lattice_vectors.to('angstrom').magnitude,
+            simulation.model_system.configurations[0]
+            .lattice_vectors.to('angstrom')
+            .magnitude,
             np.diag([4.59373445, 4.59373445, 2.95812152]),
         )
 
@@ -98,7 +89,9 @@ class TestPWSCFXMLArchive(QuantumEspressoIntegrationSuite):
             'rydberg'
         ).magnitude == approx(5.0e-5)
 
-        assert len(archive.data.outputs) == 2
+        # the symmetry-reduced input is no configuration, so only the output block
+        # gives an output
+        assert len(archive.data.outputs) == 1
         for output in archive.data.outputs:
             assert output.scf_steps is not None
             assert len(output.scf_steps.energies_total) == 5
@@ -132,7 +125,6 @@ class TestEPWArchive(QuantumEspressoIntegrationSuite):
 
 class TestPhononArchive(QuantumEspressoIntegrationSuite):
     archive_fixture = 'phonon_archive'
-    identity_policy = 'every'
     required_simulation_sections = ('model_system',)
     workflow_name = 'SinglePoint'
 

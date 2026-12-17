@@ -25,19 +25,20 @@ def test_stores_input_structure_without_a_trajectory(tmp_path):
     LammpsParser().parse(str(mainfile), archive, get_logger(__name__))
 
     assert archive.workflow2 is None
-    assert len(archive.data.model_system) == 1
-    system = archive.data.model_system[0]
-    assert system.name == 'Input structure'
-    assert not system.is_representative
-    assert system.n_particles == 2
-    assert system.periodic_boundary_conditions == [True, True, False]
+    assert len(archive.data.model_system.configurations) == 1
+    system = archive.data.model_system.configurations[0]
+    definition = system.system_definition
+    assert definition.name == 'Input structure'
+    assert archive.data.model_system.representative_configuration is system
+    assert definition.n_particles == 2
+    assert definition.periodic_boundary_conditions == [True, True, False]
     assert np.diag(system.lattice_vectors.to('angstrom').magnitude) == pytest.approx(
         [10, 12, 14]
     )
     assert system.positions[0].to('angstrom').magnitude == pytest.approx(
         [0.5, 1.0, 1.5]
     )
-    assert len(system.particle_states) == 2
+    assert len(definition.particle_states) == 2
 
 
 @pytest.mark.integration
@@ -52,7 +53,7 @@ def test_missing_input_data_does_not_invent_a_system(tmp_path):
     LammpsParser().parse(str(mainfile), archive, get_logger(__name__))
 
     assert archive.workflow2 is None
-    assert archive.data.model_system == []
+    assert archive.data.model_system is None
 
 
 @pytest.mark.integration
@@ -75,13 +76,14 @@ def test_uses_redirected_log_data_when_dump_is_missing(tmp_path):
     LammpsParser().parse(str(mainfile), archive, get_logger(__name__))
 
     assert archive.workflow2 is None
-    assert len(archive.data.model_system) == 1
-    system = archive.data.model_system[0]
-    assert system.n_particles == 1
+    assert len(archive.data.model_system.configurations) == 1
+    system = archive.data.model_system.configurations[0]
+    definition = system.system_definition
+    assert definition.n_particles == 1
     assert system.positions[0].to('angstrom').magnitude == pytest.approx(
         [1.0, 2.0, 3.0]
     )
-    assert not system.is_representative
+    assert archive.data.model_system.representative_configuration is system
 
 
 @pytest.mark.integration
@@ -98,7 +100,7 @@ def test_missing_data_and_dump_leave_no_system(tmp_path):
     LammpsParser().parse(str(mainfile), archive, get_logger(__name__))
 
     assert archive.workflow2.method.n_steps == 100
-    assert archive.data.model_system == []
+    assert archive.data.model_system is None
 
 
 @pytest.mark.integration
@@ -117,7 +119,7 @@ def test_input_structure_uses_declared_distance_units(tmp_path):
     archive = EntryArchive()
     LammpsParser().parse(str(mainfile), archive, get_logger(__name__))
 
-    system = archive.data.model_system[0]
+    system = archive.data.model_system.configurations[0]
     assert system.positions[0].to('meter').magnitude == pytest.approx([0.5, 1.0, 1.5])
     assert np.diag(system.lattice_vectors.to('meter').magnitude) == pytest.approx(
         [10, 10, 10]
@@ -137,4 +139,4 @@ def test_nearby_data_without_read_data_is_not_assumed_to_be_the_input(tmp_path):
     archive = EntryArchive()
     LammpsParser().parse(str(mainfile), archive, get_logger(__name__))
 
-    assert archive.data.model_system == []
+    assert archive.data.model_system is None

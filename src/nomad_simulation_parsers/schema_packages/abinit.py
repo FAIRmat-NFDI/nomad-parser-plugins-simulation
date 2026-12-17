@@ -44,27 +44,48 @@ add_mapping_annotation(
 )
 
 
-# model_system.Representation
+# model_system.SystemDefinition
 add_mapping_annotation(
-    model_system.Representation.lattice_vectors,
+    model_system.SystemDefinition.periodic_boundary_conditions,
+    OUT_KEY,
+    ('get_periodic_boundary_conditions', ['dataset[0].x_abinit_vprim']),
+)
+add_mapping_annotation(
+    model_system.SystemDefinition.representative_configuration_index,
+    OUT_KEY,
+    ('get_representative_configuration_index', ['.dataset']),
+)
+
+
+# model_system.Configuration
+add_mapping_annotation(
+    model_system.Configuration.lattice_vectors,
     OUT_KEY,
     'dataset[0].x_abinit_vprim',
     unit='bohr',
 )
 add_mapping_annotation(
-    model_system.Representation.periodic_boundary_conditions,
-    OUT_KEY,
-    ('get_periodic_boundary_conditions', ['dataset[0].x_abinit_vprim']),
-)
-add_mapping_annotation(model_system.Representation.m_def, OUT_KEY, '.@')
-
-
-# model_system.ModelSystem
-add_mapping_annotation(
-    model_system.ModelSystem.positions,
+    model_system.Configuration.positions,
     OUT_KEY,
     '.cartesian_coordinates',
     unit='bohr',
+)
+add_mapping_annotation(
+    model_system.Configuration.system_definition_index, OUT_KEY, '.@ && `0`'
+)
+
+
+# model_system.ModelSystem
+# The single system definition is the root (`[@]` wraps it in a one-element list);
+# the configurations are the initial structure and the relaxation steps.
+add_mapping_annotation(model_system.ModelSystem.system_definitions, OUT_KEY, '[@]')
+add_mapping_annotation(
+    model_system.ModelSystem.configurations, OUT_KEY, ('get_systems', [])
+)
+add_mapping_annotation(
+    model_system.ModelSystem.representative_configuration_index,
+    OUT_KEY,
+    ('get_representative_configuration_index', ['.dataset']),
 )
 
 
@@ -136,6 +157,9 @@ add_mapping_annotation(outputs.ElectronicBandGap.spin_channel, OUT_KEY, '.spin_c
 add_mapping_annotation(outputs.Outputs.total_energies, OUT_KEY, '.@')
 add_mapping_annotation(outputs.Outputs.total_forces, OUT_KEY, '.@')
 add_mapping_annotation(outputs.Outputs.scf_steps, OUT_KEY, '.scf_steps')
+add_mapping_annotation(
+    outputs.Outputs.model_system_ref_index, OUT_KEY, '.model_system_ref_index'
+)
 add_mapping_annotation(outputs.Outputs.electronic_dos, DOS_KEY, ('get_dos', ['.data']))
 add_mapping_annotation(
     outputs.Outputs.electronic_band_structures,
@@ -166,7 +190,7 @@ add_mapping_annotation(
     OUT_KEY,
     ('get_datetime', ['x_abinit_start_date', 'x_abinit_start_time']),
 )
-add_mapping_annotation(general.Simulation.model_system, OUT_KEY, ('get_systems', []))
+add_mapping_annotation(general.Simulation.model_system, OUT_KEY, '@')
 add_mapping_annotation(general.Simulation.outputs, OUT_KEY, ('get_outputs', []))
 add_mapping_annotation(general.Simulation.outputs, DOS_KEY, '.@')
 

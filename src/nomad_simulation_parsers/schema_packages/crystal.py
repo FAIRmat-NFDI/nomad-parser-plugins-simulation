@@ -26,20 +26,43 @@ add_mapping_annotation(model_system.AtomState.atomic_number, OUT_KEY, '.number')
 add_mapping_annotation(model_system.AtomState.m_def, OUT_KEY, '.atoms')
 
 
-# model_system.Representation
+# model_system.SystemDefinition
 add_mapping_annotation(
-    model_system.Representation.lattice_vectors, OUT_KEY, '.lattice_vectors'
-)
-add_mapping_annotation(
-    model_system.Representation.periodic_boundary_conditions,
+    model_system.SystemDefinition.periodic_boundary_conditions,
     OUT_KEY,
     ('get_periodic_boundary_conditions', ['.lattice_vectors']),
 )
-add_mapping_annotation(model_system.Representation.m_def, OUT_KEY, '.@')
+add_mapping_annotation(
+    model_system.SystemDefinition.representative_configuration_index,
+    OUT_KEY,
+    '.representative_configuration_index',
+)
+
+
+# model_system.Configuration
+add_mapping_annotation(
+    model_system.Configuration.lattice_vectors, OUT_KEY, '.lattice_vectors'
+)
+add_mapping_annotation(model_system.Configuration.positions, OUT_KEY, '.positions')
+add_mapping_annotation(
+    model_system.Configuration.system_definition_index, OUT_KEY, '.@ && `0`'
+)
 
 
 # model_system.ModelSystem
-add_mapping_annotation(model_system.ModelSystem.positions, OUT_KEY, '.positions')
+add_mapping_annotation(
+    model_system.ModelSystem.system_definitions,
+    OUT_KEY,
+    ('get_system_definitions', ['.@']),
+)
+add_mapping_annotation(
+    model_system.ModelSystem.configurations, OUT_KEY, ('get_systems', ['.@'])
+)
+add_mapping_annotation(
+    model_system.ModelSystem.representative_configuration_index,
+    OUT_KEY,
+    ('get_representative_configuration_index', ['.geo_opt']),
+)
 
 
 # model_method.XCComponent
@@ -87,6 +110,9 @@ add_mapping_annotation(
 add_mapping_annotation(outputs.Outputs.total_energies, OUT_KEY, '.@')
 add_mapping_annotation(outputs.Outputs.total_forces, OUT_KEY, '.@')
 add_mapping_annotation(outputs.Outputs.scf_steps, OUT_KEY, '.scf_steps')
+add_mapping_annotation(
+    outputs.Outputs.model_system_ref_index, OUT_KEY, '.model_system_ref_index'
+)
 # TODO Implement parser for `f9`/`f98`
 add_mapping_annotation(outputs.Outputs.electronic_dos, F25_KEY, ('get_dos', ['.dos']))
 add_mapping_annotation(
@@ -107,9 +133,7 @@ add_mapping_annotation(
 add_mapping_annotation(
     general.Simulation.wall_end, OUT_KEY, ('to_unix_time', ['.end_timestamp'])
 )
-add_mapping_annotation(
-    general.Simulation.model_system, OUT_KEY, ('get_systems', ['.@'])
-)
+add_mapping_annotation(general.Simulation.model_system, OUT_KEY, '@')
 add_mapping_annotation(general.Simulation.outputs, OUT_KEY, ('get_outputs', ['.@']))
 add_mapping_annotation(general.Simulation.outputs, F25_KEY, '.@')
 add_mapping_annotation(general.Simulation.m_def, [OUT_KEY, F25_KEY], '@')

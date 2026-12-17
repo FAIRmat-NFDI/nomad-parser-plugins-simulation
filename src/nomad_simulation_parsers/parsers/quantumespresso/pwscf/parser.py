@@ -100,13 +100,40 @@ class PWSCFMainfileTextParser(MainfileTextParser):
             sc_config = config.get('self_consistent', config)
             sec_config = sc_config if isinstance(sc_config, list) else [sc_config]
             configurations.extend(sec_config)
-        # Stamp each frame with its index so the identity transformer attaches
-        # `particle_states` to the first (topology) frame only, without global
-        # state (FAIRmat-NFDI/nomad-simulations#474).
+        # Stamp each frame with its index, which the output of the same frame links
+        # to, without global state.
         for index, config in enumerate(configurations):
             if hasattr(config, '__setitem__'):
                 config['frame_index'] = index
         return configurations
+
+    def get_representative_configuration_index(
+        self, source: dict[str, Any]
+    ) -> int | None:
+        """Return the index of the representative configuration.
+
+        Args:
+            source: Data of the program run.
+
+        Returns:
+            The last configuration of a geometry optimization, the first of a
+            molecular dynamics run, or the only one of a single point. `None` when
+            the run has no configuration, or several without an optimization or
+            dynamics block.
+        """
+        n_configurations = len(self.get_configurations(source))
+        methods = {
+            method
+            for key, method in self._configuration_methods.items()
+            if source.get(key) is not None
+        }
+        if not n_configurations:
+            return None
+        if 'geometry_optimization' in methods:
+            return n_configurations - 1
+        if methods & {'molecular_dynamics', 'langevin_dynamics'}:
+            return 0
+        return 0 if n_configurations == 1 else None
 
     def get_configuration_forces(self, source: dict[str, Any]) -> list[list[Any]]:
         """Per-configuration force series, index-aligned with get_configurations.
@@ -279,9 +306,67 @@ class PWSCFMainfileTextParser(MainfileTextParser):
 
 
 class PWSCFMainfileXMLParser(MainfileXMLParser):
-    def get_configurations(self, source: dict[str, Any]):
+    def get_runs(self, source: dict[str, Any]) -> list[dict[str, Any]]:
+        """Return the input and the output block, the sources of the outputs.
+
+        Args:
+            source: Data of the program run.
+
+        Returns:
+            The blocks present; those that are configurations (see
+            `get_configurations`) carry their index as `frame_index`.
+        """
+        self.get_configurations(source)
         keys = ['input', 'output']
         return [source[key] for key in keys if source.get(key) is not None]
+
+    def get_configurations(self, source: dict[str, Any]) -> list[dict[str, Any]]:
+        """Return the input and the output structure as configurations of the one
+        system definition, each stamped with its index as `frame_index`.
+
+        The input may list only the symmetry-inequivalent atoms (fewer than the
+        output); it is then no geometry of the full system and is left out.
+
+        Args:
+            source: Data of the program run.
+
+        Returns:
+            The configurations, an empty list when the run has none.
+        """
+        keys = ['input', 'output']
+        configurations = [source[key] for key in keys if source.get(key) is not None]
+        n_atoms = {
+            config.get('atomic_structure', {}).get('@nat') for config in configurations
+        }
+        if len(n_atoms) > 1:
+            configurations = configurations[1:]
+        for index, config in enumerate(configurations):
+            config['frame_index'] = index
+        return configurations
+
+    def get_representative_configuration_index(
+        self, source: dict[str, Any]
+    ) -> int | None:
+        """Return the index of the representative configuration.
+
+        The configurations are the output structure and, when it lists all atoms,
+        the input structure.
+
+        Args:
+            source: Data of the program run.
+
+        Returns:
+            The input structure for molecular dynamics, the output structure
+            otherwise (geometry optimization, single point). `None` when the run
+            has no configuration.
+        """
+        n_configurations = len(self.get_configurations(source))
+        if not n_configurations:
+            return None
+        calculation = (
+            source.get('input', {}).get('control_variables', {}).get('calculation')
+        )
+        return 0 if calculation in {'md', 'vc-md'} else n_configurations - 1
 
     def get_scf_steps(self, source: dict[str, Any]) -> dict[str, Any]:
         steps = self.data.get('step', [])

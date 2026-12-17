@@ -25,15 +25,16 @@ class TestFe2Archive(GPAWParserIntegrationSuite):
     def test_archive_contract(self, archive):
         simulation = archive.data
 
-        assert len(simulation.model_system) == 1
-        system = simulation.model_system[0]
-        assert [state.chemical_symbol for state in system.particle_states] == [
+        assert len(simulation.model_system.configurations) == 1
+        system = simulation.model_system.configurations[0]
+        definition = system.system_definition
+        assert [state.chemical_symbol for state in definition.particle_states] == [
             'Fe',
             'Fe',
         ]
         assert system.positions.shape == (2, 3)
         assert system.lattice_vectors.shape == (3, 3)
-        assert list(system.periodic_boundary_conditions) == [True] * 3
+        assert list(definition.periodic_boundary_conditions) == [True] * 3
 
         output = simulation.outputs[0]
         assert output.total_energies[0].value.to('eV').magnitude == approx(
@@ -78,12 +79,16 @@ class TestH2Archive(GPAWParserIntegrationSuite):
     @pytest.mark.integration
     def test_archive_contract(self, archive):
         simulation = archive.data
-        system = simulation.model_system[0]
+        system = simulation.model_system.configurations[0]
+        definition = system.system_definition
         output = simulation.outputs[0]
         eigenvalues = output.electronic_eigenvalues[0]
 
-        assert [state.chemical_symbol for state in system.particle_states] == ['H', 'H']
-        assert list(system.periodic_boundary_conditions) == [False] * 3
+        assert [state.chemical_symbol for state in definition.particle_states] == [
+            'H',
+            'H',
+        ]
+        assert list(definition.periodic_boundary_conditions) == [False] * 3
         assert_approx(
             system.lattice_vectors.to('angstrom').magnitude,
             [
@@ -119,15 +124,16 @@ class TestSiPWArchive(GPAWParserIntegrationSuite):
     @pytest.mark.integration
     def test_archive_contract(self, archive):
         simulation = archive.data
-        system = simulation.model_system[0]
+        system = simulation.model_system.configurations[0]
+        definition = system.system_definition
         output = simulation.outputs[0]
 
         assert simulation.program.version == '1.1.1b1'
-        assert [state.chemical_symbol for state in system.particle_states] == [
+        assert [state.chemical_symbol for state in definition.particle_states] == [
             'Si',
             'Si',
         ]
-        assert list(system.periodic_boundary_conditions) == [True] * 3
+        assert list(definition.periodic_boundary_conditions) == [True] * 3
         assert system.lattice_vectors[0][1].to('angstrom').magnitude == approx(2.715)
         assert system.positions[1][0].to('angstrom').magnitude == approx(1.3575)
         assert output.electronic_eigenvalues[0].value.shape == (10, 8)
@@ -148,11 +154,12 @@ class TestSiLCAOArchive(GPAWParserIntegrationSuite):
     @pytest.mark.integration
     def test_archive_contract(self, archive):
         simulation = archive.data
-        system = simulation.model_system[0]
+        system = simulation.model_system.configurations[0]
+        definition = system.system_definition
         output = simulation.outputs[0]
 
         assert simulation.program.version == '1.1.1b1'
-        assert [state.chemical_symbol for state in system.particle_states] == [
+        assert [state.chemical_symbol for state in definition.particle_states] == [
             'Si',
             'Si',
         ]

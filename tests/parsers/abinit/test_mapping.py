@@ -91,9 +91,12 @@ class TestOutMapping:
         assert simulation.program.version == '9.10.4'
         assert simulation.datetime.isoformat() == '2024-01-01T12:30:00+00:00'
 
-        assert len(simulation.model_system) == 1
-        system = simulation.model_system[0]
-        assert [state.chemical_symbol for state in system.particle_states] == [
+        assert len(simulation.model_system.configurations) == 1
+        system = simulation.model_system.configurations[0]
+        # the mapping states the link; `resolve_model_system_links` sets it later
+        assert system.system_definition_index == 0
+        definition = simulation.model_system.system_definitions[0]
+        assert [state.chemical_symbol for state in definition.particle_states] == [
             'Si',
             'Si',
         ]
@@ -104,7 +107,7 @@ class TestOutMapping:
         np.testing.assert_allclose(
             system.lattice_vectors.to('bohr').magnitude, np.eye(3) * 4.0
         )
-        assert list(system.periodic_boundary_conditions) == [True, True, True]
+        assert list(definition.periodic_boundary_conditions) == [True, True, True]
 
         components = simulation.model_method[0].xc.components
         assert [component.canonical_label for component in components] == [

@@ -37,16 +37,37 @@ add_mapping_annotation(model_method.DFT.m_def, OUT_KEY, '.@')
 
 
 # model_system.ModelSystem
-add_mapping_annotation(model_system.ModelSystem.positions, OUT_KEY, '.positions')
-
-
-# model_system.Representation
-add_mapping_annotation(model_system.Representation.m_def, OUT_KEY, '.@')
 add_mapping_annotation(
-    model_system.Representation.lattice_vectors, OUT_KEY, '.lattice_vectors'
+    model_system.ModelSystem.system_definitions, OUT_KEY, '.system_definitions'
 )
 add_mapping_annotation(
-    model_system.Representation.periodic_boundary_conditions, OUT_KEY, '.pbc'
+    model_system.ModelSystem.configurations, OUT_KEY, '.configurations'
+)
+add_mapping_annotation(
+    model_system.ModelSystem.representative_configuration_index,
+    OUT_KEY,
+    '.representative_configuration_index',
+)
+
+
+# model_system.SystemDefinition
+add_mapping_annotation(
+    model_system.SystemDefinition.periodic_boundary_conditions, OUT_KEY, '.pbc'
+)
+add_mapping_annotation(
+    model_system.SystemDefinition.representative_configuration_index,
+    OUT_KEY,
+    '.representative_configuration_index',
+)
+
+
+# model_system.Configuration
+add_mapping_annotation(model_system.Configuration.positions, OUT_KEY, '.positions')
+add_mapping_annotation(
+    model_system.Configuration.lattice_vectors, OUT_KEY, '.lattice_vectors'
+)
+add_mapping_annotation(
+    model_system.Configuration.system_definition_index, OUT_KEY, '.@ && `0`'
 )
 
 
@@ -105,6 +126,11 @@ add_mapping_annotation(outputs.Outputs.total_energies, OUT_KEY, '.@')
 add_mapping_annotation(outputs.Outputs.total_energies, INFO_KEY, '.energies')
 add_mapping_annotation(outputs.Outputs.total_forces, INFO_KEY, '.@')
 add_mapping_annotation(
+    outputs.Outputs.model_system_ref_index,
+    INFO_KEY,
+    ('get_model_system_ref_index', ['.@']),
+)
+add_mapping_annotation(
     outputs.Outputs.electronic_eigenvalues,
     INFO_KEY,
     ('get_eigenvalues', ['eigenvalues.eigenvalues']),
@@ -141,7 +167,7 @@ add_mapping_annotation(
 # general.Simulation
 add_mapping_annotation(general.Simulation.program, OUT_KEY, ('get_header', ['.header']))
 add_mapping_annotation(
-    general.Simulation.model_system, OUT_KEY, ('get_systems', ['.minimization'])
+    general.Simulation.model_system, OUT_KEY, ('get_model_system', ['.minimization'])
 )
 add_mapping_annotation(
     general.Simulation.outputs,

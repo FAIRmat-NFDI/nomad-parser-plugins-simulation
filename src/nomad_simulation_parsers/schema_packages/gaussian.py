@@ -26,7 +26,34 @@ add_mapping_annotation(general.Program.version, OUT_KEY, '.version')
 
 # model_system.ModelSystem
 add_mapping_annotation(
-    model_system.ModelSystem.positions,
+    model_system.ModelSystem.system_definitions, OUT_KEY, '.system_definitions'
+)
+add_mapping_annotation(
+    model_system.ModelSystem.configurations, OUT_KEY, '.configurations'
+)
+add_mapping_annotation(
+    model_system.ModelSystem.representative_configuration_index,
+    OUT_KEY,
+    '.representative_configuration_index',
+)
+
+
+# model_system.SystemDefinition
+add_mapping_annotation(
+    model_system.SystemDefinition.representative_configuration_index,
+    OUT_KEY,
+    '.representative_configuration_index',
+)
+
+
+# model_system.Configuration
+add_mapping_annotation(
+    model_system.Configuration.system_definition_index,
+    OUT_KEY,
+    '.system_definition_index',
+)
+add_mapping_annotation(
+    model_system.Configuration.positions,
     OUT_KEY,
     '.positions',
 )
@@ -62,6 +89,9 @@ add_mapping_annotation(outputs.TotalForce.value, OUT_KEY, '.value')
 # outputs.Outputs
 add_mapping_annotation(outputs.Outputs.total_energies, OUT_KEY, '.total_energies')
 add_mapping_annotation(outputs.Outputs.total_forces, OUT_KEY, '.total_forces')
+add_mapping_annotation(
+    outputs.Outputs.model_system_ref_index, OUT_KEY, '.model_system_ref_index'
+)
 
 
 # model_method.XCFunctional
@@ -87,7 +117,7 @@ add_mapping_annotation(
 add_mapping_annotation(
     general.Simulation.model_system,
     OUT_KEY,
-    ('get_atoms', ['.@']),
+    ('get_model_system', ['.@']),
 )
 add_mapping_annotation(general.Simulation.outputs, OUT_KEY, ('get_outputs', ['.@']))
 add_mapping_annotation(general.Simulation.m_def, OUT_KEY, '@')

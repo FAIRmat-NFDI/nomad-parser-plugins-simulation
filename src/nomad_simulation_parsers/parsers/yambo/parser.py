@@ -18,7 +18,10 @@ from nomad_file_parser.mapping_parser import (
 from nomad_simulations.schema_packages.general import Program, Simulation
 from structlog.stdlib import BoundLogger
 
-from nomad_simulation_parsers.parsers.utils.general import write_parsed_blocks
+from nomad_simulation_parsers.parsers.utils.general import (
+    resolve_model_system_links,
+    write_parsed_blocks,
+)
 from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import yambo
 
@@ -91,6 +94,17 @@ class YamboNetCDFParser(MappingParser):
     def get_lattice_vectors(self) -> np.ndarray:
         lattice_vectors = np.array(self.data.get('LATTICE_VECTORS'), dtype=np.float64)
         return lattice_vectors
+
+    def get_periodic_boundary_conditions(
+        self, lattice_vectors: Any = None
+    ) -> list[bool] | None:
+        """Yambo works with plane waves in a cell periodic in all three directions.
+
+        Returns:
+            `[True, True, True]` when the database holds lattice vectors; `None`
+            otherwise.
+        """
+        return None if lattice_vectors is None else [True, True, True]
 
     def get_kpoints(self) -> np.ndarray | None:
         if self.data.get('K-POINTS') is not None:
@@ -346,6 +360,7 @@ class YamboArchiveWriter(ArchiveWriter):
             data_parser.annotation_key = yambo.NETCDF_KEY
             netcdf_parser.convert(data_parser)
 
+        resolve_model_system_links(data, self.logger)
         write_parsed_blocks(self.archive, mainfile_parser.data_object)
         data_parser.close()
         if netcdf_parser is not None:

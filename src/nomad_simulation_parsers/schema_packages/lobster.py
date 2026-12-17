@@ -1011,17 +1011,45 @@ add_mapping_annotation(model_system.AtomState.m_def, STRUCTURE_KEY, ('get_atoms'
 add_mapping_annotation(model_system.AtomState.m_def, DOSCAR_KEY, '.atomic_numbers')
 
 
-# general.ModelSystem
+# model_system.ModelSystem
+# One system definition and one configuration, both from the structure file; the
+# DOSCAR adds atomic numbers and pbc to the same definition.
 add_mapping_annotation(
-    general.ModelSystem.positions, STRUCTURE_KEY, '.positions', unit='angstrom'
+    model_system.ModelSystem.system_definitions, [STRUCTURE_KEY, DOSCAR_KEY], '.[@]'
 )
+add_mapping_annotation(model_system.ModelSystem.configurations, STRUCTURE_KEY, '.[@]')
 add_mapping_annotation(
-    general.ModelSystem.lattice_vectors, STRUCTURE_KEY, '.cell', unit='angstrom'
+    model_system.ModelSystem.representative_configuration_index,
+    STRUCTURE_KEY,
+    '.@ && `0`',
 )
+
+
+# model_system.SystemDefinition
 add_mapping_annotation(
-    general.ModelSystem.periodic_boundary_conditions,
+    model_system.SystemDefinition.periodic_boundary_conditions,
     [STRUCTURE_KEY, DOSCAR_KEY],
     '.pbc',
+)
+add_mapping_annotation(
+    model_system.SystemDefinition.representative_configuration_index,
+    STRUCTURE_KEY,
+    '.@ && `0`',
+)
+
+
+# model_system.Configuration
+add_mapping_annotation(
+    model_system.Configuration.system_definition_index, STRUCTURE_KEY, '.@ && `0`'
+)
+add_mapping_annotation(
+    model_system.Configuration.positions, STRUCTURE_KEY, '.positions', unit='angstrom'
+)
+add_mapping_annotation(
+    model_system.Configuration.lattice_vectors,
+    STRUCTURE_KEY,
+    '.cell',
+    unit='angstrom',
 )
 
 

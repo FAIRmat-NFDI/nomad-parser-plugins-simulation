@@ -39,6 +39,7 @@ from nomad_simulation_parsers.parsers.phonopy.parser import phonopy_obj_to_archi
 from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
+    resolve_model_system_links,
     search_files,
     write_parsed_blocks,
 )
@@ -97,6 +98,7 @@ class FHIAimsOutMappingParser(TextMappingParser):
     }
 
     _section_names = ['full_scf', 'geometry_optimization', 'molecular_dynamics']
+    _configuration_keys = ['lattice_vectors', 'structure', 'sub_structure']
 
     def get_fhiaims_file(self, default: str) -> list[str]:
         maindir = os.path.dirname(self.filepath)
@@ -122,14 +124,48 @@ class FHIAimsOutMappingParser(TextMappingParser):
     def get_periodic_boundary_conditions(self, source: dict[str, Any]) -> list[bool]:
         return [source.get('lattice_vectors') is not None] * 3
 
-    def get_topology_labels(self, labels: Any = None, frame_index: int = 0) -> Any:
-        # Particle identity is frame-independent; attach it (-> `particle_states`)
-        # to the first (topology) frame only, so it is not duplicated across the
-        # geometry-optimization / trajectory frames. `get_sections` stamps
-        # `frame_index` on each frame (FAIRmat-NFDI/nomad-simulations#474).
-        if frame_index:
+    def get_representative_configuration_index(
+        self, source: dict[str, Any]
+    ) -> int | None:
+        """Index of the representative configuration: the last one for a geometry
+        optimization, the first one for molecular dynamics.
+
+        Returns:
+            The last index for a geometry optimization, 0 for molecular dynamics or
+            a single configuration, and `None` when there is no configuration or
+            several in a run that is neither.
+        """
+        n_configurations = len(
+            self.get_sections(source, include=self._configuration_keys)
+        )
+        if not n_configurations:
             return None
-        return labels
+        if source.get('geometry_optimization'):
+            return n_configurations - 1
+        if source.get('molecular_dynamics') or n_configurations == 1:
+            return 0
+        return None
+
+    def get_system_definitions(self, source: dict[str, Any]) -> list[dict[str, Any]]:
+        """The single system definition of the run, from the input structure: the
+        atoms do not change during a geometry optimization or molecular dynamics.
+
+        Returns:
+            One definition with the input structure, its cell and the index of the
+            representative configuration, or an empty list when the output prints no
+            input structure.
+        """
+        if source.get('structure') is None:
+            return []
+        return [
+            dict(
+                structure=source.get('structure'),
+                lattice_vectors=source.get('lattice_vectors'),
+                representative_configuration_index=(
+                    self.get_representative_configuration_index(source)
+                ),
+            )
+        ]
 
     def get_dos(
         self,
@@ -453,22 +489,27 @@ class FHIAimsOutMappingParser(TextMappingParser):
     def get_sections(self, source: dict[str, Any], **kwargs) -> list[dict[str, Any]]:
         result = []
         include = kwargs.get('include')
+        n_configurations = 0
         for name in self._section_names:
             for data in source.get(name, []):
                 res = {}
+                has_configuration = False
                 for key in data.keys():
+                    val = data.get(key, self.data.get(key))
+                    has_configuration |= (
+                        key in self._configuration_keys and val is not None
+                    )
                     if include and key not in include:
                         continue
-                    val = data.get(key, self.data.get(key))
                     if val is not None:
                         res[key] = val
+                # Stamp each block with the index of its configuration, so its
+                # outputs state their `model_system_ref_index`.
+                if res and has_configuration:
+                    res['configuration_index'] = n_configurations
+                n_configurations += has_configuration
                 if res:
                     result.append(res)
-        # Stamp each frame with its index so the identity transformer attaches
-        # `particle_states` to the first (topology) frame only
-        # (FAIRmat-NFDI/nomad-simulations#474).
-        for index, res in enumerate(result):
-            res['frame_index'] = index
         return result
 
 
@@ -520,9 +561,9 @@ class FHIAimsArchiveWriter(ArchiveWriter):
                     f'../upload/archive/mainfile/{mainfile}'
                 )
             # check if supercell match calculation cell
-            calc_cell: Atoms = archive.data.model_system[-1].to_ase_atoms(
-                logger=self.logger
-            )
+            calc_cell: Atoms = archive.data.model_system.configurations[
+                -1
+            ].to_ase_atoms(logger=self.logger)
             supercell_atoms = Atoms(
                 positions=supercell.positions,
                 cell=supercell.cell,
@@ -630,6 +671,7 @@ class FHIAimsArchiveWriter(ArchiveWriter):
         # property variables
         archive_handler.annotation_key = fhiaims.TEXT_DOS_KEY
         out_parser.convert(archive_handler, remove=False)
+        resolve_model_system_links(main_archive.data, self.logger)
 
         # workflow — polymorphic convergence targets are built here and assigned
         # after convert() (see below).
@@ -724,7 +766,7 @@ class FHIAimsArchiveWriter(ArchiveWriter):
                 inputs=[
                     Link(
                         name='Input system',
-                        section=phonon_archive.data.model_system[0],
+                        section=phonon_archive.data.model_system.configurations[0],
                     )
                 ],
                 tasks=[

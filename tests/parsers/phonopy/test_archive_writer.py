@@ -13,19 +13,17 @@ from tests.parsers.phonopy.conftest import LARGE_DATA_DIR
 
 
 @pytest.mark.unit
-def test_create_system_populates_structure_and_supercell():
-    system = create_system(
-        np.eye(3), ['Si', 'Si'], np.zeros((2, 3)), np.diag([2, 2, 2])
-    )
+def test_create_system_populates_structure():
+    definition, configuration = create_system(np.eye(3), ['Si', 'Si'], np.zeros((2, 3)))
 
-    assert [state.chemical_symbol for state in system.particle_states] == ['Si', 'Si']
-    np.testing.assert_allclose(system.positions.to('angstrom').magnitude, 0)
+    assert [state.chemical_symbol for state in definition.particle_states] == [
+        'Si',
+        'Si',
+    ]
+    assert definition.periodic_boundary_conditions == [True, True, True]
+    np.testing.assert_allclose(configuration.positions.to('angstrom').magnitude, 0)
     np.testing.assert_allclose(
-        system.representations[0].lattice_vectors.to('angstrom').magnitude,
-        np.eye(3),
-    )
-    np.testing.assert_array_equal(
-        system.representations[0].supercell_matrix, np.diag([2, 2, 2])
+        configuration.lattice_vectors.to('angstrom').magnitude, np.eye(3)
     )
 
 
@@ -52,9 +50,9 @@ def test_phonopy_obj_to_archive_creates_simulation_systems():
     assert result is archive
     assert archive.data.program.name == 'Phonopy'
     assert archive.data.program.version
-    assert len(archive.data.model_system) == 2
-    assert archive.data.model_system[0].positions.shape == (2, 3)
-    assert archive.data.model_system[1].positions.shape == (2, 3)
+    assert len(archive.data.model_system.configurations) == 2
+    assert archive.data.model_system.configurations[0].positions.shape == (2, 3)
+    assert archive.data.model_system.configurations[1].positions.shape == (2, 3)
     assert archive.m_validate() == ([], [])
 
 

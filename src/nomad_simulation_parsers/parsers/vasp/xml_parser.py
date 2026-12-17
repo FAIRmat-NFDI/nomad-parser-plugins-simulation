@@ -29,10 +29,15 @@ from nomad_simulation_parsers.parsers.utils.archive import require_archive_input
 from nomad_simulation_parsers.parsers.utils.general import (
     as_list,
     calculate_band_gap_from_occupations,
+    resolve_model_system_links,
 )
 from nomad_simulation_parsers.schema_packages import vasp
 
-from .common import functional_key_from_params
+from .common import (
+    functional_key_from_params,
+    outputs_with_configuration_index,
+    representative_configuration_index,
+)
 from .outcar_parser import OutcarArchiveWriter
 
 N_SPIN_CHANNELS = 2
@@ -361,24 +366,17 @@ class VasprunParser(XMLParser):
             workflow.method.single_point_convergence_targets = sp_convergence
         return workflow
 
-    def get_configurations(self, calculations: Any = None) -> list[Any]:
-        # Stamp each frame with its index so the identity transformer attaches
-        # `particle_states` to the first (topology) frame only; later ionic steps
-        # carry positions/cell only (FAIRmat-NFDI/nomad-simulations#474).
-        calculations = as_list(calculations)
-        for index, calculation in enumerate(calculations):
-            if hasattr(calculation, '__setitem__'):
-                calculation['frame_index'] = index
-        return calculations
+    def get_outputs(self, calculations: Any = None) -> list[dict[str, Any]]:
+        """See `outputs_with_configuration_index`."""
+        return outputs_with_configuration_index(calculations)
 
-    def get_atoms(
-        self, arrays: Any = None, frame_index: int = 0
-    ) -> list[dict[str, str]]:
-        # Particle identity is frame-independent (VASP sources it from the global
-        # `atominfo`); attach it to the first (topology) frame only.
-        # `get_configurations` stamps `frame_index`.
-        if frame_index:
-            return []
+    def get_representative_configuration_index(
+        self, ibrion: int | None = None, calculations: Any = None
+    ) -> int | None:
+        """See `representative_configuration_index`."""
+        return representative_configuration_index(ibrion, calculations)
+
+    def get_atoms(self, arrays: Any = None) -> list[dict[str, str]]:
         arrays = as_list(arrays)
         atoms_array = next(
             (
@@ -414,8 +412,13 @@ class VasprunParser(XMLParser):
             return positions
         return np.dot(np.asarray(positions), np.asarray(lattice_vectors))
 
-    def get_periodic_boundary_conditions(self) -> list[bool]:
-        return [True, True, True]
+    def get_periodic_boundary_conditions(self, source: Any = None) -> list[bool] | None:
+        """VASP treats every system as periodic in all three directions.
+
+        Returns:
+            `[True, True, True]` for a parsed source; `None` for an empty one.
+        """
+        return [True, True, True] if source else None
 
     def _find_parameters(self, names: tuple[str, ...]) -> dict[str, Any]:
         """Collect the requested `<i name=...>` values from the vasprun
@@ -521,6 +524,8 @@ class XMLArchiveWriter(ArchiveWriter):
         outcar_output = outcar_outputs[0]
         target_outputs = getattr(getattr(archive, 'data', None), 'outputs', None) or []
         if not target_outputs:
+            # its configuration belongs to the OUTCAR archive, not to this one
+            outcar_output.model_system_ref = None
             archive.data.outputs = [outcar_output]
             return
 
@@ -551,6 +556,7 @@ class XMLArchiveWriter(ArchiveWriter):
         xml_parser.convert(data_parser)
 
         archive.data = data_parser.data_object
+        resolve_model_system_links(archive.data, self.logger)
         archive.workflow2 = xml_parser.build_workflow()
 
         self._backfill_from_outcar()

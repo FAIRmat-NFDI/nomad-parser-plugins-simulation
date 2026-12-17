@@ -12,6 +12,7 @@ from nomad_file_parser import ArchiveWriter
 from nomad_simulations.schema_packages.general import Simulation
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.general import resolve_model_system_links
 from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import gaussian
 
@@ -177,6 +178,9 @@ class OutParser(MappingTextParser):
         runs = runs if isinstance(runs, list) else [runs]
         outputs: list[dict[str, Any]] = []
         idx = 0
+        # Each system block with an orientation has a configuration (see
+        # `get_model_system`); its outputs state that configuration's index.
+        n_configurations = 0
         for run in runs:
             for system in run.get('system', []) or []:
                 output: dict[str, Any] = {}
@@ -194,11 +198,15 @@ class OutParser(MappingTextParser):
                             break
                 if forces is not None:
                     output['total_forces'] = [dict(value=np.asarray(forces))]
+                has_configuration = self._get_orientation(system) is not None
                 if output:
+                    if has_configuration:
+                        output['model_system_ref_index'] = n_configurations
                     output['wall_start'] = float(idx)
                     output['wall_end'] = float(idx)
                     outputs.append(output)
                 idx += 1
+                n_configurations += has_configuration
         return outputs
 
     @staticmethod
@@ -243,35 +251,107 @@ class OutParser(MappingTextParser):
             return ori
         return None
 
-    def get_atoms(self, src):
+    def _get_orientation(self, system: dict[str, Any]) -> np.ndarray | None:
+        """Return the printed orientation of a system block as a float array.
+
+        Returns:
+            The orientation rows, or None when the block prints none.
+        """
+        orientation = self._select_orientation(system)
+        if orientation is None:
+            return None
+        arr = np.asarray(orientation, dtype=float)
+        return arr if arr.size else None
+
+    @staticmethod
+    def _is_geometry_optimization(runs: list[dict[str, Any]]) -> bool:
+        """Return whether the route of any run requests a geometry optimization
+        (`opt` keyword, with or without options)."""
+        return any(
+            token.split('=')[0].split('(')[0] == 'OPT'
+            for run in runs
+            for token in (run.get('x_gaussian_settings_corrected') or '')
+            .upper()
+            .replace('#', ' ')
+            .split()
+        )
+
+    def get_model_system(self, src: dict[str, Any]) -> dict[str, Any] | None:
+        """Return the model system of all runs: one configuration per system block
+        with a printed orientation, in source order, and one system definition per
+        distinct sequence of atomic numbers.
+
+        The representative configuration, of the model system and of each definition
+        among its own configurations, is the only one when there is one and the
+        last one when a route requests a geometry optimization; otherwise it is left
+        unset.
+
+        Returns:
+            The model system, or None when no system block prints an orientation.
+        """
         runs = src.get('run') or []
         runs = runs if isinstance(runs, list) else [runs]
-        systems = []
-        frame_index = 0
+        identities: list[tuple[int, ...]] = []
+        definitions: list[dict[str, Any]] = []
+        configurations: list[dict[str, Any]] = []
 
         for run in runs:
             for system in run.get('system', []) or []:
-                orientation = self._select_orientation(system)
-                if orientation is None:
-                    continue
-                arr = np.asarray(orientation, dtype=float)
-                if arr.size == 0:
+                arr = self._get_orientation(system)
+                if arr is None:
                     continue
 
-                positions = arr[:, -3:] * ureg.angstrom
-                atomic_numbers = arr[:, 1].astype(int) if arr.shape[1] > 1 else []
-                mapped_system = {'positions': positions}
-                if frame_index == 0:
-                    mapped_system['particle_states'] = [
+                atomic_numbers = (
+                    tuple(int(z) for z in arr[:, 1]) if arr.shape[1] > 1 else ()
+                )
+                if atomic_numbers not in identities:
+                    identities.append(atomic_numbers)
+                    definitions.append(
                         {
-                            'atomic_number': int(z),
-                            'chemical_symbol': chemical_symbols[int(z)],
+                            'particle_states': [
+                                {
+                                    'atomic_number': z,
+                                    'chemical_symbol': chemical_symbols[z],
+                                }
+                                for z in atomic_numbers
+                            ]
                         }
-                        for z in atomic_numbers
-                    ]
-                systems.append(mapped_system)
-                frame_index += 1
-        return systems
+                    )
+                configurations.append(
+                    {
+                        'positions': arr[:, -3:] * ureg.angstrom,
+                        'system_definition_index': identities.index(atomic_numbers),
+                    }
+                )
+
+        if not configurations:
+            return None
+
+        is_geometry_optimization = self._is_geometry_optimization(runs)
+
+        def representative(indices: list[int]) -> int | None:
+            if len(indices) == 1:
+                return indices[0]
+            return indices[-1] if is_geometry_optimization else None
+
+        for n, definition in enumerate(definitions):
+            index = representative(
+                [
+                    i
+                    for i, configuration in enumerate(configurations)
+                    if configuration['system_definition_index'] == n
+                ]
+            )
+            if index is not None:
+                definition['representative_configuration_index'] = index
+        model_system: dict[str, Any] = {
+            'system_definitions': definitions,
+            'configurations': configurations,
+        }
+        index = representative(list(range(len(configurations))))
+        if index is not None:
+            model_system['representative_configuration_index'] = index
+        return model_system
 
 
 class GaussianArchiveWriter(ArchiveWriter):
@@ -288,6 +368,7 @@ class GaussianArchiveWriter(ArchiveWriter):
 
         reader.convert(meta)
         self.archive.data = meta.data_object
+        resolve_model_system_links(self.archive.data, self.logger)
 
         meta.close()
         reader.close()

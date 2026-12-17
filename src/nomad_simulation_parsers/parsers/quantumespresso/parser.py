@@ -30,7 +30,7 @@ from nomad_simulations.schema_packages.workflow import (
 from structlog.stdlib import BoundLogger
 
 from nomad_simulation_parsers.parsers.utils.general import (
-    link_outputs_to_model_systems,
+    resolve_model_system_links,
     search_files,
     write_parsed_blocks,
 )
@@ -78,12 +78,64 @@ def load_writer(header: str) -> QuantumEspressoArchiveWriter | None:
     return _writers.get(name[0] if name[0] else header)
 
 
-class MainfileTextParser(TextParser):
+class ModelSystemSources:
+    """Sources of the model system shared by the text and XML mainfile parsers."""
+
     def get_configurations(
         self, source: dict[str, Any]
     ) -> dict[str, Any] | list[dict[str, Any]]:
+        # The program run is its only configuration. `frame_index` is the position of
+        # a configuration, which the output of the same source links to.
+        source['frame_index'] = 0
         return source
 
+    def get_runs(self, source: dict[str, Any]) -> dict[str, Any] | list[dict[str, Any]]:
+        """Return the sources of the outputs: the configurations of the run (see
+        `get_configurations`)."""
+        return self.get_configurations(source)
+
+    def get_representative_configuration_index(
+        self, source: dict[str, Any]
+    ) -> int | None:
+        """Return the index of the representative configuration.
+
+        Args:
+            source: Data of the program run.
+
+        Returns:
+            `0`, the only configuration of the run.
+        """
+        return 0
+
+    def get_system_definitions(self, source: dict[str, Any]) -> list[dict[str, Any]]:
+        """Return the system definition of the run.
+
+        The composition does not change within a run, so one definition is read from
+        the first configuration.
+
+        Args:
+            source: Data of the program run.
+
+        Returns:
+            One definition with the first configuration as `structure` and the
+            `representative_configuration_index`, or an empty list when the run has
+            no configuration.
+        """
+        configurations = self.get_configurations(source)
+        if not isinstance(configurations, list):
+            configurations = [configurations]
+        return [
+            dict(
+                structure=structure,
+                representative_configuration_index=(
+                    self.get_representative_configuration_index(source)
+                ),
+            )
+            for structure in configurations[:1]
+        ]
+
+
+class MainfileTextParser(ModelSystemSources, TextParser):
     def get_version(self, name_version: list[str]) -> str:
         return ' '.join(name_version[1:]).lstrip('v.')
 
@@ -226,7 +278,7 @@ class MainfileTextParser(TextParser):
             yield writer
 
 
-class MainfileXMLParser(XMLParser):
+class MainfileXMLParser(ModelSystemSources, XMLParser):
     _units_map = {'Hartree atomic units': dict(energy='hartree', length='bohr')}
 
     def get_datetime(self, date: str, time: str) -> datetime:
@@ -244,9 +296,6 @@ class MainfileXMLParser(XMLParser):
 
     def get_forces(self, source: np.ndarray):
         return np.reshape(source, (np.size(source) // 3, 3))
-
-    def get_configurations(self, source: dict[str, Any]) -> dict[str, Any]:
-        return source
 
     def get_periodic_boundary_conditions(self, cell: Any = None) -> list[bool] | None:
         if cell is None:
@@ -404,7 +453,9 @@ class QuantumEspressoArchiveWriter(ArchiveWriter):
                     if self.archive.data.model_system:
                         entry_archive.data.outputs[
                             0
-                        ].model_system_ref = self.archive.data.model_system[0]
+                        ].model_system_ref = (
+                            self.archive.data.model_system.representative_configuration
+                        )
 
                 # add workflow to generic workflow tasks
                 workflow_archive.workflow2.tasks.append(
@@ -471,6 +522,7 @@ class QuantumEspressoArchiveWriter(ArchiveWriter):
                 self.logger.error('Archive not found for program.')
                 continue
             writer.parse_program(archive, n)
+            resolve_model_system_links(archive.data, self.logger)
             write_parsed_blocks(archive, writer.parsed_text_parsers())
             writer.mainfile_parser.close()
 
@@ -604,7 +656,3 @@ class QuantumEspressoParser(MatchingParser):
         archive_writer.write(
             mainfile, archive, as_structured_logger(logger), child_archives
         )
-
-        # TODO add this in the archive writer
-        if archive.data and archive.data.outputs:
-            link_outputs_to_model_systems(archive.data)

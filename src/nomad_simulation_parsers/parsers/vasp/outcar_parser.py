@@ -28,12 +28,17 @@ from nomad_simulations.schema_packages.workflow.single_point import SinglePointM
 from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
+    resolve_model_system_links,
     write_parsed_blocks,
 )
 from nomad_simulation_parsers.schema_packages import vasp
 
 from .chgcar_parser import CHGCARParser
-from .common import functional_key_from_params
+from .common import (
+    functional_key_from_params,
+    outputs_with_configuration_index,
+    representative_configuration_index,
+)
 from .doscar_parser import DOSCARParser
 
 RE_N = r'[\n\r]'
@@ -475,28 +480,17 @@ class OutcarParser(MappingTextParser):
             scf_steps['durations'] = durations
         return scf_steps
 
-    def get_configurations(self, calculations: Any = None) -> list[Any]:
-        # Stamp each frame with its index so the identity transformer attaches
-        # `particle_states` to the first (topology) frame only; later ionic steps
-        # carry positions/cell only (FAIRmat-NFDI/nomad-simulations#474).
-        if calculations is None:
-            return []
-        calculations = (
-            calculations if isinstance(calculations, list) else [calculations]
-        )
-        for index, calculation in enumerate(calculations):
-            if hasattr(calculation, '__setitem__'):
-                calculation['frame_index'] = index
-        return calculations
+    def get_outputs(self, calculations: Any = None) -> list[dict[str, Any]]:
+        """See `outputs_with_configuration_index`."""
+        return outputs_with_configuration_index(calculations)
 
-    def get_atoms(
-        self, ions: Any = None, species: Any = None, frame_index: int = 0
-    ) -> list[dict[str, str]]:
-        # Particle identity is frame-independent (sourced from the global OUTCAR
-        # header); attach it to the first (topology) frame only.
-        # `get_configurations` stamps `frame_index`.
-        if frame_index:
-            return []
+    def get_representative_configuration_index(
+        self, ibrion: int | None = None, calculations: Any = None
+    ) -> int | None:
+        """See `representative_configuration_index`."""
+        return representative_configuration_index(ibrion, calculations)
+
+    def get_atoms(self, ions: Any = None, species: Any = None) -> list[dict[str, str]]:
         if ions is None or species is None:
             return []
         if hasattr(ions, 'tolist'):
@@ -519,8 +513,13 @@ class OutcarParser(MappingTextParser):
             atoms.extend({'label': symbol} for _ in range(int(n_ions)))
         return atoms
 
-    def get_periodic_boundary_conditions(self) -> list[bool]:
-        return [True, True, True]
+    def get_periodic_boundary_conditions(self, source: Any = None) -> list[bool] | None:
+        """VASP treats every system as periodic in all three directions.
+
+        Returns:
+            `[True, True, True]` for a parsed source; `None` for an empty one.
+        """
+        return [True, True, True] if source else None
 
 
 class OutcarArchiveWriter(ArchiveWriter):
@@ -617,6 +616,8 @@ class OutcarArchiveWriter(ArchiveWriter):
         doscar_parser = DOSCARParser(logger=self.logger)
         doscar_parser.filepath = mainfile
         doscar_parser.convert(archive_data_parser)
+
+        resolve_model_system_links(archive.data, self.logger)
 
         write_parsed_blocks(archive, [source_parser.data_object])
 

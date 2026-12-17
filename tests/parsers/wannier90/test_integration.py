@@ -20,8 +20,8 @@ class TestLcoMlwfArchive(Wannier90IntegrationSuite):
     @pytest.mark.integration
     def test_archive_contract(self, archive):
         simulation = archive.data
-        assert len(simulation.model_system) == 1
-        system = simulation.model_system[0]
+        assert len(simulation.model_system.configurations) == 1
+        system = simulation.model_system.configurations[0]
         assert_approx(
             system.positions.to('angstrom').magnitude,
             [

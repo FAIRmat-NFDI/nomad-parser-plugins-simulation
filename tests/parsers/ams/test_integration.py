@@ -22,14 +22,14 @@ class TestSCFArchive(AMSParserIntegrationSuite):
         assert warnings == []
         simulation = archive.data
         assert simulation.program.version == '70630 2018-11-24'
-        assert len(simulation.model_system) == 1
-        assert len(simulation.model_system[0].particle_states) == 11
+        assert len(simulation.model_system.configurations) == 1
+        assert len(simulation.model_system.system_definitions[0].particle_states) == 11
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system.system_definitions[0].particle_states
         ] == ['C'] * 6 + ['H'] * 5
-        assert simulation.model_system[0].positions.shape == (11, 3)
-        assert simulation.model_system[0].positions.to('bohr').magnitude[
+        assert simulation.model_system.configurations[0].positions.shape == (11, 3)
+        assert simulation.model_system.configurations[0].positions.to('bohr').magnitude[
             2, 1
         ] == approx(4.36723014)
         output = simulation.outputs[0]
@@ -63,12 +63,12 @@ class TestBandArchive(AMSParserIntegrationSuite):
     @pytest.mark.integration
     def test_archive_contract(self, archive):
         simulation = archive.data
-        assert len(simulation.model_system) == 1
+        assert len(simulation.model_system.configurations) == 1
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system.system_definitions[0].particle_states
         ] == ['Cs', 'Cl']
-        assert simulation.model_system[0].positions.shape == (2, 3)
+        assert simulation.model_system.configurations[0].positions.shape == (2, 3)
         output = simulation.outputs[0]
         assert output.total_energies[0].value.to('hartree').magnitude == approx(
             -0.23505514075497302
@@ -92,7 +92,7 @@ class TestDOSArchive(AMSParserIntegrationSuite):
         simulation = archive.data
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system.system_definitions[0].particle_states
         ] == ['Ni', 'O']
         assert len(simulation.outputs) == 1
         output = simulation.outputs[0]
@@ -120,7 +120,7 @@ class TestRestrictedDOSArchive(AMSParserIntegrationSuite):
         simulation = archive.data
         assert [
             state.chemical_symbol
-            for state in simulation.model_system[0].particle_states
+            for state in simulation.model_system.system_definitions[0].particle_states
         ] == ['Ni', 'O']
         assert len(simulation.outputs) == 1
         output = simulation.outputs[0]
@@ -144,9 +144,12 @@ class TestGeometryOptimizationArchive(AMSParserIntegrationSuite):
     @pytest.mark.integration
     def test_archive_contract(self, archive):
         simulation = archive.data
-        assert len(simulation.model_system) == 21
+        assert len(simulation.model_system.configurations) == 21
         assert len(simulation.outputs) == 22
-        assert all(output.model_system_ref is not None for output in simulation.outputs)
+        # the final single point prints no geometry, so its output stays unlinked
+        assert [
+            output.model_system_ref is not None for output in simulation.outputs
+        ] == [True] * 21 + [False]
         assert all(output.electronic_band_gaps for output in simulation.outputs)
         assert simulation.outputs[6].scf_steps.delta_energies_total.shape == (11,)
         assert simulation.outputs[4].electronic_eigenvalues[0].value.to(
@@ -155,7 +158,9 @@ class TestGeometryOptimizationArchive(AMSParserIntegrationSuite):
         assert simulation.outputs[17].total_energies[0].value.to(
             'hartree'
         ).magnitude == approx(-2.53916048)
-        position = simulation.model_system[3].positions.to('bohr').magnitude
+        position = (
+            simulation.model_system.configurations[3].positions.to('bohr').magnitude
+        )
         assert position[10, 1] == approx(10.99639586)
 
 
@@ -167,7 +172,7 @@ class TestLargeGeometryOptimizationArchive(AMSParserIntegrationSuite):
     @pytest.mark.integration
     def test_archive_contract(self, archive):
         simulation = archive.data
-        assert len(simulation.model_system) == 14
+        assert len(simulation.model_system.configurations) == 14
         assert len(simulation.outputs) == 14
         output = simulation.outputs[-1]
         assert output.total_energies[0].value.to('hartree').magnitude == approx(
@@ -180,7 +185,9 @@ class TestLargeGeometryOptimizationArchive(AMSParserIntegrationSuite):
         assert output.total_forces[0].value.to('hartree / bohr').magnitude[
             163, 0
         ] == approx(-1.7468629999999995e-4)
-        position = simulation.model_system[4].positions.to('bohr').magnitude
+        position = (
+            simulation.model_system.configurations[4].positions.to('bohr').magnitude
+        )
         assert position[10, 2] == approx(46.48260740098912)
 
 
@@ -193,16 +200,20 @@ class TestADFArchive(AMSParserIntegrationSuite):
     def test_archive_contract(self, archive):
         assert archive.data.program.name == 'AMS'
         assert archive.data.program.version == '98925 2021-11-25'
-        assert len(archive.data.model_system) == 1
+        assert len(archive.data.model_system.configurations) == 1
         assert [
             state.chemical_symbol
-            for state in archive.data.model_system[0].particle_states
+            for state in archive.data.model_system.system_definitions[0].particle_states
         ] == ['O', 'O']
-        position = archive.data.model_system[0].positions.to('bohr').magnitude
+        position = (
+            archive.data.model_system.configurations[0].positions.to('bohr').magnitude
+        )
         assert position[1, 0] == approx(-3.1867335262123166)
         assert len(archive.data.model_method) == 1
         assert archive.data.model_method[0].xc.functional_key == 'VWN'
-        assert archive.data.model_system[0].periodic_boundary_conditions == [
+        assert archive.data.model_system.system_definitions[
+            0
+        ].periodic_boundary_conditions == [
             False,
             False,
             False,

@@ -17,16 +17,25 @@ GPW_KEY = 'gpaw_gpw'
 add_mapping_annotation(general.Program.version, GPW_KEY, '.program_version')
 
 
-# model_system.Representation
+# model_system.SystemDefinition
 add_mapping_annotation(
-    model_system.Representation.lattice_vectors, GPW_KEY, '.unitcell'
-)
-add_mapping_annotation(
-    model_system.Representation.periodic_boundary_conditions,
+    model_system.SystemDefinition.periodic_boundary_conditions,
     GPW_KEY,
     '.boundary_conditions',
 )
-add_mapping_annotation(model_system.Representation.m_def, GPW_KEY, '.@')
+add_mapping_annotation(
+    model_system.SystemDefinition.representative_configuration_index,
+    GPW_KEY,
+    '.@ && `0`',
+)
+
+
+# model_system.Configuration
+add_mapping_annotation(model_system.Configuration.lattice_vectors, GPW_KEY, '.unitcell')
+add_mapping_annotation(model_system.Configuration.positions, GPW_KEY, '.atom_positions')
+add_mapping_annotation(
+    model_system.Configuration.system_definition_index, GPW_KEY, '.@ && `0`'
+)
 
 
 # model_system.AtomState
@@ -35,7 +44,13 @@ add_mapping_annotation(model_system.AtomState.m_def, GPW_KEY, '.labels')
 
 
 # model_system.ModelSystem
-add_mapping_annotation(model_system.ModelSystem.positions, GPW_KEY, '.atom_positions')
+# A .gpw file holds a single structure: one system definition and one configuration,
+# both read from the root (`[@]` wraps it in a one-element list).
+add_mapping_annotation(model_system.ModelSystem.system_definitions, GPW_KEY, '[@]')
+add_mapping_annotation(model_system.ModelSystem.configurations, GPW_KEY, '[@]')
+add_mapping_annotation(
+    model_system.ModelSystem.representative_configuration_index, GPW_KEY, '.@ && `0`'
+)
 
 
 # model_method.DFT
@@ -103,6 +118,7 @@ add_mapping_annotation(
 )
 add_mapping_annotation(outputs.Outputs.total_energies, GPW_KEY, ('get_energies', []))
 add_mapping_annotation(outputs.Outputs.scf_steps, GPW_KEY, ('get_scf_steps', []))
+add_mapping_annotation(outputs.Outputs.model_system_ref_index, GPW_KEY, '.@ && `0`')
 
 
 # general.Simulation

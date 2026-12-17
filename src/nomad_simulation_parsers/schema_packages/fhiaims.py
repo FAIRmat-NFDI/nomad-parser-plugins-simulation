@@ -38,15 +38,7 @@ add_mapping_annotation(
     general.Simulation.m_def, [TEXT_KEY, TEXT_DOS_KEY, TEXT_GW_KEY], '@'
 )
 add_mapping_annotation(general.Simulation.program, TEXT_KEY, '.@')
-add_mapping_annotation(
-    general.Simulation.model_system,
-    [TEXT_KEY, TEXT_GW_KEY],
-    (
-        'get_sections',
-        ['.@'],
-        dict(include=['lattice_vectors', 'structure', 'sub_structure']),
-    ),
-)
+add_mapping_annotation(general.Simulation.model_system, [TEXT_KEY, TEXT_GW_KEY], '@')
 
 
 # model_method.DFT
@@ -96,6 +88,9 @@ add_mapping_annotation(
     outputs.Outputs.total_energies, TEXT_KEY, ('get_energies', ['.@'])
 )
 add_mapping_annotation(outputs.Outputs.total_forces, TEXT_KEY, ('get_forces', ['.@']))
+add_mapping_annotation(
+    outputs.Outputs.model_system_ref_index, TEXT_KEY, '.configuration_index'
+)
 add_mapping_annotation(
     outputs.Outputs.electronic_eigenvalues,
     TEXT_KEY,
@@ -168,40 +163,71 @@ add_mapping_annotation(
 )
 
 
-# model_system.Representation
-add_mapping_annotation(model_system.Representation.m_def, [TEXT_KEY, TEXT_GW_KEY], '.@')
+# model_system.ModelSystem
+# One system definition (the atoms do not change during a run), one configuration
+# per printed structure.
 add_mapping_annotation(
-    model_system.Representation.lattice_vectors,
+    model_system.ModelSystem.system_definitions,
     [TEXT_KEY, TEXT_GW_KEY],
-    '.lattice_vectors',
+    ('get_system_definitions', ['.@']),
 )
 add_mapping_annotation(
-    model_system.Representation.periodic_boundary_conditions,
+    model_system.ModelSystem.configurations,
+    [TEXT_KEY, TEXT_GW_KEY],
+    (
+        'get_sections',
+        ['.@'],
+        dict(include=['lattice_vectors', 'structure', 'sub_structure']),
+    ),
+)
+add_mapping_annotation(
+    model_system.ModelSystem.representative_configuration_index,
+    [TEXT_KEY, TEXT_GW_KEY],
+    ('get_representative_configuration_index', ['.@']),
+)
+
+
+# model_system.SystemDefinition
+add_mapping_annotation(
+    model_system.SystemDefinition.periodic_boundary_conditions,
     [TEXT_KEY, TEXT_GW_KEY],
     ('get_periodic_boundary_conditions', ['.@']),
 )
-
-
-# model_system.ModelSystem
 add_mapping_annotation(
-    model_system.ModelSystem.positions,
+    model_system.SystemDefinition.representative_configuration_index,
+    [TEXT_KEY, TEXT_GW_KEY],
+    '.representative_configuration_index',
+)
+
+
+# model_system.Configuration
+add_mapping_annotation(
+    model_system.Configuration.system_definition_index,
+    [TEXT_KEY, TEXT_GW_KEY],
+    '.@ && `0`',
+)
+add_mapping_annotation(
+    model_system.Configuration.positions,
     [TEXT_KEY, TEXT_GW_KEY],
     '.structure.positions',
     unit='angstrom',
 )
 add_mapping_annotation(
-    model_system.ModelSystem.velocities,
+    model_system.Configuration.velocities,
     TEXT_KEY,
     '.structure.velocities',
     unit='angstrom / femtosecond',
+)
+add_mapping_annotation(
+    model_system.Configuration.lattice_vectors,
+    [TEXT_KEY, TEXT_GW_KEY],
+    '.lattice_vectors',
 )
 
 
 # model_system.AtomState
 add_mapping_annotation(
-    model_system.AtomState.m_def,
-    [TEXT_KEY, TEXT_GW_KEY],
-    ('get_topology_labels', ['.structure.labels', '.frame_index']),
+    model_system.AtomState.m_def, [TEXT_KEY, TEXT_GW_KEY], '.structure.labels'
 )
 add_mapping_annotation(
     model_system.AtomState.chemical_symbol, [TEXT_KEY, TEXT_GW_KEY], '.@'

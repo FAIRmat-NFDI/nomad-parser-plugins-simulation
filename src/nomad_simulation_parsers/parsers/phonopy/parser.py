@@ -11,14 +11,16 @@ from nomad_file_parser import ArchiveWriter
 from nomad_file_parser.logging import StructuredLogger
 from nomad_simulations.schema_packages.general import Program, Simulation
 from nomad_simulations.schema_packages.model_system import (
-    AlternativeRepresentation,
     AtomState,
+    Configuration,
     ModelSystem,
+    SystemDefinition,
 )
 from nomad_simulations.schema_packages.outputs import Outputs
 from phonopy.physical_units import get_physical_units
 from structlog.stdlib import BoundLogger
 
+from nomad_simulation_parsers.parsers.utils.general import resolve_model_system_links
 from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 
 from .calculator import PhononProperties
@@ -89,20 +91,21 @@ def create_system(
     cell: np.ndarray,
     symbols: list[str],
     positions: np.ndarray,
-    supercell: np.ndarray | None = None,
-) -> ModelSystem:
-    sec_system = ModelSystem()
-    sec_representation = AlternativeRepresentation()
-    sec_system.representations.append(sec_representation)
-
-    sec_representation.periodic_boundary_conditions = [True, True, True]
+) -> tuple[SystemDefinition, Configuration]:
+    """Return the system definition (particles, periodicity) and the configuration
+    (positions, cell) of one phonopy structure."""
+    sec_definition = SystemDefinition()
+    sec_definition.periodic_boundary_conditions = [True, True, True]
     for symbol in symbols:
-        sec_system.particle_states.append(AtomState(chemical_symbol=symbol))
+        sec_definition.particle_states.append(AtomState(chemical_symbol=symbol))
 
+    sec_system = Configuration()
     sec_system.positions = positions * ureg.angstrom
-    sec_representation.lattice_vectors = cell * ureg.angstrom
-    sec_representation.supercell_matrix = supercell
-    return sec_system
+    sec_system.lattice_vectors = cell * ureg.angstrom
+    # TODO: the supercell matrix (`phonopy_obj.supercell_matrix`) is not stored:
+    # the split `ModelSystem` has no section for it yet
+    # (FAIRmat-NFDI/nomad-simulations#600).
+    return sec_definition, sec_system
 
 
 def phonopy_obj_to_archive(
@@ -132,7 +135,6 @@ def phonopy_obj_to_archive(
     except Exception:
         displacement = None
 
-    supercell_matrix = phonopy_obj.supercell_matrix
     # sym_tol = phonopy_obj.symmetry.tolerance
 
     data = Simulation()
@@ -140,11 +142,19 @@ def phonopy_obj_to_archive(
 
     data.program = Program(name='Phonopy', version=phonopy.__version__)
 
-    sec_system_unit = create_system(unit_cell, unit_sym, unit_pos)
-    data.model_system.append(sec_system_unit)
-
-    sec_system = create_system(super_cell, super_sym, super_pos, supercell_matrix)
-    data.model_system.append(sec_system)
+    # The unit cell and the supercell are distinct structures: each has its own
+    # system definition with its only configuration as representative. The unit
+    # cell, without displacements, represents the model system.
+    data.model_system = ModelSystem(representative_configuration_index=0)
+    for index, (cell, symbols, positions) in enumerate(
+        [(unit_cell, unit_sym, unit_pos), (super_cell, super_sym, super_pos)]
+    ):
+        sec_definition, sec_system = create_system(cell, symbols, positions)
+        sec_definition.representative_configuration_index = index
+        sec_system.system_definition_index = index
+        data.model_system.system_definitions.append(sec_definition)
+        data.model_system.configurations.append(sec_system)
+    resolve_model_system_links(data, logger)
 
     try:
         force_constants = phonopy_obj.force_constants
@@ -156,7 +166,9 @@ def phonopy_obj_to_archive(
         return
 
     sec_outputs = Outputs()
-    sec_outputs.model_system_ref = sec_system
+    # The supercell configuration. The outputs are not added to the archive yet, so
+    # the link resolver does not reach them.
+    sec_outputs.model_system_ref = data.model_system.configurations[1]
 
     # run Phonopy
     # properties = PhononProperties(phonopy_obj, logger, **kwargs)

@@ -43,12 +43,7 @@ add_mapping_annotation(
 # general.Simulation
 add_mapping_annotation(general.Simulation.program, INFO_KEY, '.@')
 
-add_mapping_annotation(
-    general.Simulation.model_system,
-    INFO_KEY,
-    ('get_configurations', ['.@']),
-    cache=True,
-)
+add_mapping_annotation(general.Simulation.model_system, INFO_KEY, '@')
 add_mapping_annotation(
     general.Simulation.model_method,
     INFO_KEY,
@@ -162,26 +157,54 @@ add_mapping_annotation(
 
 
 # model_system.ModelSystem
-add_mapping_annotation(model_system.ModelSystem.positions, INFO_KEY, '.positions')
+# One system definition (the atoms do not change during a run), one configuration
+# per ground state, hybrids run and structure optimization step.
 add_mapping_annotation(
-    model_system.ModelSystem.n_particles,
+    model_system.ModelSystem.system_definitions,
+    INFO_KEY,
+    ('get_system_definitions', ['.@']),
+)
+add_mapping_annotation(
+    model_system.ModelSystem.configurations,
+    INFO_KEY,
+    ('get_configurations', ['.@']),
+    cache=True,
+)
+add_mapping_annotation(
+    model_system.ModelSystem.representative_configuration_index,
+    INFO_KEY,
+    ('get_representative_configuration_index', ['.@']),
+)
+
+
+# model_system.SystemDefinition
+add_mapping_annotation(
+    model_system.SystemDefinition.n_particles,
     INFO_KEY,
     'initialization.x_exciting_number_of_atoms',
 )
-
-
-# model_system.Representation
-add_mapping_annotation(model_system.Representation.m_def, INFO_KEY, '.@')
 add_mapping_annotation(
-    model_system.Representation.lattice_vectors, INFO_KEY, '.lattice_vectors'
-)
-add_mapping_annotation(
-    model_system.Representation.periodic_boundary_conditions,
+    model_system.SystemDefinition.periodic_boundary_conditions,
     INFO_KEY,
     '.periodic_boundary_conditions',
 )
 add_mapping_annotation(
-    model_system.Representation.volume,
+    model_system.SystemDefinition.representative_configuration_index,
+    INFO_KEY,
+    '.representative_configuration_index',
+)
+
+
+# model_system.Configuration
+add_mapping_annotation(
+    model_system.Configuration.system_definition_index, INFO_KEY, '.@ && `0`'
+)
+add_mapping_annotation(model_system.Configuration.positions, INFO_KEY, '.positions')
+add_mapping_annotation(
+    model_system.Configuration.lattice_vectors, INFO_KEY, '.lattice_vectors'
+)
+add_mapping_annotation(
+    model_system.Configuration.volume,
     INFO_KEY,
     'initialization.x_exciting_unit_cell_volume',
 )
@@ -253,6 +276,9 @@ add_mapping_annotation(
 # outputs.Outputs
 add_mapping_annotation(outputs.Outputs.total_energies, INFO_KEY, '.@')
 add_mapping_annotation(outputs.Outputs.total_forces, INFO_KEY, ('get_forces', ['.@']))
+add_mapping_annotation(
+    outputs.Outputs.model_system_ref_index, INFO_KEY, '.configuration_index'
+)
 add_mapping_annotation(
     outputs.Outputs.electronic_eigenvalues, EIGVAL_KEY, ('get_eigenvalues', ['.@'])
 )

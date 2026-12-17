@@ -35,22 +35,18 @@ class TestH5MDMapping:
         assert parser.map_value(source, 'value', 'lower') == 'npt'
 
     def test_maps_subsystems_only_for_topology_frame(self):
-        parser = H5MDH5Parser(
-            data={
-                'connectivity': {
-                    'particles_group': {
-                        'water': {'label': 'water'},
-                        'ion': {'label': 'ion'},
-                    }
+        parser = H5MDH5Parser()
+        root = {
+            'connectivity': {
+                'particles_group': {
+                    'water': {'label': 'water'},
+                    'ion': {'label': 'ion'},
                 }
             }
-        )
+        }
 
-        assert parser.get_sub_systems({'step': 0}, path='connectivity') == [
-            {'label': 'water'},
-            {'label': 'ion'},
-        ]
-        assert parser.get_sub_systems({'step': 1}, path='connectivity') == []
+        assert parser.get_sub_systems(root) == [{'label': 'water'}, {'label': 'ion'}]
+        assert parser.get_sub_systems({'label': 'water'}) == []
 
     def test_maps_step_data_with_units(self):
         parser = H5MDH5Parser()
@@ -92,62 +88,21 @@ class TestH5MDMapping:
         assert_approx(result['lattice_vectors'].to('angstrom').magnitude, 2 * np.eye(3))
 
     def test_maps_species_labels_only_on_topology_frame(self):
-        parser = H5MDH5Parser(
-            data={'particles': {'all': {'species_label': ['H', 'O']}}}
-        )
+        parser = H5MDH5Parser()
 
-        result = parser.to_species_labels(
-            {'step': 0, 'frame_index': 0},
-            particle_type='atom',
-            path='particles.all.species_label',
-        )
+        result = parser.to_species_labels(['H', 'O'], particle_type='atom')
 
         assert [payload['chemical_symbol'] for payload in result] == ['H', 'O']
-        assert (
-            parser.to_species_labels(
-                {'step': 0, 'frame_index': 0},
-                particle_type='bead',
-                path='particles.all.species_label',
-            )
-            == []
-        )
-        assert (
-            parser.to_species_labels(
-                {'step': 0, 'frame_index': 1},
-                particle_type='atom',
-                path='particles.all.species_label',
-            )
-            == []
-        )
+        assert parser.to_species_labels(['H', 'O'], particle_type='bead') == []
+        assert parser.to_species_labels(None, particle_type='atom') == []
 
     def test_maps_cg_species_labels(self):
-        parser = H5MDH5Parser(
-            data={'particles': {'all': {'species_label': ['B1', 'monomer']}}}
-        )
+        parser = H5MDH5Parser()
 
-        result = parser.to_species_labels(
-            {'step': 0, 'frame_index': 0},
-            particle_type='bead',
-            path='particles.all.species_label',
-        )
+        result = parser.to_species_labels(['B1', 'monomer'], particle_type='bead')
 
         assert [payload['bead_symbol'] for payload in result] == ['B1', 'monomer']
-        assert (
-            parser.to_species_labels(
-                {'step': 0, 'frame_index': 0},
-                particle_type='atom',
-                path='particles.all.species_label',
-            )
-            == []
-        )
-
-    def test_maps_top_level_system_quantity(self):
-        parser = H5MDH5Parser(data={'connectivity': {'bonds': [[0, 1]]}})
-
-        assert parser.get_top_system_quantity(
-            {'step': 0}, path='connectivity.bonds'
-        ) == [[0, 1]]
-        assert parser.get_top_system_quantity({}, path='connectivity.bonds') == []
+        assert parser.to_species_labels(['B1', 'monomer'], particle_type='atom') == []
 
     def test_maps_trajectory_frames_and_filters_steps(self):
         parser = H5MDH5Parser()

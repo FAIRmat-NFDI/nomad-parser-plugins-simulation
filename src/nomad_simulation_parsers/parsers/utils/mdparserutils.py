@@ -28,7 +28,11 @@ from nomad.utils import get_logger
 from nomad_file_parser import ArchiveWriter
 from nomad_simulations.schema_packages import workflow
 from nomad_simulations.schema_packages.general import Simulation
-from nomad_simulations.schema_packages.model_system import ModelSystem
+from nomad_simulations.schema_packages.model_system import (
+    Configuration,
+    ModelSystem,
+    SystemDefinition,
+)
 from nomad_simulations.schema_packages.outputs import (
     TotalEnergy,
     TotalForce,
@@ -277,11 +281,16 @@ class MDParser(ArchiveWriter):
         self,
         data: dict[str, Any],
         simulation: Simulation,
-        model_system: ModelSystem | None = None,
-        # representations: AlternativeRepresentation = None,
+        configuration: Configuration | None = None,
     ) -> None:
         """
-        Create a system section and write the provided data.
+        Create a configuration section and write the provided data.
+
+        The particle identity (`labels`, `n_particles`, `bond_list`,
+        `periodic_boundary_conditions`, `dimensions`, `name`) does not change along
+        the trajectory: the first call writes it into the single system definition of
+        `simulation.model_system`, later calls discard it. Every configuration states
+        that system definition by index.
         Particle labels are resolved at parse time: if all labels are valid
         element symbols, `AtomState` instances are created; otherwise generic
         `ParticleState` instances are used (e.g. for coarse-grained beads).
@@ -291,31 +300,35 @@ class MDParser(ArchiveWriter):
         if (step := data.get('step')) is not None and step not in self.trajectory_steps:
             return
 
-        if model_system is None:
-            model_system = ModelSystem()
+        if configuration is None:
+            configuration = Configuration()
+        if simulation.model_system is None:
+            simulation.model_system = ModelSystem()
+        model_system = simulation.model_system
 
-        lattice_vectors = data.pop('lattice_vectors')
-        periodic_boundary_conditions = data.pop('periodic_boundary_conditions')
-        # Particle identity is frame-independent, so the caller passes `labels` only
-        # for the topology frame; other trajectory frames get no `particle_states`.
-        # This avoids storing `n_particles` identity records per frame, which
-        # otherwise bloats the archive and the Elasticsearch index doc (see
-        # FAIRmat-NFDI/nomad-simulations#474). The shared constructor returns []
-        # for missing/empty labels, so no guard is needed.
-        particle_labels = data.pop('labels', [])
-        dimensions = data.pop('dimensions')
+        identity = {
+            key: data.pop(key, None)
+            for key in (
+                'labels',
+                'periodic_boundary_conditions',
+                'n_particles',
+                'bond_list',
+                'dimensions',
+                'name',
+            )
+        }
+        if not model_system.system_definitions:
+            definition = SystemDefinition()
+            parameters = self.particle_parameters_from_labels(identity.pop('labels'))
+            for particle_state in self.particle_states_from_parameters(parameters):
+                definition.particle_states.append(particle_state)
+            definition.dimensionality = identity.pop('dimensions')
+            self.parse_section(identity, definition)
+            model_system.system_definitions.append(definition)
 
-        parameters = self.particle_parameters_from_labels(particle_labels)
-        for particle_state in self.particle_states_from_parameters(parameters):
-            model_system.particle_states.append(particle_state)
-
-        model_system.lattice_vectors = lattice_vectors
-        model_system.periodic_boundary_conditions = periodic_boundary_conditions
-
-        model_system.dimensionality = dimensions
-
-        self.parse_section(data, model_system)
-        simulation.model_system.append(model_system)
+        configuration.system_definition_index = 0
+        self.parse_section(data, configuration)
+        model_system.configurations.append(configuration)
 
     def parse_output_step(
         self,
@@ -337,11 +350,6 @@ class MDParser(ArchiveWriter):
         energy_contributions = data.get('total_energies', {}).pop('contributions', {})
         force_contributions = data.get('total_forces', {}).pop('contributions', {})
         self.parse_section(data, output)
-        try:
-            system_ref_index = self.trajectory_steps.index(output.step)
-            output.model_system_ref = simulation.model_system[system_ref_index]
-        except Exception:
-            self.logger.warning('Could not set system reference in parsing of outputs.')
 
         if energy_contributions:
             if len(output.total_energies) == 0:

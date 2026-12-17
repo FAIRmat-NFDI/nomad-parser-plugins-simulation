@@ -24,7 +24,10 @@ from nomad_simulations.schema_packages.workflow.single_point import (
 )
 from structlog.stdlib import BoundLogger
 
-from nomad_simulation_parsers.parsers.utils.general import write_parsed_blocks
+from nomad_simulation_parsers.parsers.utils.general import (
+    resolve_model_system_links,
+    write_parsed_blocks,
+)
 from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
 from nomad_simulation_parsers.schema_packages import crystal
 
@@ -170,8 +173,9 @@ class CrystalOutputParser(TextParser):
 
     def get_outputs(self, source: dict[str, Any]) -> list[dict[str, Any]]:
         outputs = []
+        # each optimization point is computed at the configuration of the same index
         for n, step in enumerate(source.get('geo_opt', {}).get('geo_opt_step', [])):
-            outputs.append(dict(energy=step.get('energy')))
+            outputs.append(dict(energy=step.get('energy'), model_system_ref_index=n))
 
         output0 = outputs[0] if outputs else dict()
         output0.setdefault('energy', source.get('energy_total'))
@@ -184,6 +188,7 @@ class CrystalOutputParser(TextParser):
         if scf_steps:
             output0.setdefault('scf_steps', scf_steps)
         if not outputs and output0:
+            output0['model_system_ref_index'] = 0
             outputs.append(output0)
 
         return outputs
@@ -274,13 +279,36 @@ class CrystalOutputParser(TextParser):
         dimensionality = max(0, min(3, dimensionality))
         return [axis < dimensionality for axis in range(3)]
 
+    def get_representative_configuration_index(
+        self, geo_opt: dict[str, Any] | None
+    ) -> int:
+        """Return the index of the representative configuration (see `get_systems`):
+        the last optimization point for a geometry optimization, otherwise the
+        initial structure, which is then the only configuration.
+        """
+        return max(len((geo_opt or {}).get('geo_opt_step', [])) - 1, 0)
+
+    def get_system_definitions(self, source: dict[str, Any]) -> list[dict[str, Any]]:
+        """Return the single system definition, with the particles and the cell of the
+        initial structure, and the index of its representative configuration.
+        """
+        initial = source.get('system_edited', source)
+        return [
+            dict(
+                atoms=self.get_atoms(initial),
+                lattice_vectors=self.get_lattice_vectors(initial),
+                representative_configuration_index=(
+                    self.get_representative_configuration_index(source.get('geo_opt'))
+                ),
+            )
+        ]
+
     def get_systems(self, source: dict[str, Any]) -> list[dict[str, Any]]:
         initial = source.get('system_edited', source)
         systems = [
             # initial system
             dict(
                 positions=self.get_positions(initial),
-                atoms=self.get_atoms(initial),
                 lattice_vectors=self.get_lattice_vectors(initial),
             )
         ]
@@ -289,7 +317,6 @@ class CrystalOutputParser(TextParser):
             systems.append(
                 dict(
                     positions=self.get_positions(step),
-                    atoms=self.get_atoms(step),
                     lattice_vectors=self.get_lattice_vectors(step),
                 )
             )
@@ -374,6 +401,7 @@ class CrystalArchiveWriter(ArchiveWriter):
                 os.path.dirname(self.mainfile), os.path.basename(f25_filepath)
             )
             self.f25_parser.convert(self.archive_parser)
+        resolve_model_system_links(self.archive.data, self.logger)
 
         write_parsed_blocks(
             self.archive,

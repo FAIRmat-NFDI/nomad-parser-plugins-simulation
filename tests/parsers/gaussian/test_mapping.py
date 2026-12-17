@@ -31,7 +31,7 @@ class TestGaussianMapping:
         assert methods == [{'name': 'DFT', 'xc': {'functional_key': 'B3LYP'}}]
 
     def test_maps_atomic_numbers_and_positions(self):
-        systems = OutParser().get_atoms(
+        model_system = OutParser().get_model_system(
             {
                 'run': [
                     {
@@ -50,21 +50,17 @@ class TestGaussianMapping:
             }
         )
 
-        assert [state['atomic_number'] for state in systems[0]['particle_states']] == [
-            13,
-            8,
-        ]
-        assert [
-            state['chemical_symbol'] for state in systems[0]['particle_states']
-        ] == ['Al', 'O']
+        particle_states = model_system['system_definitions'][0]['particle_states']
+        assert [state['atomic_number'] for state in particle_states] == [13, 8]
+        assert [state['chemical_symbol'] for state in particle_states] == ['Al', 'O']
         assert_approx(
-            systems[0]['positions'].to('angstrom').magnitude,
+            model_system['configurations'][0]['positions'].to('angstrom').magnitude,
             [[0.0, 0.0, 1.25], [0.0, 0.0, -1.25]],
         )
 
     def test_maps_particle_identity_only_to_topology_frame(self):
         orientation = np.array([[1, 13, 0, 0.0, 0.0, 0.0]])
-        systems = OutParser().get_atoms(
+        model_system = OutParser().get_model_system(
             {
                 'run': [
                     {
@@ -77,10 +73,18 @@ class TestGaussianMapping:
             }
         )
 
-        assert systems[0]['particle_states'] == [
-            {'atomic_number': 13, 'chemical_symbol': 'Al'}
-        ]
-        assert 'particle_states' not in systems[1]
+        assert [
+            definition['particle_states']
+            for definition in model_system['system_definitions']
+        ] == [[{'atomic_number': 13, 'chemical_symbol': 'Al'}]]
+        assert [
+            configuration['system_definition_index']
+            for configuration in model_system['configurations']
+        ] == [0, 0]
+        assert all(
+            'particle_states' not in configuration
+            for configuration in model_system['configurations']
+        )
 
     def test_maps_energy_and_forces(self):
         outputs = OutParser().get_outputs(

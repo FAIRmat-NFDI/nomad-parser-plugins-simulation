@@ -74,14 +74,20 @@ class TestOutcarMapping:
             {'name': 'a', 'value': 1}
         ]
         assert parser.get_functional_key({'GGA': 'PE'}) == 'PBE'
-        assert parser.get_configurations({'step': 1})[0]['frame_index'] == 0
+        assert parser.get_outputs({'step': 1}) == [
+            {'step': 1, 'model_system_ref_index': 0}
+        ]
         assert parser.get_atoms([2, 1], [['PAW', 'Si'], ['PAW', 'O']]) == [
             {'label': 'Si'},
             {'label': 'Si'},
             {'label': 'O'},
         ]
-        assert parser.get_atoms([1], [['PAW', 'Si']], frame_index=1) == []
-        assert parser.get_periodic_boundary_conditions() == [True, True, True]
+        assert parser.get_periodic_boundary_conditions({'step': 1}) == [
+            True,
+            True,
+            True,
+        ]
+        assert parser.get_periodic_boundary_conditions() is None
 
     def test_maps_eigenvalues_and_band_gaps(self):
         parser = OutcarParser()
@@ -255,16 +261,23 @@ class TestVasprunMapping:
             'EDIFF': 0.0001,
         }
         assert parser.get_functional_key() == 'PBE'
-        assert parser.get_configurations({'step': 1})[0]['frame_index'] == 0
+        assert parser.get_outputs({'step': 1}) == [
+            {'step': 1, 'model_system_ref_index': 0}
+        ]
         assert parser.get_atoms(
             [{'@name': 'atoms', 'set': {'rc': [{'c': ['Si']}, {'c': ['O']}]}}]
         ) == [{'label': 'Si'}, {'label': 'O'}]
-        assert parser.get_atoms([], frame_index=1) == []
+        assert parser.get_atoms([]) == []
         assert parser.get_positions([[0.5, 0.0, 0.0]], np.eye(3)).tolist() == [
             [0.5, 0.0, 0.0]
         ]
         assert parser.get_positions(None) is None
-        assert parser.get_periodic_boundary_conditions() == [True, True, True]
+        assert parser.get_periodic_boundary_conditions({'step': 1}) == [
+            True,
+            True,
+            True,
+        ]
+        assert parser.get_periodic_boundary_conditions() is None
 
     def test_maps_scf_steps_and_energy_contributions(self):
         parser = VasprunParser()

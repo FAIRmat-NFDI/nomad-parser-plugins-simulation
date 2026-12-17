@@ -23,18 +23,43 @@ add_mapping_annotation(model_system.AtomState.chemical_symbol, NETCDF_KEY, '.@')
 add_mapping_annotation(model_system.AtomState.m_def, NETCDF_KEY, ('get_labels', []))
 
 
-# model_system.ModelSystem
+# model_system.SystemDefinition
 add_mapping_annotation(
-    model_system.ModelSystem.positions,
+    model_system.SystemDefinition.periodic_boundary_conditions,
+    NETCDF_KEY,
+    ('get_periodic_boundary_conditions', ['.LATTICE_VECTORS']),
+)
+add_mapping_annotation(
+    model_system.SystemDefinition.representative_configuration_index,
+    NETCDF_KEY,
+    '.@ && `0`',
+)
+
+
+# model_system.Configuration
+add_mapping_annotation(
+    model_system.Configuration.positions,
     NETCDF_KEY,
     ('get_positions', []),
     unit='bohr',
 )
 add_mapping_annotation(
-    model_system.ModelSystem.lattice_vectors,
+    model_system.Configuration.lattice_vectors,
     NETCDF_KEY,
     ('get_lattice_vectors', []),
     unit='bohr',
+)
+add_mapping_annotation(
+    model_system.Configuration.system_definition_index, NETCDF_KEY, '.@ && `0`'
+)
+
+
+# model_system.ModelSystem
+# One system definition and one configuration, both from the database file.
+add_mapping_annotation(model_system.ModelSystem.system_definitions, NETCDF_KEY, '[@]')
+add_mapping_annotation(model_system.ModelSystem.configurations, NETCDF_KEY, '[@]')
+add_mapping_annotation(
+    model_system.ModelSystem.representative_configuration_index, NETCDF_KEY, '.@ && `0`'
 )
 
 
@@ -72,6 +97,7 @@ add_mapping_annotation(outputs.ElectronicBandGap.spin_channel, OUT_KEY, '.spin_c
 
 
 # outputs.Outputs
+add_mapping_annotation(outputs.Outputs.model_system_ref_index, NETCDF_KEY, '.@ && `0`')
 add_mapping_annotation(
     outputs.Outputs.electronic_eigenvalues,
     NETCDF_KEY,

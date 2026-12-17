@@ -59,14 +59,11 @@ add_mapping_annotation(model_method.DFT.xc, [XML_KEY, OUTCAR_KEY], '.@')
 
 
 # general.Simulation
+add_mapping_annotation(general.Simulation.model_system, [XML_KEY, OUTCAR_KEY], '.@')
 add_mapping_annotation(
-    general.Simulation.model_system,
-    [XML_KEY, OUTCAR_KEY],
-    ('get_configurations', ['.calculation']),
+    general.Simulation.outputs, [XML_KEY, OUTCAR_KEY], ('get_outputs', ['.calculation'])
 )
-add_mapping_annotation(
-    general.Simulation.outputs, [XML_KEY, XML2_KEY, OUTCAR_KEY], '.calculation'
-)
+add_mapping_annotation(general.Simulation.outputs, XML2_KEY, '.calculation')
 add_mapping_annotation(
     general.Simulation.outputs, DOSCAR_KEY, '.@', update_mode='merge@last'
 )
@@ -167,12 +164,12 @@ add_mapping_annotation(
 add_mapping_annotation(
     model_system.AtomState.m_def,
     XML_KEY,
-    ('get_atoms', ['modeling.atominfo.array', '.frame_index']),
+    ('get_atoms', ['modeling.atominfo.array']),
 )
 add_mapping_annotation(
     model_system.AtomState.m_def,
     OUTCAR_KEY,
-    ('get_atoms', ['ions_per_type', 'species', '.frame_index']),
+    ('get_atoms', ['ions_per_type', 'species']),
 )
 add_mapping_annotation(
     model_system.AtomState.chemical_symbol, [XML_KEY, OUTCAR_KEY], '.label'
@@ -180,8 +177,73 @@ add_mapping_annotation(
 
 
 # model_system.ModelSystem
+# One system definition (the composition does not change), one configuration per
+# ionic step (`calculation`).
 add_mapping_annotation(
-    model_system.ModelSystem.positions,
+    model_system.ModelSystem.system_definitions, [XML_KEY, OUTCAR_KEY], '.[@]'
+)
+add_mapping_annotation(
+    model_system.ModelSystem.configurations, [XML_KEY, OUTCAR_KEY], '.calculation'
+)
+add_mapping_annotation(
+    model_system.ModelSystem.representative_configuration_index,
+    XML_KEY,
+    (
+        'get_representative_configuration_index',
+        [
+            'modeling.parameters.separator[?"@name"==\'ionic\'] | [0]'
+            '.i[?"@name"==\'IBRION\'] | [0].__value',
+            '.calculation',
+        ],
+    ),
+)
+add_mapping_annotation(
+    model_system.ModelSystem.representative_configuration_index,
+    OUTCAR_KEY,
+    (
+        'get_representative_configuration_index',
+        ['parameters.IBRION', '.calculation'],
+    ),
+)
+
+
+# model_system.SystemDefinition
+add_mapping_annotation(
+    model_system.SystemDefinition.representative_configuration_index,
+    XML_KEY,
+    (
+        'get_representative_configuration_index',
+        [
+            'modeling.parameters.separator[?"@name"==\'ionic\'] | [0]'
+            '.i[?"@name"==\'IBRION\'] | [0].__value',
+            '.calculation',
+        ],
+    ),
+)
+add_mapping_annotation(
+    model_system.SystemDefinition.representative_configuration_index,
+    OUTCAR_KEY,
+    (
+        'get_representative_configuration_index',
+        ['parameters.IBRION', '.calculation'],
+    ),
+)
+add_mapping_annotation(
+    model_system.SystemDefinition.periodic_boundary_conditions,
+    [XML_KEY, OUTCAR_KEY],
+    ('get_periodic_boundary_conditions', ['.@']),
+)
+
+
+# model_system.Configuration
+# The single system definition, stated for each parsed ionic step only.
+add_mapping_annotation(
+    model_system.Configuration.system_definition_index,
+    [XML_KEY, OUTCAR_KEY],
+    '.@ && `0`',
+)
+add_mapping_annotation(
+    model_system.Configuration.positions,
     XML_KEY,
     (
         'get_positions',
@@ -193,33 +255,33 @@ add_mapping_annotation(
     unit='angstrom',
 )
 add_mapping_annotation(
-    model_system.ModelSystem.positions,
+    model_system.Configuration.positions,
     OUTCAR_KEY,
     '.positions_forces',
     unit='angstrom',
     search='@ | [0]',
 )
 add_mapping_annotation(
-    model_system.ModelSystem.lattice_vectors,
+    model_system.Configuration.lattice_vectors,
     XML_KEY,
     '.structure.crystal.varray[?"@name"==\'basis\'] | [0].v',
     unit='angstrom',
 )
 add_mapping_annotation(
-    model_system.ModelSystem.lattice_vectors,
+    model_system.Configuration.lattice_vectors,
     OUTCAR_KEY,
     '.lattice_vectors',
     unit='angstrom',
     search='@ | [0]',
 )
-add_mapping_annotation(
-    model_system.ModelSystem.periodic_boundary_conditions,
-    [XML_KEY, OUTCAR_KEY],
-    ('get_periodic_boundary_conditions', []),
-)
 
 
 # outputs.Outputs
+add_mapping_annotation(
+    outputs.Outputs.model_system_ref_index,
+    [XML_KEY, OUTCAR_KEY],
+    '.model_system_ref_index',
+)
 add_mapping_annotation(outputs.Outputs.total_energies, XML_KEY, '.energy')
 add_mapping_annotation(outputs.Outputs.total_energies, OUTCAR_KEY, '.energies')
 add_mapping_annotation(

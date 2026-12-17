@@ -46,18 +46,24 @@ class TestLammpsMethylNaphthaleneArchive(LammpsMDIntegrationSuite):
     def test_archive_contains_trajectory_and_topology(self, archive):
         simulation = archive.data
 
-        assert len(simulation.model_system) == 4
-        assert simulation.model_system[0].positions.shape == (1134, 3)
-        assert simulation.model_system[0].bond_list.shape[1] == 2
-        assert simulation.model_system[0].particle_states[100].chemical_symbol == 'H'
+        assert len(simulation.model_system.configurations) == 4
+        assert simulation.model_system.configurations[0].positions.shape == (1134, 3)
+        assert simulation.model_system.system_definitions[0].bond_list.shape[1] == 2
+        assert (
+            simulation.model_system.system_definitions[0]
+            .particle_states[100]
+            .chemical_symbol
+            == 'H'
+        )
         self.assert_identity_populated_once(archive)
 
     def test_archive_has_valid_particle_indices(self, archive):
-        system = archive.data.model_system[0]
-        assert system.sub_systems
-        for group in system.sub_systems:
+        system = archive.data.model_system.configurations[0]
+        definition = system.system_definition
+        assert definition.sub_systems
+        for group in definition.sub_systems:
             assert np.all(group.particle_indices >= 0)
-            assert np.all(group.particle_indices < system.n_particles)
+            assert np.all(group.particle_indices < definition.n_particles)
 
 
 @pytest.mark.integration
@@ -81,16 +87,27 @@ class TestLammpsHexaneArchive(LammpsMDIntegrationSuite):
 
     def test_archive_contains_nvt_structure(self, archive):
         simulation = archive.data
-        assert len(simulation.model_system) == 201
+        assert len(simulation.model_system.configurations) == 201
         assert simulation.model_method
 
-        system = simulation.model_system[5]
+        system = simulation.model_system.configurations[5]
+        definition = system.system_definition
         assert system.lattice_vectors[1][1].to('nanometer').magnitude == approx(2.24235)
-        assert system.periodic_boundary_conditions == [True, True, True]
-        assert simulation.model_system[80].particle_states == []
-        assert simulation.model_system[0].particle_states[91].chemical_symbol == 'H'
-        assert simulation.model_system[0].particle_states[94].chemical_symbol == 'C'
-        assert simulation.model_system[0].bond_list[200, 0] == 194
+        assert definition.periodic_boundary_conditions == [True, True, True]
+        assert len(simulation.model_system.system_definitions) == 1
+        assert (
+            simulation.model_system.system_definitions[0]
+            .particle_states[91]
+            .chemical_symbol
+            == 'H'
+        )
+        assert (
+            simulation.model_system.system_definitions[0]
+            .particle_states[94]
+            .chemical_symbol
+            == 'C'
+        )
+        assert simulation.model_system.system_definitions[0].bond_list[200, 0] == 194
         self.assert_identity_populated_once(archive)
 
 
@@ -100,25 +117,26 @@ class TestLammpsPolymerMeltArchive(LammpsParserIntegrationSuite):
 
     def test_archive_contains_minimization_trajectory(self, archive):
         simulation = archive.data
-        assert len(simulation.model_system) == 159
+        assert len(simulation.model_system.configurations) == 159
         assert simulation.model_method
 
-        topology = simulation.model_system[0]
+        topology = simulation.model_system.configurations[0]
+        topology_definition = topology.system_definition
         assert topology.positions.shape == (7200, 3)
-        assert topology.n_particles == 7200
+        assert topology_definition.n_particles == 7200
         lattice_length = topology.lattice_vectors[0][0].to('nanometer').magnitude
         assert lattice_length == approx(4.80158)
-        assert topology.periodic_boundary_conditions == [True, True, True]
-        assert topology.bond_list.shape == (7100, 2)
-        assert topology.sub_systems
-        assert simulation.model_system[1].particle_states == []
-        assert simulation.model_system[0].positions[468][0].to(
+        assert topology_definition.periodic_boundary_conditions == [True, True, True]
+        assert topology_definition.bond_list.shape == (7100, 2)
+        assert topology_definition.sub_systems
+        assert len(simulation.model_system.system_definitions) == 1
+        assert simulation.model_system.configurations[0].positions[468][0].to(
             'angstrom'
         ).magnitude == approx(4.2341122)
         self.assert_identity_populated_once(archive)
 
     def test_polymer_occurrences_share_type_names(self, archive):
-        group = archive.data.model_system[0].sub_systems[0]
+        group = archive.data.model_system.system_definitions[0].sub_systems[0]
         molecules = group.sub_systems
 
         assert group.name == 'group_molecule_1'
@@ -152,14 +170,20 @@ class TestLammpsDcdArchive(LammpsMDIntegrationSuite):
 
     def test_reads_dcd_trajectory(self, archive):
         simulation = archive.data
-        assert len(simulation.model_system) == 201
+        assert len(simulation.model_system.configurations) == 201
 
-        topology = simulation.model_system[0]
+        topology = simulation.model_system.configurations[0]
+        topology_definition = topology.system_definition
         assert topology.positions.shape == (320, 3)
-        assert topology.n_particles == 320
-        assert len(topology.particle_states) == 320
-        assert simulation.model_system[56].particle_states == []
-        position = simulation.model_system[56].positions[7][0].to('meter').magnitude
+        assert topology_definition.n_particles == 320
+        assert len(topology_definition.particle_states) == 320
+        assert len(simulation.model_system.system_definitions) == 1
+        position = (
+            simulation.model_system.configurations[56]
+            .positions[7][0]
+            .to('meter')
+            .magnitude
+        )
         assert position == approx(-1.0751316e-10)
         self.assert_identity_populated_once(archive)
 
@@ -170,13 +194,19 @@ class TestLammpsMethaneXyzArchive(LammpsMDIntegrationSuite):
 
     def test_reads_xyz_trajectory(self, archive):
         simulation = archive.data
-        assert len(simulation.model_system) == 201
+        assert len(simulation.model_system.configurations) == 201
 
-        topology = simulation.model_system[0]
+        topology = simulation.model_system.configurations[0]
+        topology_definition = topology.system_definition
         assert topology.positions.shape == (320, 3)
-        assert topology.n_particles == 320
-        assert len(topology.particle_states) == 320
-        assert simulation.model_system[13].particle_states == []
-        position = simulation.model_system[13].positions[7][0].to('meter').magnitude
+        assert topology_definition.n_particles == 320
+        assert len(topology_definition.particle_states) == 320
+        assert len(simulation.model_system.system_definitions) == 1
+        position = (
+            simulation.model_system.configurations[13]
+            .positions[7][0]
+            .to('meter')
+            .magnitude
+        )
         assert position == approx(-8.00436e-10)
         self.assert_identity_populated_once(archive)

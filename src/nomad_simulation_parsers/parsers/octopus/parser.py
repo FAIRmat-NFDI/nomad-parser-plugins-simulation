@@ -15,6 +15,7 @@ from structlog.stdlib import BoundLogger
 from nomad_simulation_parsers.parsers.utils.archive import require_archive_inputs
 from nomad_simulation_parsers.parsers.utils.general import (
     calculate_band_gap_from_occupations,
+    resolve_model_system_links,
     write_parsed_blocks,
 )
 from nomad_simulation_parsers.parsers.utils.logging import as_structured_logger
@@ -413,6 +414,35 @@ class OctopusMainfileParser(TextParser):
             )
         return systems
 
+    def get_model_system(
+        self, minimization: list[dict[str, Any]] | None
+    ) -> dict[str, Any] | None:
+        """Return the model system: one system definition with the particles and the
+        periodic boundary conditions of the initial structure, and one configuration
+        per structure (see `get_systems`). The last configuration is representative:
+        the final step of a geometry optimization, otherwise the initial structure,
+        which is then the only one.
+
+        Returns:
+            The model system, or None when the initial structure is not available.
+        """
+        configurations = self.get_systems(minimization)
+        if not configurations:
+            return None
+        initial = configurations[0]
+        representative = len(configurations) - 1
+        return dict(
+            system_definitions=[
+                dict(
+                    labels=initial.get('labels'),
+                    pbc=initial.get('pbc'),
+                    representative_configuration_index=representative,
+                )
+            ],
+            configurations=configurations,
+            representative_configuration_index=representative,
+        )
+
     def get_outputs(self, sources: list[dict[str, Any]]) -> list[dict[str, Any]]:
         outputs = []
         # for source in [s for ss in sources for s in ss]:
@@ -437,6 +467,17 @@ class OctopusMetainfoParser(MetainfoParser):
 
 class OctopusEigenvalueParser(TextParser):
     unit = ureg.hartree
+    # set by the archive writer from `CalculationMode`
+    _ground_state: bool = False
+
+    def get_model_system_ref_index(self, results: dict[str, Any] | None) -> int | None:
+        """Return the index of the configuration the static results are computed at.
+
+        Returns:
+            0, the initial structure, for the results of a ground-state calculation;
+            None without results or for any other calculation mode.
+        """
+        return 0 if results and self._ground_state else None
 
     def get_eigenvalues(self, source: list[np.ndarray]) -> list[dict[str, Any]]:
         eigen_section = self.data.get('eigenvalues') if hasattr(self, 'data') else None
@@ -522,6 +563,9 @@ class OctopusArchiveWriter(ArchiveWriter):
         energy_unit = self.mainfile_parser._units_mapping.get(energy_unit_name)
         if energy_unit:
             self.info_parser.unit = energy_unit
+        self.info_parser._ground_state = self.mainfile_parser.info.get(
+            'CalculationMode'
+        ) in (1, 'gs')
         self.archive_parser.annotation_key = octopus.INFO_KEY
         self.info_parser.convert(self.archive_parser, update_mode='merge@-1')
 
@@ -532,6 +576,7 @@ class OctopusArchiveWriter(ArchiveWriter):
             self.eigenvalues_parser.unit = energy_unit
         self.archive_parser.annotation_key = octopus.EIGENVALUES_KEY
         self.eigenvalues_parser.convert(self.archive_parser, update_mode='merge@-1')
+        resolve_model_system_links(archive.data, self.logger)
 
         write_parsed_blocks(
             archive,
