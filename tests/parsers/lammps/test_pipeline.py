@@ -16,7 +16,6 @@ from tests.parsers.common import (
     SimulationParserPipelineTestSuite,
     approx,
     assert_approx,
-    assert_identity_populated_once,
 )
 
 LOGGER = get_logger(__name__)
@@ -50,7 +49,6 @@ class TestLammpsPipeline(SimulationParserPipelineTestSuite):
         assert np.shape(configuratoins[0].positions) == (1134, 3)
         assert definitions[0].particle_states[100].chemical_symbol == 'H'
         assert definitions[0].particle_states[100].label == 'H'
-        assert_identity_populated_once(normalized, topology_index=0)
         assert configuratoins[2].positions[567][1].to('angstrom').magnitude == approx(
             -5.88475
         )

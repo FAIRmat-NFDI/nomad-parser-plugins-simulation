@@ -212,8 +212,8 @@ class TestConstraintsArchive(CrystalParserSimulationIntegrationSuite):
     required_simulation_sections = ('model_system', 'outputs')
 
     @pytest.mark.integration
-    def test_topology_frame_is_complete(self, archive):
-        self._test_topology_frame_has_numbers(archive)
+    def test_system_definitions_are_complete(self, archive):
+        self._test_system_definitions_have_numbers(archive)
 
 
 class TestDisplacementArchive(CrystalParserSimulationIntegrationSuite):
@@ -226,8 +226,8 @@ class TestGhostsArchive(CrystalParserSimulationIntegrationSuite):
     required_simulation_sections = ('model_system', 'outputs')
 
     @pytest.mark.integration
-    def test_topology_frame_is_complete(self, archive):
-        self._test_topology_frame_has_numbers(archive)
+    def test_system_definitions_are_complete(self, archive):
+        self._test_system_definitions_have_numbers(archive)
 
 
 class TestNATArchive(CrystalParserIntegrationSuite):
@@ -239,8 +239,8 @@ class TestSubstitutionArchive(CrystalParserSimulationIntegrationSuite):
     archive_fixture = 'substitution_archive'
 
     @pytest.mark.integration
-    def test_topology_frame_is_complete(self, archive):
-        self._test_topology_frame_has_numbers(archive)
+    def test_system_definitions_are_complete(self, archive):
+        self._test_system_definitions_have_numbers(archive)
 
 
 class TestNanotubeGeometryOptimizationArchive(CrystalParserIntegrationSuite):
