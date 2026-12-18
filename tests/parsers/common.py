@@ -239,8 +239,8 @@ class WorkflowTestSuite(_SimulationParserSuite):
 class SimulationParserPipelineTestSuite(_SimulationParserSuite):
     """Common NOMAD normalization compatibility contract for a parser."""
 
-    composition_formula: str | None = None
-    chemical_formula: str | None = None
+    composition_formulas: list[str] | None = None
+    chemical_formulas: list[str] | None = None
 
     @pytest.fixture(scope='class')
     @classmethod
@@ -248,9 +248,6 @@ class SimulationParserPipelineTestSuite(_SimulationParserSuite):
         normalized = EntryArchive.m_from_dict(archive.m_to_dict())
         normalized.metadata = EntryMetadata(mainfile='mainfile.out')
         normalize_all(normalized, logger=get_logger(__name__))
-        normalize_all(
-            normalized, logger=get_logger(__name__)
-        )  # TODO FAIRmat-NFDI/nomad-simulations/issues/576
         return normalized
 
     @pytest.mark.pipeline
@@ -296,19 +293,15 @@ class SimulationParserPipelineTestSuite(_SimulationParserSuite):
 
     @pytest.mark.pipeline
     def test_composition_formula(self, normalized_archive):
-        if self.composition_formula is None:
+        if self.composition_formulas is None:
             pytest.skip('composition formula contract is not set for this case')
-        topology = normalized_archive.data.model_system.system_definitions[
-            self.DEFAULT_TOPOLOGY
-        ]
-        assert topology.composition_formula == self.composition_formula
+        for system_definition, expected_formula in zip(normalized_archive.data.model_system.system_definitions, self.composition_formulas, strict=True):
+            assert system_definition.composition_formula == expected_formula
 
     @pytest.mark.pipeline
     def test_chemical_formula(self, normalized_archive):
-        if self.chemical_formula is None:
+        if self.chemical_formulas is None:
             pytest.skip('chemical formula contract is not set for this case')
-        topology = normalized_archive.data.model_system.system_definitions[
-            self.DEFAULT_TOPOLOGY
-        ]
-        assert topology.chemical_formula is not None
-        assert topology.chemical_formula.hill == self.chemical_formula
+        for system_definition, expected_formula in zip(normalized_archive.data.model_system.system_definitions, self.chemical_formulas, strict=True):
+            assert system_definition.chemical_formula is not None
+            assert system_definition.chemical_formula.hill == expected_formula

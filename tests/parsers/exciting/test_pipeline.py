@@ -17,6 +17,8 @@ def normalized_archive(archive):
 class TestCMinimalPipeline(SimulationParserPipelineTestSuite):
     archive_fixture = 'c_minimal_archive'
     expected_program_name = 'exciting'
+    composition_formulas = ['C(2)']
+    chemical_formulas = ['C2']
 
     @pytest.mark.pipeline
     def test_xc_functional_normalization(self, normalized_archive):
@@ -50,12 +52,12 @@ class TestCMinimalPipeline(SimulationParserPipelineTestSuite):
 
     @pytest.mark.pipeline
     def test_model_system_normalization(self, normalized_archive):
+        # the formuls are checked by the base class
         model_system = normalized_archive.data.model_system
         assert model_system is not None
         assert len(model_system.system_definitions) == 1
         system = model_system.system_definitions[0]
         assert system.branch_depth == 0
-        assert system.composition_formula == 'C(2)'
         assert system.particle_states[0].atomic_number == 6
 
     @pytest.mark.pipeline
