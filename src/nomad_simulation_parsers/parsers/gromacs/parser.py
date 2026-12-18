@@ -57,12 +57,15 @@ class GromacsThermodynamicsParser(MappingParser):
     @staticmethod
     def get_sample_steps(source: dict[str, Any]) -> list[int | None]:
         """Return the source step of each sample, in the order of the time rows."""
-        steps = source.get('Step', [])
+        steps = source.get('Step')
+        n_rows = len(source.get('Time', []))
+        if steps is None:
+            return [None] * n_rows
         return [
             int(steps[index])
             if index < len(steps) and steps[index] is not None
             else None
-            for index in range(len(source.get('Time', [])))
+            for index in range(n_rows)
         ]
 
     def get_outputs(self, source: dict[str, Any] | None = None) -> list[dict[str, Any]]:
@@ -576,10 +579,10 @@ class GromacsEDRParser(GromacsThermodynamicsParser):
     edr_parser: GromacsEDRFileParser | None = None
 
     def to_dict(self, **kwargs) -> dict[str | int, Any]:
-        if self.data_object is not None:
-            for key in self.data_object.keys():
-                self.data_object.parse(key)
-        return self.data_object._results
+        if self.data_object is None:
+            return {}
+        self.data_object.parse()
+        return self.data_object._results or {}
 
     def from_dict(self, dct: dict[str, Any]):
         raise NotImplementedError
@@ -823,17 +826,42 @@ class GromacsMDAnalysisParser(MappingParser):
         return list(seen.values())
 
     def get_outputs(self, frames: list[dict[str, Any]] | None) -> list[dict[str, Any]]:
-        """Return the forces of the stored frames, one entry per thermodynamic step.
+        """Join thermodynamic samples to stored frames, in sample order.
 
-        The entries align by position with the outputs of the log and energy files,
-        which are one per thermodynamic step. A step without a stored frame gets an
-        empty entry.
+        A unique source step supplies both the configuration index and the forces
+        from that frame, if recorded. Keep a placeholder for every unmatched sample
+        so the TPR pass stays aligned with the log and EDR passes.
         """
-        forces = {frame['step']: frame['forces'] for frame in frames or []}
-        return [
-            dict(forces=forces[step]) if step in forces else {}
-            for step in self._thermodynamic_steps
-        ]
+        frames = frames or []
+        frame_counts = Counter(frame.get('step') for frame in frames)
+        sample_counts = Counter(self._thermodynamic_steps)
+        unique_frames = {
+            step: (index, frame)
+            for index, frame in enumerate(frames)
+            if (step := frame.get('step')) is not None and frame_counts[step] == 1
+        }
+        ambiguous = sorted(
+            step
+            for step, count in sample_counts.items()
+            if step is not None and (count > 1 or frame_counts[step] > 1)
+        )
+        if ambiguous:
+            self.logger.warning(
+                'Ambiguous GROMACS steps. Leaving outputs unlinked and without forces.',
+                steps=ambiguous,
+            )
+
+        outputs = []
+        for step in self._thermodynamic_steps:
+            if step is None or sample_counts[step] != 1 or step not in unique_frames:
+                outputs.append({})
+                continue
+            index, frame = unique_frames[step]
+            output: dict[str, Any] = {'model_system_ref_index': index}
+            if (forces := frame.get('forces')) is not None:
+                output['forces'] = forces
+            outputs.append(output)
+        return outputs
 
     def get_bond_list(
         self, interactions: list[dict[str, Any]] | None
@@ -1140,7 +1168,7 @@ class GromacsArchiveWriter(MDParser):
         self._simulation_parser.annotation_key = gromacs.EDR_KEY
         self._edr_parser.convert(self._simulation_parser)
 
-        # parse mdanalysis trajectory files (model_system data only)
+        # Map stored trajectory frames and their matches to thermodynamic outputs.
         # Use update_mode='replace' to avoid merging the old plain-key dicts that
         # LOG/EDR from_dict wrote into target.data back into the root. ForceField
         # contributions are handled by a dedicated pass below, not here.
@@ -1177,7 +1205,9 @@ class GromacsArchiveWriter(MDParser):
                     if from_log.m_is_set(quantity):
                         definition.m_set(quantity, from_log.m_get(quantity))
 
-        resolve_model_system_links(self.archive.data, self.logger)
+        resolve_model_system_links(
+            self.archive.data, self.logger, match_output_steps=False
+        )
 
     def write_to_archive(self):
         self._simulation_parser.logger = self.logger

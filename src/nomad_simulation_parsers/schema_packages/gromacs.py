@@ -232,6 +232,9 @@ add_mapping_annotation(
 # outputs.Outputs
 add_mapping_annotation(outputs.Outputs.total_energies, [LOG_KEY, EDR_KEY], '.energy')
 add_mapping_annotation(outputs.Outputs.total_forces, TPR_KEY, '.forces')
+add_mapping_annotation(
+    outputs.Outputs.model_system_ref_index, TPR_KEY, '.model_system_ref_index'
+)
 
 
 # properties.Temperature

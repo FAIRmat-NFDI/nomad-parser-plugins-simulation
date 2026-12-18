@@ -3,6 +3,8 @@ from unittest.mock import patch
 
 import numpy as np
 import pytest
+from nomad.datamodel import EntryArchive
+from nomad.units import ureg
 
 from nomad_simulation_parsers.parsers.gromacs.mdp_parser import (
     GromacsMdpParser as GromacsMdpFileParser,
@@ -20,7 +22,9 @@ from nomad_simulation_parsers.parsers.gromacs.parser import (
 from nomad_simulation_parsers.parsers.gromacs.xvg_parser import (
     GromacsXvgParser as GromacsXvgFileParser,
 )
+from nomad_simulation_parsers.parsers.utils.general import resolve_model_system_links
 from nomad_simulation_parsers.parsers.utils.mdparserutils import MDParser
+from nomad_simulation_parsers.schema_packages.gromacs import EDR_KEY, TPR_KEY
 from tests.parsers.common import assert_approx
 
 
@@ -118,6 +122,64 @@ class TestGromacsMDAnalysisMapping:
     @pytest.fixture
     def parser(self):
         return GromacsMDAnalysisParser()
+
+    def test_links_outputs_and_forces_only_for_unique_source_steps(self, parser):
+        steps = [80, 40, None, 120, 0, 16, 16]
+        energies = list(range(10, 17))
+        edr = GromacsEDRParser()
+        edr._data = {'Step': steps, 'Time': list(range(7)), 'Total Energy': energies}
+        target = GromacsMetainfoParser()
+        archive = EntryArchive(data=Simulation(program=Program(name='GROMACS')))
+        target.data_object = archive.data
+        target.annotation_key = EDR_KEY
+        edr.convert(target)
+
+        force_rows = [10, 20, 30, None, 50]
+        parser._data = {
+            'topologies': [{'n_particles': 2}],
+            'frames': [
+                {
+                    'step': step,
+                    'topology_index': 0,
+                    'positions': np.zeros((2, 3)) * ureg.angstrom,
+                    'forces': None
+                    if force is None
+                    else np.full((2, 3), force) * ureg.newton,
+                }
+                for step, force in zip([80, 80, 40, 0, 16], force_rows, strict=True)
+            ],
+        }
+        parser._thermodynamic_steps = edr.get_sample_steps(edr.data)
+        target.annotation_key = TPR_KEY
+        parser.convert(target, update_mode='replace')
+        resolve_model_system_links(
+            archive.data, parser.logger, match_output_steps=False
+        )
+
+        restored = EntryArchive.m_from_dict(archive.m_to_dict())
+        for data in (archive.data, restored.data):
+            outputs = data.outputs
+            frames = data.model_system.configurations
+            assert [output.step for output in outputs] == steps
+            energy_unit = ureg.kilojoule / ureg.avogadro_number
+            assert_approx(
+                [
+                    out.total_energies[0].value.to(energy_unit).magnitude
+                    for out in outputs
+                ],
+                energies,
+            )
+            for index in (0, 2, 3, 5, 6):
+                assert outputs[index].model_system_ref is None
+                assert not outputs[index].total_forces
+            assert outputs[1].model_system_ref.m_resolved() is frames[2]
+            assert_approx(
+                outputs[1].total_forces[0].value.to('newton').magnitude,
+                np.full((2, 3), 30),
+            )
+            assert outputs[4].model_system_ref.m_resolved() is frames[3]
+            assert not outputs[4].total_forces
+            assert all(out.model_system_ref_index is None for out in outputs)
 
     def test_maps_trajectory_frames_and_topology_once(self, parser):
         parser.data_object = StubTrajectory()
@@ -597,6 +659,17 @@ class TestGromacsEDRMapping:
         assert [
             output['time'].to('picosecond').magnitude for output in outputs
         ] == source['Time']
+        assert_approx(
+            [output['energy']['value'].magnitude for output in outputs],
+            source['Total Energy'],
+        )
+
+    def test_keeps_energies_when_reader_has_no_steps(self, parser):
+        source = {'Time': [0.0, 0.5], 'Total Energy': [-15.0, -26.0], 'Step': None}
+
+        outputs = parser.get_outputs(source)
+
+        assert [output['step'] for output in outputs] == [None, None]
         assert_approx(
             [output['energy']['value'].magnitude for output in outputs],
             source['Total Energy'],

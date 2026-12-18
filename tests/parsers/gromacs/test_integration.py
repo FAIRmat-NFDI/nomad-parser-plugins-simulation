@@ -368,12 +368,27 @@ class TestGromacsFeTestArchive(GromacsParserIntegrationSuite):
             -477.73454314849005,
         )
 
-        assert len(simulation.model_system) == 2
-        first_system, second_system = simulation.model_system
-        for system in simulation.model_system:
-            assert system.n_particles == 1516
-            assert list(system.periodic_boundary_conditions) == [True, True, True]
+        model_system = simulation.model_system
+        first_system, second_system = model_system.configurations
+        (definition,) = model_system.system_definitions
+        assert definition.n_particles == 1516
+        assert list(definition.periodic_boundary_conditions) == [True, True, True]
+        for system in model_system.configurations:
+            assert system.system_definition is definition
             assert system.lattice_vectors is not None
+        assert [output.step for output in outputs] == [0, 5, 10, 15, 20]
+        assert outputs[0].model_system_ref is first_system
+        assert outputs[4].model_system_ref is second_system
+        assert all(output.model_system_ref is None for output in outputs[1:4])
+        assert all(not output.total_forces for output in outputs[1:4])
+        assert_approx(
+            outputs[4]
+            .total_forces[0]
+            .value[5, 2]
+            .to(ENERGY_UNIT / ureg.nanometer)
+            .magnitude,
+            -22.0905818939209,
+        )
         assert first_system.positions.shape == (1516, 3)
         assert_approx(
             second_system.positions[800][1].to('nanometer').magnitude,
@@ -387,7 +402,7 @@ class TestGromacsFeTestArchive(GromacsParserIntegrationSuite):
             first_system.lattice_vectors[2][2].to('nanometer').magnitude,
             2.469330073751052,
         )
-        assert first_system.bond_list[200, 0] == 289
+        assert definition.bond_list[200, 0] == 289
         assert simulation.model_method[0].contributions
 
 

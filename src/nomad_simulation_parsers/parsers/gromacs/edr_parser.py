@@ -8,6 +8,7 @@ class GromacsEDRParser(FileParser):
     def fileedr(self) -> dict[str, np.ndarray] | None:
         if self._file_handler is None and self.mainfile is not None:
             try:
+                # The public pyedr helpers drop the frame-header step.
                 edr = EDRFile(self.mainfile)
                 names = ['Time', *(term.name for term in edr.nms)]
                 rows = []
