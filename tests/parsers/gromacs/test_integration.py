@@ -275,6 +275,19 @@ class TestGromacsPolymerMeltArchive(GromacsParserIntegrationSuite):
             676.0214199999999,
         )
         assert len(archive.data.outputs) == 11
+        assert [output.step for output in archive.data.outputs] == [
+            0,
+            1,
+            2,
+            3,
+            5,
+            7,
+            8,
+            9,
+            10,
+            11,
+            13,
+        ]
 
     @pytest.mark.skipif(
         Version(MDAnalysis.__version__) > Version('2.9'),

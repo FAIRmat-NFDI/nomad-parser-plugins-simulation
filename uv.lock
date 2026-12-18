@@ -1,5 +1,5 @@
 version = 1
-revision = 5
+revision = 3
 requires-python = ">=3.11"
 resolution-markers = [
     "python_full_version >= '3.15' and platform_python_implementation != 'PyPy' and sys_platform == 'win32'",
@@ -3739,8 +3739,8 @@ dependencies = [
     { name = "nomad-lab", extra = ["infrastructure"] },
     { name = "nomad-nmr-schema" },
     { name = "nomad-simulations" },
-    { name = "panedr" },
     { name = "phonopy" },
+    { name = "pyedr" },
     { name = "python-magic-bin", marker = "sys_platform == 'win32'" },
     { name = "pyyaml" },
 ]
@@ -3770,8 +3770,8 @@ requires-dist = [
     { name = "nomad-nmr-schema", specifier = ">=0.1.9" },
     { name = "nomad-simulations", git = "https://github.com/FAIRmat-NFDI/nomad-simulations.git?rev=develop" },
     { name = "nomad-simulations", extras = ["md"], marker = "extra == 'md'", git = "https://github.com/FAIRmat-NFDI/nomad-simulations.git?rev=develop" },
-    { name = "panedr", specifier = ">=0.2" },
     { name = "phonopy", specifier = ">=3,<4" },
+    { name = "pyedr", specifier = ">=0.8,<0.9" },
     { name = "pytest", marker = "extra == 'dev'" },
     { name = "python-magic-bin", marker = "sys_platform == 'win32'" },
     { name = "pyyaml", specifier = ">=6.0" },
@@ -3783,7 +3783,7 @@ provides-extras = ["md", "dev"]
 
 [[package]]
 name = "nomad-simulations"
-version = "0.10.1.dev17+g681d98b65"
+version = "0.11.0"
 source = { git = "https://github.com/FAIRmat-NFDI/nomad-simulations.git?rev=develop#681d98b6538b7f6e637ffe03b6acdfdfa884745e" }
 dependencies = [
     { name = "matid" },
@@ -4387,19 +4387,6 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/ff/38/c848754ec307eec5164c5fbfa74ab98e4f2801f5c24614cdfcf0a975d3f2/pandas-3.1.2-cp315-cp315t-musllinux_1_2_x86_64.whl", hash = "sha256:568c78d6f970e7f7cc95815b8439097f96c36a83e6ac010fa77a090598787b35", size = 12923174, upload-time = "2026-11-30T17:15:10.285Z" },
     { url = "https://files.pythonhosted.org/packages/6e/db/f9f0a97c099f07f7bc9a88deb188670f2d1bfb68ca8b4cd93fa90d2ccda6/pandas-3.1.2-cp315-cp315t-win_amd64.whl", hash = "sha256:18cf3e93b3a992800cffe3000628ca6fdf636aed577f7e972871b7a5750c918a", size = 11211869, upload-time = "2026-11-30T17:15:13.321Z" },
     { url = "https://files.pythonhosted.org/packages/53/d0/fb6a3def92ab15333b7755e1a5e637a9b9aa8683ed7a29b59fd14d490b38/pandas-3.1.2-cp315-cp315t-win_arm64.whl", hash = "sha256:677cb21de2defd3a4f14096e6a04280a8687bcef91a1b18338508178a78ca338", size = 10616613, upload-time = "2026-11-30T17:15:16.113Z" },
-]
-
-[[package]]
-name = "panedr"
-version = "0.8.0"
-source = { registry = "https://gitlab.mpcdf.mpg.de/api/v4/projects/2187/packages/pypi/simple" }
-dependencies = [
-    { name = "pandas" },
-    { name = "pyedr" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/8e/f9/af3e6f5627a9c92f5577eda9e670992e35806b31155b4b371ee44b249436/panedr-0.8.0.tar.gz", hash = "sha256:50ecac36810d12db77903048b4972a234b6e3b2c122ffa2a158eba0ff69effc4", size = 17004, upload-time = "2023-12-23T15:14:13.572Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/63/8d/9ecc9ccd64365c75be17ca7fe15234359c19f97220a29df68acc07e6c9dc/panedr-0.8.0-py3-none-any.whl", hash = "sha256:e988c60ae02d9212692eaa03554d0c8c5042fcff7173082f0afa685117797634", size = 16079, upload-time = "2023-12-23T15:14:11.723Z" },
 ]
 
 [[package]]

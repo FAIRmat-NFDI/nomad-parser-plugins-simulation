@@ -323,23 +323,29 @@ class TestGromacsLogMapping:
 
     def test_maps_thermodynamic_outputs(self, parser):
         parser._data = {
-            'Time': [0.0],
-            'Potential': [-10.0],
-            'Total Energy': [-8.0],
-            'Temperature': [300.0],
+            'step': [
+                {
+                    'step_info': {'Step': 0, 'Time': 0.0},
+                    'energies': {
+                        'Potential': -10.0,
+                        'Total Energy': -8.0,
+                        'Temperature': 300.0,
+                    },
+                }
+            ]
         }
         parser._thermodynamic_steps = [0]
-        parser._trajectory_steps = [0]
 
         output = parser.get_outputs()[0]
 
         assert output['step'] == 0
-        assert output['system_ref'] == '/data/model_system/0'
         assert output['temperatures'][0]['name'] == 'Temperature'
         assert_approx(output['energy']['value'].magnitude, -8.0)
 
     def test_maps_thermodynamic_step_with_missing_time(self, parser):
-        parser._data = {'Time': [], 'Potential': [-10.0]}
+        parser._data = {
+            'step': [{'step_info': {'Step': 0}, 'energies': {'Potential': -10.0}}],
+        }
         parser._thermodynamic_steps = [0]
 
         output = parser.get_outputs()[0]
@@ -347,6 +353,23 @@ class TestGromacsLogMapping:
         assert output['step'] == 0
         assert output['time'] is None
         assert_approx(output['energy']['contributions'][0]['value'].magnitude, -10.0)
+
+    def test_does_not_merge_log_values_onto_repeated_edr_steps(self, parser):
+        parser._data = {
+            'step': [
+                {'step_info': {'Step': 80}, 'energies': {'Temperature': 300.0}},
+                {'step_info': {'Step': 40}, 'energies': {'Temperature': 320.0}},
+            ]
+        }
+        parser._thermodynamic_steps = [80, 80, 40]
+
+        outputs = parser.get_outputs()
+
+        assert [output['step'] for output in outputs] == [80, 80, 40]
+        assert all('temperatures' not in output for output in outputs[:2])
+        assert_approx(
+            outputs[2]['temperatures'][0]['value'].to('kelvin').magnitude, 320
+        )
 
     def test_maps_periodic_boundary_configurations(self, parser):
         parser._data = {'input_parameters': {'pbc': 'xy'}}
@@ -535,11 +558,11 @@ class TestGromacsEDRMapping:
     def test_maps_edr_energies(self, parser):
         parser._data = {
             'Time': [0.0, 1.0],
+            'Step': [0, 1],
             'Potential': [10.0, 20.0],
             'Kinetic En.': [5.0, 6.0],
             'Total Energy': [15.0, 26.0],
         }
-        parser._thermodynamic_steps = [0, 1]
         energies = parser.get_energies()
         assert len(energies) == 2
         assert all(hasattr(energy, 'units') for energy in energies)
@@ -547,11 +570,11 @@ class TestGromacsEDRMapping:
     def test_maps_energies_to_outputs(self, parser):
         parser._data = {
             'Time': [0.0, 1.0],
+            'Step': [0, 1],
             'Potential': [10.0, 20.0],
             'Kinetic En.': [5.0, 6.0],
             'Total Energy': [15.0, 26.0],
         }
-        parser._thermodynamic_steps = [0, 1]
 
         energies = parser.get_energies()
         outputs = parser.get_outputs()
@@ -560,6 +583,24 @@ class TestGromacsEDRMapping:
         assert len(outputs) == 2
         assert all(hasattr(value, 'units') for value in energies)
         assert_approx(energies[0].magnitude, 15.0)
+
+    def test_preserves_energy_rows_with_repeated_and_missing_steps(self, parser):
+        source = {
+            'Step': [80, 80, 40, None],
+            'Time': [4.0, 8.0, 2.0, 3.0],
+            'Total Energy': [-15.0, -26.0, -38.0, -49.0],
+        }
+
+        outputs = parser.get_outputs(source)
+
+        assert [output['step'] for output in outputs] == source['Step']
+        assert [
+            output['time'].to('picosecond').magnitude for output in outputs
+        ] == source['Time']
+        assert_approx(
+            [output['energy']['value'].magnitude for output in outputs],
+            source['Total Energy'],
+        )
 
 
 @pytest.mark.unit

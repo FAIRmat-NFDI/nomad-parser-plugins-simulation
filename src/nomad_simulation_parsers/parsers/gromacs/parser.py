@@ -1,4 +1,5 @@
 import os
+from collections import Counter
 from typing import Any
 
 import numpy as np
@@ -38,12 +39,6 @@ class GromacsMetainfoParser(MetainfoParser):
 
 
 class GromacsThermodynamicsParser(MappingParser):
-    _thermodynamic_steps: list[int]
-
-    def __init__(self, **kwargs: Any) -> None:
-        self._thermodynamic_steps: list[int] = []
-        super().__init__(**kwargs)
-
     _base_calc_unit_map = {
         'Temperature': ureg.kelvin,
         'Volume': ureg.nm**3,
@@ -59,6 +54,17 @@ class GromacsThermodynamicsParser(MappingParser):
         'pV': 'pressure_volume_work',
     }
 
+    @staticmethod
+    def get_sample_steps(source: dict[str, Any]) -> list[int | None]:
+        """Return the source step of each sample, in the order of the time rows."""
+        steps = source.get('Step', [])
+        return [
+            int(steps[index])
+            if index < len(steps) and steps[index] is not None
+            else None
+            for index in range(len(source.get('Time', [])))
+        ]
+
     def get_outputs(self, source: dict[str, Any] | None = None) -> list[dict[str, Any]]:
         def value_at(values: Any, index: int) -> Any:
             try:
@@ -66,11 +72,11 @@ class GromacsThermodynamicsParser(MappingParser):
             except (IndexError, KeyError, TypeError):
                 return None
 
-        if not source:
+        if source is None:
             source = self.data
         times = source.get('Time', [])
         outputs: list[dict[str, Any]] = []
-        for n, step in enumerate(self._thermodynamic_steps):
+        for n, step in enumerate(self.get_sample_steps(source)):
             time = value_at(times, n)
             data: dict[str, Any] = dict(
                 step=step,
@@ -109,13 +115,14 @@ class GromacsThermodynamicsParser(MappingParser):
                         break
             if energy is not None:
                 energies.append(energy)
-        if len(energies) != len(self._thermodynamic_steps):
+        if len(energies) != len(outputs):
             return None
         return energies
 
 
 class GromacsLogParser(TextParser, GromacsThermodynamicsParser):
     def __init__(self, **kwargs: Any) -> None:
+        self._thermodynamic_steps: list[int | None] = []
         self._FREE_ENERGY_CALC_TYPE_MAP = {
             'yes': 'alchemical',
             'slow-growth': 'alchemical',
@@ -188,23 +195,34 @@ class GromacsLogParser(TextParser, GromacsThermodynamicsParser):
         if source is not None:
             return super().get_outputs(source)
 
-        data: dict[str, list[float | None]] = {}
         steps = self.data.get('step', [])
         n_steps = len(self._thermodynamic_steps)
-        for n, step in enumerate(steps):
-            energies = step.get('energies')
-            info = step.get('step_info')
-            if energies is None or info is None:
+        data: dict[str, list[float | None]] = {
+            'Step': self._thermodynamic_steps,
+            'Time': [None] * n_steps,
+        }
+        counts = Counter(self._thermodynamic_steps)
+        row_indices = {
+            step: index
+            for index, step in enumerate(self._thermodynamic_steps)
+            if step is not None and counts[step] == 1
+        }
+        log_samples = [
+            (int(info['Step']), info.get('Time'), energy)
+            for step in steps
+            if (info := step.get('step_info'))
+            and info.get('Step') is not None
+            and (energy := step.get('energies'))
+        ]
+        log_counts = Counter(step for step, _, _ in log_samples)
+        for step, time, energies in log_samples:
+            if step not in row_indices or log_counts[step] != 1:
                 continue
-            step_n = int(info.get('Step'))
-            if step_n not in self._thermodynamic_steps:
-                continue
-            index = self._thermodynamic_steps.index(step_n)
+            index = row_indices[step]
             for key in energies.keys():
                 data.setdefault(key, [None] * n_steps)
                 data[key][index] = energies.get(key)
-            data.setdefault('Time', [None] * n_steps)
-            data['Time'][index] = info.get('Time', 1)
+            data['Time'][index] = time
         outputs = super().get_outputs(data)
         return outputs
 
@@ -567,7 +585,7 @@ class GromacsEDRParser(GromacsThermodynamicsParser):
         raise NotImplementedError
 
     def load_file(self) -> Any:
-        if self.edr_parser is not None and self.filepath:
+        if self.edr_parser is not None:
             self.edr_parser.mainfile = self.filepath
         return self.edr_parser
 
@@ -649,14 +667,14 @@ class GromacsMDAnalysisParser(MappingParser):
     aux_files: list[str]
     mdanalysis_parser: GromacsMDAnalysisFileParser | None
     _frame_indices: list[int]
-    _thermodynamic_steps: list[int]
+    _thermodynamic_steps: list[int | None]
     _representative_is_last: bool
 
     def __init__(self, **kwargs: Any) -> None:
         self.aux_files: list[str] = []
         self.mdanalysis_parser = None
         self._frame_indices: list[int] = []
-        self._thermodynamic_steps: list[int] = []
+        self._thermodynamic_steps: list[int | None] = []
         self._representative_is_last: bool = False
         self._particle_state_payloads: list[dict[str, Any]] | None = None
         super().__init__(**kwargs)
@@ -1210,17 +1228,10 @@ class GromacsArchiveWriter(MDParser):
         traj_steps = [n * traj_sampling_rate for n in range(n_frames)]
         self.trajectory_steps = traj_steps
 
-        # determine sampled thermodynamic steps
-        calculation_times = self._edr_parser.data.get('Time', [])
-        time_step = self.input_parameters.get('dt')
-        if time_step is None and len(calculation_times) > 1:
-            time_step = calculation_times[1] - calculation_times[0]
-        self.thermodynamics_steps = [
-            int(time / time_step if time_step else 1) for time in calculation_times
-        ]
+        thermodynamic_steps = self._edr_parser.get_sample_steps(self._edr_parser.data)
 
         # pass sampled steps to parsers
-        self._log_parser._thermodynamic_steps = self.thermodynamics_steps
+        self._log_parser._thermodynamic_steps = thermodynamic_steps
         self._mdanalysis_parser._frame_indices = [
             n for n in range(n_frames) if n % self.archive_sampling_rate == 0
         ]
@@ -1228,8 +1239,7 @@ class GromacsArchiveWriter(MDParser):
             self.input_parameters.get('integrator', 'md').lower()
             in self._GEOMETRY_OPTIMIZATION_INTEGRATORS
         )
-        self._mdanalysis_parser._thermodynamic_steps = self.thermodynamics_steps
-        self._edr_parser._thermodynamic_steps = self.thermodynamics_steps
+        self._mdanalysis_parser._thermodynamic_steps = thermodynamic_steps
 
         self._parse_data_section()
 
