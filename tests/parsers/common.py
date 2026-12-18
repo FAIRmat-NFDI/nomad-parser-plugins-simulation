@@ -295,13 +295,21 @@ class SimulationParserPipelineTestSuite(_SimulationParserSuite):
     def test_composition_formula(self, normalized_archive):
         if self.composition_formulas is None:
             pytest.skip('composition formula contract is not set for this case')
-        for system_definition, expected_formula in zip(normalized_archive.data.model_system.system_definitions, self.composition_formulas, strict=True):
+        for system_definition, expected_formula in zip(
+            normalized_archive.data.model_system.system_definitions,
+            self.composition_formulas,
+            strict=True,
+        ):
             assert system_definition.composition_formula == expected_formula
 
     @pytest.mark.pipeline
     def test_chemical_formula(self, normalized_archive):
         if self.chemical_formulas is None:
             pytest.skip('chemical formula contract is not set for this case')
-        for system_definition, expected_formula in zip(normalized_archive.data.model_system.system_definitions, self.chemical_formulas, strict=True):
+        for system_definition, expected_formula in zip(
+            normalized_archive.data.model_system.system_definitions,
+            self.chemical_formulas,
+            strict=True,
+        ):
             assert system_definition.chemical_formula is not None
             assert system_definition.chemical_formula.hill == expected_formula

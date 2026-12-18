@@ -54,9 +54,9 @@ class TestLammpsPipeline(SimulationParserPipelineTestSuite):
         assert configuratoins[2].positions[567][1].to('angstrom').magnitude == approx(
             -5.88475
         )
-        assert configuratoins[3].lattice_vectors[2][2].to('angstrom').magnitude == approx(
-            21.468
-        )
+        assert configuratoins[3].lattice_vectors[2][2].to(
+            'angstrom'
+        ).magnitude == approx(21.468)
         assert definitions[0].periodic_boundary_conditions == [True, True, True]
         assert_approx(definitions[0].bond_list[200], np.array([189, 192]))
         assert definitions[0].dimensionality == 3
