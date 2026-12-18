@@ -432,17 +432,9 @@ class TestHfV2Archive(LobsterParserIntegrationSuite):
     archive_fixture = 'hfv2_archive'
 
     @pytest.mark.integration
-    def test_representative_system_is_complete(self, archive):
-        pytest.skip('HfV2 fixture contains only backup atomic identities')
-
-    @pytest.mark.integration
-    def test_particle_numbers_match(self, archive):
-        pytest.skip('HfV2 fixture contains only backup atomic identities')
-
-    @pytest.mark.integration
-    def test_topology_frame_is_complete(self, archive):
+    def test_system_definitions_are_complete(self, archive):
         """Here, topology frame contain atomic numbers and not labels."""
-        self._test_topology_frame_has_numbers(archive)
+        self._test_system_definitions_have_numbers(archive)
 
     @pytest.mark.integration
     def test_archive_contract(self, archive):  # noqa: PLR0915

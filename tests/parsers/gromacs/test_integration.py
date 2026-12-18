@@ -42,7 +42,6 @@ class TestGromacsWaterArchive(GromacsParserIntegrationSuite):
         assert simulation.program.name == 'GROMACS'
         assert simulation.model_system
         assert simulation.outputs
-        self.assert_identity_populated_once(archive)
 
         system = simulation.model_system.configurations[0]
         definition = system.system_definition

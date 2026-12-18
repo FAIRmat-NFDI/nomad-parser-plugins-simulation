@@ -6,23 +6,12 @@ from tests.parsers.common import SimulationParserTestSuite
 class PhonopyParserIntegrationSuite(SimulationParserTestSuite):
     expected_program_name = 'Phonopy'
     required_simulation_sections = ('model_system',)
+    n_system_definitions = 2  # the unit cell and the supercell
 
 
 @pytest.mark.large_fixture
 class TestVaspPhonopyArchive(PhonopyParserIntegrationSuite):
     archive_fixture = 'vasp_phonopy_archive'
-
-    @pytest.mark.integration
-    def test_identity_populated_once(self, archive):
-        # The unit cell and the supercell are distinct structures, each with its
-        # own system definition carrying particle identities.
-        definitions = archive.data.model_system.system_definitions
-        assert len(definitions) == 2
-        assert all(definition.particle_states for definition in definitions)
-
-    @pytest.mark.integration
-    def test_particle_numbers_match(self, archive):
-        pytest.skip('The unit cell and supercell have different numbers of particles.')
 
     @pytest.mark.integration
     def test_archive_contract(self, archive):
@@ -39,14 +28,6 @@ class TestVaspPhonopyArchive(PhonopyParserIntegrationSuite):
 
 class TestNoncanonicalHexagonalArchive(PhonopyParserIntegrationSuite):
     archive_fixture = 'cp2k_phonopy_archive'
-
-    @pytest.mark.integration
-    def test_identity_populated_once(self, archive):
-        # The unit cell and the supercell are distinct structures, each with its
-        # own system definition carrying particle identities.
-        definitions = archive.data.model_system.system_definitions
-        assert len(definitions) == 2
-        assert all(definition.particle_states for definition in definitions)
 
     @pytest.mark.integration
     def test_archive_contract(self, archive):

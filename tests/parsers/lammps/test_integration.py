@@ -55,7 +55,6 @@ class TestLammpsMethylNaphthaleneArchive(LammpsMDIntegrationSuite):
             .chemical_symbol
             == 'H'
         )
-        self.assert_identity_populated_once(archive)
 
     def test_archive_has_valid_particle_indices(self, archive):
         system = archive.data.model_system.configurations[0]
@@ -108,7 +107,6 @@ class TestLammpsHexaneArchive(LammpsMDIntegrationSuite):
             == 'C'
         )
         assert simulation.model_system.system_definitions[0].bond_list[200, 0] == 194
-        self.assert_identity_populated_once(archive)
 
 
 @pytest.mark.large_fixture
@@ -133,7 +131,6 @@ class TestLammpsPolymerMeltArchive(LammpsParserIntegrationSuite):
         assert simulation.model_system.configurations[0].positions[468][0].to(
             'angstrom'
         ).magnitude == approx(4.2341122)
-        self.assert_identity_populated_once(archive)
 
     def test_polymer_occurrences_share_type_names(self, archive):
         group = archive.data.model_system.system_definitions[0].sub_systems[0]
@@ -185,7 +182,6 @@ class TestLammpsDcdArchive(LammpsMDIntegrationSuite):
             .magnitude
         )
         assert position == approx(-1.0751316e-10)
-        self.assert_identity_populated_once(archive)
 
 
 @pytest.mark.integration
@@ -209,4 +205,3 @@ class TestLammpsMethaneXyzArchive(LammpsMDIntegrationSuite):
             .magnitude
         )
         assert position == approx(-8.00436e-10)
-        self.assert_identity_populated_once(archive)

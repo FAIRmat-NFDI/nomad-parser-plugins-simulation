@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 from nomad_simulations.schema_packages.general import Simulation
-from nomad_simulations.schema_packages.model_system import ModelSystem
+from nomad_simulations.schema_packages.model_system import ModelSystem, SystemDefinition
 
 from nomad_simulation_parsers.parsers.gromacs.mdanalysis_parser import (
     GromacsMDAnalysisParser,
@@ -172,9 +172,11 @@ def test_gromacs_and_lammps_build_the_same_named_hierarchy(monkeypatch):
         'get',
         lambda key, default=None: arrays if key == 'atoms_info' else default,
     )
-    simulation = Simulation(model_system=[ModelSystem()])
+    simulation = Simulation(
+        model_system=[ModelSystem(system_definitions=[SystemDefinition()])]
+    )
     writer._parse_molecular_hierarchy(simulation)
-    lammps = simulation.model_system[0].sub_systems[0]
+    lammps = simulation.model_system.system_definitions[0].sub_systems[0]
 
     def compare(gromacs_node, lammps_node):
         assert gromacs_node['name'] == lammps_node.name
@@ -205,11 +207,13 @@ def test_lammps_fallback_names_identify_roles_and_types(monkeypatch, typed_bonds
         '_typed_bonds_by_particle',
         lambda universe, types: bonds if typed_bonds else None,
     )
-    simulation = Simulation(model_system=[ModelSystem()])
+    simulation = Simulation(
+        model_system=[ModelSystem(system_definitions=[SystemDefinition()])]
+    )
 
     writer._parse_molecular_hierarchy(simulation)
 
-    group = simulation.model_system[0].sub_systems[0]
+    group = simulation.model_system.system_definitions[0].sub_systems[0]
     assert group.name == 'group_molecule_1'
     assert [molecule.name for molecule in group.sub_systems] == [
         'molecule_1',
@@ -248,11 +252,13 @@ def test_lammps_preserves_supplied_molecule_and_residue_type_names(monkeypatch):
     monkeypatch.setattr(
         writer, '_typed_bonds_by_particle', lambda universe, types: None
     )
-    simulation = Simulation(model_system=[ModelSystem()])
+    simulation = Simulation(
+        model_system=[ModelSystem(system_definitions=[SystemDefinition()])]
+    )
 
     writer._parse_molecular_hierarchy(simulation)
 
-    group = simulation.model_system[0].sub_systems[0]
+    group = simulation.model_system.system_definitions[0].sub_systems[0]
     assert group.name == 'group_PEO_chain'
     for molecule in group.sub_systems:
         assert molecule.name == 'PEO_chain'
