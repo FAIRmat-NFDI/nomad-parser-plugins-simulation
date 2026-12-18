@@ -36,7 +36,7 @@ class TestLammpsPipeline(SimulationParserPipelineTestSuite):
     def test_methyl_naphthalene_normalized_values(self, methyl_naphthalene_archive):
         normalized = normalize_archive(methyl_naphthalene_archive)
         definitions = normalized.data.model_system.system_definitions
-        configuratoins = normalized.data.model_system.configurations
+        configurations = normalized.data.model_system.configurations
         assert normalized.workflow2.m_def.name == 'MolecularDynamics'
         assert normalized.workflow2.method.thermodynamic_ensemble == 'NPT'
         assert (
@@ -45,14 +45,14 @@ class TestLammpsPipeline(SimulationParserPipelineTestSuite):
         )
         assert len(definitions) == 1
         assert definitions[0].n_particles == 1134
-        assert len(configuratoins) == 4
-        assert np.shape(configuratoins[0].positions) == (1134, 3)
+        assert len(configurations) == 4
+        assert np.shape(configurations[0].positions) == (1134, 3)
         assert definitions[0].particle_states[100].chemical_symbol == 'H'
         assert definitions[0].particle_states[100].label == 'H'
-        assert configuratoins[2].positions[567][1].to('angstrom').magnitude == approx(
+        assert configurations[2].positions[567][1].to('angstrom').magnitude == approx(
             -5.88475
         )
-        assert configuratoins[3].lattice_vectors[2][2].to(
+        assert configurations[3].lattice_vectors[2][2].to(
             'angstrom'
         ).magnitude == approx(21.468)
         assert definitions[0].periodic_boundary_conditions == [True, True, True]

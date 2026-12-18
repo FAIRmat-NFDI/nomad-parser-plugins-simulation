@@ -30,23 +30,29 @@ class TestH5MDArchive(H5MDParserIntegrationSuite):
         assert simulation.x_h5md_creator.name == 'h5py'
         assert simulation.x_h5md_creator.version == '3.6.0'
 
-        systems = simulation.model_system
-        assert len(systems) == 5
-        assert systems[0].n_particles == 728
-        assert systems[0].positions.shape == (728, 3)
-        assert systems[0].velocities.shape == (728, 3)
-        assert systems[2].positions[80][1].to('angstrom').magnitude == approx(28.748762)
-        assert systems[2].velocities[50][2].to('angstrom/ps').magnitude == approx(400.0)
-        assert systems[3].lattice_vectors[2][2].to('angstrom').magnitude == approx(
-            68.22318
+        definitions = simulation.model_system.system_definitions
+        configurations = simulation.model_system.configurations
+        assert len(definitions) == 1
+        assert definitions[0].n_particles == 728
+        assert len(configurations) == 5
+        assert configurations[0].positions.shape == (728, 3)
+        assert configurations[0].velocities.shape == (728, 3)
+        assert configurations[2].positions[80][1].to('angstrom').magnitude == approx(
+            28.748762
         )
-        assert list(systems[3].periodic_boundary_conditions) == [True] * 3
-        assert systems[0].bond_list[200][0] == 198
-        assert systems[0].dimensionality == 3
-        assert systems[0].is_molecule() is False
+        assert configurations[2].velocities[50][2].to(
+            'angstrom/ps'
+        ).magnitude == approx(400.0)
+        assert configurations[3].lattice_vectors[2][2].to(
+            'angstrom'
+        ).magnitude == approx(68.22318)
+        assert definitions[0].periodic_boundary_conditions == [True] * 3
+        assert definitions[0].bond_list[200][0] == 198
+        assert definitions[0].dimensionality == 3
+        assert definitions[0].is_molecule() is False
 
-        assert len(systems[0].sub_systems) == 4
-        atoms_group = systems[0].sub_systems[0]
+        assert len(definitions[0].sub_systems) == 4
+        atoms_group = definitions[0].sub_systems[0]
         assert atoms_group.particle_states == []
         assert atoms_group.name == 'group_1ZNF'
         assert atoms_group.branch_label == 'molecule_group'
