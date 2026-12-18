@@ -663,8 +663,7 @@ class GromacsMDAnalysisParser(MappingParser):
 
     def to_dict(self, **kwargs) -> dict[str | int, Any]:
         """Return the parsed data together with what the reader provides on demand:
-        the topologies (`topologies`) and the stored trajectory frames (`frames`),
-        read once for `_frame_indices`.
+        the topologies (`topologies`) and the stored trajectory frames (`frames`).
 
         A topology holds the particle count, the per-particle data (`atoms_info`),
         the interactions and the molecular hierarchy (`sub_systems`). A GROMACS run
@@ -682,14 +681,57 @@ class GromacsMDAnalysisParser(MappingParser):
             'interactions': self.data_object.get_interactions(),
             'sub_systems': self.get_sub_systems(),
         }
+        return {**results, 'topologies': [topology], 'frames': self._read_frames()}
+
+    def _read_frames(self) -> list[dict[str, Any]]:
+        """Read the selected frames, retaining the latest optimization geometry."""
+        indices = self._frame_indices
+        trajectory_file = self.aux_files[0] if self.aux_files else None
+        final_geometry = None
+        final_geometry_index = None
+        if self._representative_is_last and indices:
+            last_index = indices[-1]
+            for n in range(last_index, -1, -1):
+                frame = self.data_object.get_frame_data(n)
+                if frame['positions'] is not None:
+                    final_geometry, final_geometry_index = frame, n
+                    break
+            if final_geometry_index != last_index:
+                self.logger.warning(
+                    'Could not read positions at the end of the GROMACS '
+                    'optimization trajectory.',
+                    trajectory_file=trajectory_file,
+                    last_frame_index=last_index,
+                    representative_frame_index=final_geometry_index,
+                    representative_step=(
+                        final_geometry['step'] if final_geometry is not None else None
+                    ),
+                )
+            if final_geometry_index is None:
+                return []
+            # Use the slot reserved for the last frame, even if the replacement
+            # was not one of the originally selected frames.
+            indices = [n for n in indices if n < final_geometry_index]
+            indices.append(final_geometry_index)
+
         frames = []
-        for n in self._frame_indices:
-            # get_frame_data performs a single trajectory seek for all per-frame data.
-            frame = self.data_object.get_frame_data(n)
+        for n in indices:
+            frame = (
+                final_geometry
+                if final_geometry is not None and n == final_geometry_index
+                else self.data_object.get_frame_data(n)
+            )
+            if all(value is None for value in frame.values()):
+                self.logger.warning(
+                    'Skipping unreadable GROMACS trajectory frame.',
+                    trajectory_file=trajectory_file,
+                    frame_index=n,
+                )
+                continue
             frame['forces'] = self.data_object.get_forces(n)
             frame['topology_index'] = 0
             frames.append(frame)
-        return {**results, 'topologies': [topology], 'frames': frames}
+        return frames
 
     def from_dict(self, dct: dict[str, Any]):
         raise NotImplementedError
@@ -842,11 +884,13 @@ class GromacsMDAnalysisParser(MappingParser):
     def get_representative_configuration_index(
         self, frames: list[dict[str, Any]] | None
     ) -> int | None:
-        """Return the index of the representative configuration among the frames:
-        the first for a molecular-dynamics run, the last for a geometry optimization.
+        """Return the index of the representative configuration among the frames.
+
+        For molecular dynamics, use the first stored frame. For an optimization,
+        use the latest frame whose positions could be read.
 
         Returns:
-            The index, or None when there are no frames.
+            The index, or None when there is no usable representative.
         """
         if not frames:
             return None
@@ -864,8 +908,7 @@ class GromacsMDAnalysisParser(MappingParser):
 
         Returns:
             The topologies, each with `representative_configuration_index` added
-            when at least one frame was read with it; an empty list without
-            topologies.
+            when a representative was read; an empty list without topologies.
         """
         definitions = []
         for index, topology in enumerate(topologies or []):
@@ -1161,6 +1204,58 @@ class GromacsArchiveWriter(MDParser):
 
         resolve_model_system_links(self.archive.data, self.logger)
 
+    def _sample_frame_indices(
+        self, n_frames: int, particles_per_frame: int, keep_final: bool
+    ) -> tuple[list[int], int]:
+        """Return the zero-based frame indices to read and the sampling interval.
+
+        The limit counts particle positions across all stored frames: ten frames
+        with 1,000 particles each count as 10,000 positions. If even one frame
+        exceeds the limit, select one frame instead of none.
+
+        An interval of 3 selects every third frame (0, 3, 6, ...).
+        If `keep_final` is true, include the last frame even if it would be skipped.
+        """
+        max_frames_to_store = max(
+            1,
+            self.cum_max_atoms // particles_per_frame
+            if particles_per_frame
+            else n_frames,
+        )
+        stride = max(1, -(-n_frames // max_frames_to_store))
+        indices = list(range(0, n_frames, stride))
+        if keep_final and indices and indices[-1] != n_frames - 1:
+            if len(indices) == max_frames_to_store:
+                indices[-1] = n_frames - 1
+            else:
+                indices.append(n_frames - 1)
+        return indices, stride
+
+    def _log_frame_sampling(self, n_frames: int, stride: int) -> None:
+        reader = self._mdanalysis_parser
+        if len(reader._frame_indices) == n_frames:
+            return
+        model_system = self.archive.data.model_system
+        configurations = model_system.configurations if model_system is not None else []
+        details = {}
+        if reader._representative_is_last:
+            details['last_source_frame_index'] = reader._frame_indices[-1]
+            representative = (
+                model_system.representative_configuration
+                if model_system is not None
+                else None
+            )
+            if representative is not None and representative.step is not None:
+                details['representative_step'] = representative.step
+        self.logger.info(
+            'Sampled GROMACS trajectory frames.',
+            source_frames=n_frames,
+            retained_frames=len(configurations),
+            particle_budget=self.cum_max_atoms,
+            stride=stride,
+            **details,
+        )
+
     def write_to_archive(self):
         self._simulation_parser.logger = self.logger
         self._log_parser.logger = self.logger
@@ -1202,13 +1297,16 @@ class GromacsArchiveWriter(MDParser):
         }
         self._xvg_parser.input_parameters = self.input_parameters
 
-        # determine sampled trajectory steps
-        n_frames = self._mdanalysis_parser.data_object.get('n_frames', 0)
-        traj_sampling_rate = self.input_parameters.get('nstxout', 1)
-        n_particles_per_frame = self._mdanalysis_parser.data_object.get_n_atoms(0)
-        self.n_particles = [n_particles_per_frame] * n_frames
-        traj_steps = [n * traj_sampling_rate for n in range(n_frames)]
-        self.trajectory_steps = traj_steps
+        trajectory = self._mdanalysis_parser.data_object
+        n_frames = trajectory.get('n_frames', 0)
+        n_particles = trajectory.get('n_particles', 0)
+        keep_final = (
+            self.input_parameters.get('integrator', 'md').lower()
+            in self._GEOMETRY_OPTIMIZATION_INTEGRATORS
+        )
+        frame_indices, stride = self._sample_frame_indices(
+            n_frames, n_particles, keep_final
+        )
 
         # determine sampled thermodynamic steps
         calculation_times = self._edr_parser.data.get('Time', [])
@@ -1221,17 +1319,13 @@ class GromacsArchiveWriter(MDParser):
 
         # pass sampled steps to parsers
         self._log_parser._thermodynamic_steps = self.thermodynamics_steps
-        self._mdanalysis_parser._frame_indices = [
-            n for n in range(n_frames) if n % self.archive_sampling_rate == 0
-        ]
-        self._mdanalysis_parser._representative_is_last = (
-            self.input_parameters.get('integrator', 'md').lower()
-            in self._GEOMETRY_OPTIMIZATION_INTEGRATORS
-        )
+        self._mdanalysis_parser._frame_indices = frame_indices
+        self._mdanalysis_parser._representative_is_last = keep_final
         self._mdanalysis_parser._thermodynamic_steps = self.thermodynamics_steps
         self._edr_parser._thermodynamic_steps = self.thermodynamics_steps
 
         self._parse_data_section()
+        self._log_frame_sampling(n_frames, stride)
 
         self._parse_workflow_section()
 
