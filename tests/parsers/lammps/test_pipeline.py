@@ -6,7 +6,10 @@ from nomad.client import normalize_all
 from nomad.datamodel import EntryArchive, EntryMetadata
 from nomad.utils import get_logger
 from nomad_simulations.schema_packages.general import Simulation
-from nomad_simulations.schema_packages.model_system import ModelSystem
+from nomad_simulations.schema_packages.model_system import (
+    ModelSystem,
+    SystemDefinition,
+)
 
 from nomad_simulation_parsers.parsers.lammps.parser import LammpsArchiveWriter
 from tests.parsers.common import (
@@ -33,28 +36,31 @@ class TestLammpsPipeline(SimulationParserPipelineTestSuite):
 
     def test_methyl_naphthalene_normalized_values(self, methyl_naphthalene_archive):
         normalized = normalize_archive(methyl_naphthalene_archive)
-        systems = normalized.data.model_system
-
+        definitions = normalized.data.model_system.system_definitions
+        configuratoins = normalized.data.model_system.configurations
         assert normalized.workflow2.m_def.name == 'MolecularDynamics'
         assert normalized.workflow2.method.thermodynamic_ensemble == 'NPT'
         assert (
             normalized.workflow2.method.barostat_parameters[0].coupling_type
             == 'isotropic'
         )
-        assert len(systems) == 4
-        assert np.shape(systems[0].positions) == (1134, 3)
-        assert systems[0].n_particles == 1134
-        assert systems[0].particle_states[100].chemical_symbol == 'H'
-        assert systems[0].particle_states[100].label == 'H'
+        assert len(definitions) == 1
+        assert definitions[0].n_particles == 1134
+        assert len(configuratoins) == 4
+        assert np.shape(configuratoins[0].positions) == (1134, 3)
+        assert definitions[0].particle_states[100].chemical_symbol == 'H'
+        assert definitions[0].particle_states[100].label == 'H'
         assert_identity_populated_once(normalized, topology_index=0)
-        assert systems[2].positions[567][1].to('angstrom').magnitude == approx(-5.88475)
-        assert systems[3].lattice_vectors[2][2].to('angstrom').magnitude == approx(
+        assert configuratoins[2].positions[567][1].to('angstrom').magnitude == approx(
+            -5.88475
+        )
+        assert configuratoins[3].lattice_vectors[2][2].to('angstrom').magnitude == approx(
             21.468
         )
-        assert systems[3].periodic_boundary_conditions == [True, True, True]
-        assert_approx(systems[0].bond_list[200], np.array([189, 192]))
-        assert systems[0].dimensionality == 3
-        assert systems[0].is_molecule() is False
+        assert definitions[0].periodic_boundary_conditions == [True, True, True]
+        assert_approx(definitions[0].bond_list[200], np.array([189, 192]))
+        assert definitions[0].dimensionality == 3
+        assert definitions[0].is_molecule() is False
 
     def test_methyl_naphthalene_molecular_hierarchy(self, methyl_naphthalene_archive):
         normalized = normalize_archive(methyl_naphthalene_archive)
@@ -114,7 +120,9 @@ class TestLammpsPipeline(SimulationParserPipelineTestSuite):
                 particles_info if key == 'atoms_info' else default
             ),
         )
-        simulation = Simulation(model_system=[ModelSystem()])
+        simulation = Simulation(
+            model_system=ModelSystem(system_definitions=[SystemDefinition()])
+        )
 
         writer._parse_molecular_hierarchy(simulation)
 
