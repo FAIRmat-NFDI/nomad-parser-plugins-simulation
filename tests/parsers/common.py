@@ -255,17 +255,44 @@ class SimulationParserPipelineTestSuite(_SimulationParserSuite):
 
     @pytest.mark.pipeline
     def test_normalizer_consumes_archive(self, normalized_archive):
-        normalized = normalized_archive
-        representative_index = normalized.data.representative_system_index
-        assert representative_index is not None
-        assert (
-            -len(normalized.data.model_system)
-            <= representative_index
-            < len(normalized.data.model_system)
+        model_system = normalized_archive.data.model_system
+        assert model_system is not None
+
+        # there is one representative configuration, and it is one of the configurations
+        representative = model_system.representative_configuration
+        assert representative is not None
+        representative = representative.m_resolved()
+        assert any(
+            configuration is representative
+            for configuration in model_system.configurations
         )
-        assert normalized.data.model_system[representative_index].is_representative
-        assert normalized.results is not None
-        assert normalized.results.properties is not None
+
+        # there is at least one system definition
+        assert model_system.system_definitions
+
+        # allow for system definitions without configurations,
+        # representative configuration per system definition,
+        # and its system definition is the same as the system definition
+        for system_definition in model_system.system_definitions:
+            representative = system_definition.representative_configuration
+            if representative:
+                representative = representative.m_resolved()
+                representative_definition = representative.system_definition
+                assert representative_definition is not None
+                representative_definition = representative_definition.m_resolved()
+                assert representative_definition == system_definition
+
+        # each configuration has a system definition,
+        # and it is one of the system definitions
+        for configuration in model_system.configurations:
+            system_definition = configuration.system_definition
+            assert system_definition is not None
+            system_definition = system_definition.m_resolved()
+            assert system_definition in model_system.system_definitions
+
+        # results and properties are present
+        assert normalized_archive.results is not None
+        assert normalized_archive.results.properties is not None
 
     @pytest.mark.pipeline
     def test_composition_formula(self, normalized_archive):
