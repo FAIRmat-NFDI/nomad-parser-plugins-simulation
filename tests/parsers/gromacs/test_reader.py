@@ -160,4 +160,15 @@ class TestGromacsEDRReader:
         for column in columns:
             values = parser._results[column]
             assert isinstance(values, np.ndarray)
-            np.testing.assert_array_equal(values, parser.fileedr[column].to_numpy())
+            np.testing.assert_array_equal(values, parser.fileedr[column])
+
+    def test_reads_steps_from_energy_frame_headers(self, parser):
+        base = Path(__file__).resolve().parents[2] / 'data/gromacs/polymer_melt'
+        parser.mainfile = str(base / 'step4.0_minimization.edr')
+        parser.parse()
+
+        assert parser.results['Step'].tolist() == [0, 1, 2, 3, 5, 7, 8, 9, 10, 11, 13]
+        assert_approx(
+            parser.results['Potential'][[0, 2, -1]],
+            [102653.5703125, 49650.90234375, 35471.48828125],
+        )

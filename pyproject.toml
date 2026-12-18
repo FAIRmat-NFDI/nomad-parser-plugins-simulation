@@ -40,7 +40,7 @@ dependencies = [
     "phonopy>=3,<4",
     "mdanalysis>=2.8.0,<3.0.0 ; python_full_version >= '3.10'",
     "mdanalysis<2.8 ; python_full_version < '3.10'",
-    "panedr>=0.2",
+    "pyedr>=0.8,<0.9",
     # issue with reading nc file in 1.7.3: https://github.com/Unidata/netcdf4-python/issues/1438
     "netcdf4<=1.7.2",
 ]
@@ -213,6 +213,6 @@ module = ["nomad_file_parser", "nomad_file_parser.*", "nomad_simulations", "noma
 follow_untyped_imports = true
 
 [[tool.mypy.overrides]]
-module = ["MDAnalysis.*", "panedr.*", "scipy.*"]
+module = ["MDAnalysis.*", "pyedr.*", "scipy.*"]
 follow_untyped_imports = true
 follow_imports = "silent"
