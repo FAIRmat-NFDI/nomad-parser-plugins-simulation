@@ -50,9 +50,10 @@ class TestCMinimalPipeline(SimulationParserPipelineTestSuite):
 
     @pytest.mark.pipeline
     def test_model_system_normalization(self, normalized_archive):
-        system = normalized_archive.data.model_system[0]
-        assert system is not None
-        assert system.is_representative is True
+        model_system = normalized_archive.data.model_system
+        assert model_system is not None
+        assert len(model_system.system_definitions) == 1
+        system = model_system.system_definitions[0]
         assert system.branch_depth == 0
         assert system.composition_formula == 'C(2)'
         assert system.particle_states[0].atomic_number == 6
